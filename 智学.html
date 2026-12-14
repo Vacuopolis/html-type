@@ -3671,19 +3671,29 @@
         }
 
         #quizContentArea.nav-next > .quiz-stem,
-        #quizContentArea.nav-next > .quiz-options { animation: quizEnterNext 0.34s var(--ease-spring-soft); will-change: transform, opacity; }
+        #quizContentArea.nav-next > .quiz-options {
+            animation: quizEnterNext var(--nav-dur, 0.34s) var(--nav-ease, var(--ease-spring-soft)), quizFadeIn 0.16s ease-out;
+            will-change: transform, opacity;
+        }
         #quizContentArea.nav-prev > .quiz-stem,
-        #quizContentArea.nav-prev > .quiz-options { animation: quizEnterPrev 0.34s var(--ease-spring-soft); will-change: transform, opacity; }
+        #quizContentArea.nav-prev > .quiz-options {
+            animation: quizEnterPrev var(--nav-dur, 0.34s) var(--nav-ease, var(--ease-spring-soft)), quizFadeIn 0.16s ease-out;
+            will-change: transform, opacity;
+        }
 
         @keyframes quizEnterNext {
-            from { opacity: 0; transform: translate3d(72px, 0, 0); }
-            to { opacity: 1; transform: none; }
+            from { transform: translate3d(72px, 0, 0); }
+            to { transform: none; }
         }
 
         @keyframes quizEnterPrev {
-            from { opacity: 0; transform: translate3d(-72px, 0, 0); }
-            to { opacity: 1; transform: none; }
+            from { transform: translate3d(-72px, 0, 0); }
+            to { transform: none; }
         }
+
+        /* 入场透明度单独走一条更短的动画：新题先"看得见"再滑到位，避免起步阶段像慢半拍。
+           滑动手势会在内容区上写 --nav-dur / --nav-ease（更快、起步更陡），按钮 / 键盘切题用默认值。 */
+        @keyframes quizFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
         /* 选项点按反馈：增量更新只播放这一下，取代整题重绘。
            卡片只做 1.5% 轻沉（文字不抖），"确认感"交给 A/B/C 圆标做弹簧放大过冲。 */
@@ -10892,10 +10902,11 @@ ${listText}
         if (!area) return;
 
         const SWIPE_ALLOW_MOUSE = false;   // 鼠标拖拽会破坏题干文本选择，默认关闭
-        const START_DX = 10;               // 进入拖动所需的横向位移（px）
+        const START_DX = 8;               // 进入拖动所需的横向位移（px）
         const CANCEL_RATIO = 1.2;          // |dy| > |dx| * 1.2 判定为纵向滚动
         const COMMIT_RATIO = 0.22;         // 位移超过容器宽度比例即提交
         const COMMIT_VELOCITY = 0.45;      // 或速度超过该值（px/ms）即提交
+        const FAST_VELOCITY = 0.9;         // 快速甩动阈值（px/ms）：滑出与入场都按更短时长走
         const EDGE_RESIST = 0.28;          // 首/末题的橡皮筋阻尼
 
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10922,24 +10933,25 @@ ${listText}
             return area.querySelectorAll(':scope > .quiz-stem, :scope > .quiz-options');
         }
 
-        function setSlide(transform, opacity, transition) {
-            const els = slideEls();
-            for (let i = 0; i < els.length; i++) {
-                const el = els[i];
+        // els 传入时直接复用（拖动期间元素不变，省掉每帧 querySelectorAll）
+        function setSlide(transform, opacity, transition, els) {
+            const list = els || slideEls();
+            for (let i = 0; i < list.length; i++) {
+                const el = list[i];
                 if (transition !== undefined && transition !== null) el.style.transition = transition;
                 el.style.transform = transform;
                 el.style.opacity = opacity;
             }
         }
 
-        function applyDrag(dx) {
-            const W = area.clientWidth || 1;
+        function applyDrag(dx, s) {
+            const W = (s && s.W) || area.clientWidth || 1;
             const atEdge = (dx > 0 && state.quizIndex === 0) ||
                            (dx < 0 && state.quizIndex >= state.quizOrder.length - 1);
             const eff = atEdge ? dx * EDGE_RESIST : dx;
             const k = Math.min(Math.abs(eff) / W, 1);
             // 只平移 + 淡出（合成属性）：拖动中不做缩放，避免大段文字逐帧重新光栅化造成卡顿
-            setSlide('translate3d(' + eff + 'px,0,0)', String(1 - k * 0.3), null);
+            setSlide('translate3d(' + eff + 'px,0,0)', String(1 - k * 0.3), null, s && s.els);
         }
 
         function clearInline() {
@@ -10960,7 +10972,7 @@ ${listText}
             if (!e.isPrimary) return;
             if (committing) { st = null; return; }   // 旧题正在滑出 / 等待替换：这次手势不启动，避免把旧题"拉回来"
             if (!canStart(e)) { st = null; return; }
-            st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dragging: false, dx: 0, raf: 0 };
+            st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dragging: false, dx: 0, eff: 0, raf: 0, dragX0: 0, hist: [], els: null, W: 0 };
         });
 
         area.addEventListener('pointermove', function (e) {
@@ -10971,9 +10983,12 @@ ${listText}
             if (!st.dragging) {
                 if (Math.abs(dx) > START_DX && Math.abs(dx) >= Math.abs(dy)) {
                     st.dragging = true;
+                    st.dragX0 = e.clientX;          // 重新锚定：内容从 0 开始跟手，不补前面这段位移（否则手指走了内容才动）
+                    st.els = slideEls();
+                    st.W = area.clientWidth || 1;
                     try { area.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
                     area.classList.add('swiping');
-                    setSlide('', '', 'none');   // 关闭过渡，改为跟手
+                    setSlide('', '', 'none', st.els);   // 关闭过渡，改为跟手
                 } else if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * CANCEL_RATIO) {
                     st = null;                                       // 纵向滚动，交还浏览器
                     return;
@@ -10981,12 +10996,15 @@ ${listText}
                     return;
                 }
             }
-            st.dx = dx;
+            st.dx = dx;                          // 相对按下点的总位移：用于提交判定
+            st.eff = e.clientX - st.dragX0;      // 相对拖动起点的位移：用于跟手
+            st.hist.push(performance.now(), e.clientX);
+            if (st.hist.length > 16) st.hist.splice(0, 2);
             if (st.raf) return;
             st.raf = requestAnimationFrame(function () {
                 if (!st) return;
                 st.raf = 0;
-                applyDrag(st.dx);
+                applyDrag(st.eff, st);
             });
         });
 
@@ -10999,9 +11017,18 @@ ${listText}
             try { area.releasePointerCapture(cur.id); } catch (_) { /* 忽略 */ }
             suppressClickUntil = performance.now() + 80;             // 拖动结束不触发点击
 
-            const W = area.clientWidth || 1;
-            const dt = Math.max(performance.now() - cur.t0, 1);
-            const v = cur.dx / dt;
+            const W = cur.W || area.clientWidth || 1;
+            const now = performance.now();
+            // 速度取最近 100ms 的位移变化：甩动只看末段，不被按下后的停顿稀释
+            let v = cur.dx / Math.max(now - cur.t0, 1);
+            const h = cur.hist;
+            if (h.length >= 4) {
+                let i = h.length - 2;
+                while (i >= 2 && now - h[i - 2] < 100) i -= 2;
+                const span = h[h.length - 2] - h[i];
+                if (span > 8) v = (h[h.length - 1] - h[i + 1]) / span;
+            }
+            const fast = Math.abs(v) > FAST_VELOCITY;
             const canNext = state.quizIndex < state.quizOrder.length - 1;
             const canPrev = state.quizIndex > 0;
             const far = Math.abs(cur.dx) > COMMIT_RATIO * W;
@@ -11019,14 +11046,18 @@ ${listText}
                 if (dir < 0) nextQuestion(true); else prevQuestion(true);
                 return;
             }
-            // 预渲染：趁旧题滑出的 160ms 先把下一题 HTML 构建好，交换瞬间不再做这部分工作
+            // 预渲染：趁旧题滑出先把下一题 HTML 构建好，交换瞬间不再做这部分工作
             const nextIdx = state.quizIndex + (dir < 0 ? 1 : -1);
             if (nextIdx >= 0 && nextIdx < state.quizOrder.length) {
                 _prebuiltQuizHtml = { index: nextIdx, html: buildQuizHTML(nextIdx) };
             }
             committing = true;
+            // 快速甩动：滑出更短（100ms）、入场更快（240ms + 起步更陡的按压弹簧）；慢速拖放保持原来的节奏
+            const outMs = fast ? 100 : 150;
             setSlide('translate3d(' + (dir * W * 0.35) + 'px,0,0)', '0',
-                     'transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease');
+                     'transform ' + outMs + 'ms cubic-bezier(0.4, 0, 0.2, 1), opacity ' + outMs + 'ms ease', cur.els);
+            area.style.setProperty('--nav-dur', fast ? '0.24s' : '0.3s');
+            area.style.setProperty('--nav-ease', 'var(--ease-spring-press)');
             clearTimeout(area._swipeTimer);
             area._swipeTimer = setTimeout(function () {
                 committing = false;
@@ -11035,7 +11066,12 @@ ${listText}
                 // 不先 clearInline()：旧题保持滑出后的隐藏状态被新题直接顶掉，不会"回弹"一下再消失
                 if (dir < 0) nextQuestion(true); else prevQuestion(true);
                 if (state.quizIndex === before) clearInline();   // 边界兜底：没切成功才把旧题恢复显示
-            }, 170);
+                // 入场动画已经开始（样式已解析），之后再撤掉这两个变量，按钮 / 键盘切题用默认值
+                setTimeout(function () {
+                    area.style.removeProperty('--nav-dur');
+                    area.style.removeProperty('--nav-ease');
+                }, 450);
+            }, outMs + 10);
         }
 
         area.addEventListener('pointerup', function (e) { finish(e, false); });

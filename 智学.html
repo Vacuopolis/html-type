@@ -3652,35 +3652,37 @@
             to { opacity: 1; }
         }
 
-        /* 刷题切题两阶段：_navTo 先挂 nav-out-* 让旧题滑出（150ms），渲染后再挂 nav-next/prev 让新题滑入。
-           renderQuizView 末尾按 _navDir 挂类，420ms 后移除（与 0.36s 入场对齐）。
+        /* 刷题切题两阶段：_navTo 先挂 nav-out-* 让旧题滑出（140ms），渲染后再挂 nav-next/prev 让新题滑入。
+           renderQuizView 末尾按 _navDir 挂类，400ms 后移除（与 0.34s 入场对齐）。
            **只作用于题干与选项**（内容区直接子元素），进度行、题型标签、操作按钮、按键提示全部静止。 */
+        /* 切题两阶段：只动 transform + opacity（合成属性），不带 blur / scale——
+           大段文字上的 filter: blur 与分数缩放会逐帧重新光栅化，正是"卡卡的"来源 */
         #quizContentArea.nav-out-next > .quiz-stem,
-        #quizContentArea.nav-out-next > .quiz-options { animation: quizExitNext 0.16s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        #quizContentArea.nav-out-next > .quiz-options { animation: quizExitNext 0.14s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
         #quizContentArea.nav-out-prev > .quiz-stem,
-        #quizContentArea.nav-out-prev > .quiz-options { animation: quizExitPrev 0.16s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        #quizContentArea.nav-out-prev > .quiz-options { animation: quizExitPrev 0.14s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
 
         @keyframes quizExitNext {
-            to { opacity: 0; transform: translateX(-48px) scale(0.985); filter: blur(2px); }
+            to { opacity: 0; transform: translate3d(-56px, 0, 0); }
         }
 
         @keyframes quizExitPrev {
-            to { opacity: 0; transform: translateX(48px) scale(0.985); filter: blur(2px); }
+            to { opacity: 0; transform: translate3d(56px, 0, 0); }
         }
 
         #quizContentArea.nav-next > .quiz-stem,
-        #quizContentArea.nav-next > .quiz-options { animation: quizEnterNext 0.36s var(--ease-spring-soft); }
+        #quizContentArea.nav-next > .quiz-options { animation: quizEnterNext 0.34s var(--ease-spring-soft); will-change: transform, opacity; }
         #quizContentArea.nav-prev > .quiz-stem,
-        #quizContentArea.nav-prev > .quiz-options { animation: quizEnterPrev 0.36s var(--ease-spring-soft); }
+        #quizContentArea.nav-prev > .quiz-options { animation: quizEnterPrev 0.34s var(--ease-spring-soft); will-change: transform, opacity; }
 
         @keyframes quizEnterNext {
-            from { opacity: 0; transform: translateX(40px) scale(0.985); filter: blur(3px); }
-            to { opacity: 1; transform: none; filter: none; }
+            from { opacity: 0; transform: translate3d(72px, 0, 0); }
+            to { opacity: 1; transform: none; }
         }
 
         @keyframes quizEnterPrev {
-            from { opacity: 0; transform: translateX(-40px) scale(0.985); filter: blur(3px); }
-            to { opacity: 1; transform: none; filter: none; }
+            from { opacity: 0; transform: translate3d(-72px, 0, 0); }
+            to { opacity: 1; transform: none; }
         }
 
         /* 选项点按反馈：增量更新只播放这一下，取代整题重绘。
@@ -4020,11 +4022,11 @@
         }
 
         /* 侧壁（玻璃珠侧面）：随倾角反向偏移形成月牙；遮罩按面板圆挖空，避免整块侧壁挡住玻璃的背景。
-           半透明青玻璃体 + 外缘一圈折射亮线，读起来是"珠子的厚度"而不是实心色环 */
+           高透明青玻璃体（页面内容会透出来）+ 外缘一圈折射亮线，读起来是"珠子的厚度"而不是实心色环 */
         .ai-fab > .fab-wall {
             z-index: -3;
-            background: linear-gradient(160deg, rgba(53, 184, 174, 0.88), rgba(14, 104, 104, 0.94));
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+            background: linear-gradient(160deg, rgba(53, 184, 174, 0.4), rgba(13, 148, 136, 0.5));
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
             translate: calc(var(--fab-nx) * var(--fab-depth) * -1) calc(var(--fab-ny) * var(--fab-depth) * -1 + 2px);
             -webkit-mask-image: radial-gradient(circle var(--fab-r) at calc(var(--fab-r) + var(--fab-nx) * var(--fab-depth)) calc(var(--fab-r) + var(--fab-ny) * var(--fab-depth) - 2px), transparent calc(var(--fab-r) - 0.4px), #000 calc(var(--fab-r) + 0.2px));
             mask-image: radial-gradient(circle var(--fab-r) at calc(var(--fab-r) + var(--fab-nx) * var(--fab-depth)) calc(var(--fab-r) + var(--fab-ny) * var(--fab-depth) - 2px), transparent calc(var(--fab-r) - 0.4px), #000 calc(var(--fab-r) + 0.2px));
@@ -4111,7 +4113,7 @@
         }
 
         /* 深色：玻璃体压暗、亮边减弱，避免白团 */
-        html[data-theme="dark"] .ai-fab > .fab-wall { background: linear-gradient(160deg, rgba(43, 168, 160, 0.88), rgba(10, 80, 80, 0.94)); }
+        html[data-theme="dark"] .ai-fab > .fab-wall { background: linear-gradient(160deg, rgba(45, 212, 191, 0.34), rgba(20, 184, 166, 0.42)); }
         html[data-theme="dark"] .ai-fab > .fab-glass {
             background: linear-gradient(165deg, rgba(148, 163, 184, 0.16), rgba(30, 41, 59, 0.28) 52%, rgba(57, 197, 187, 0.22));
         }
@@ -6550,9 +6552,12 @@
     // 切题动画方向：'next' | 'prev' | null。由 prev/next/jump/自动跳转在渲染前设置，
     // renderQuizView 消费后清空，保证只有"切题"触发方向动画，提交/重绘不触发。
     let _navDir = null;
+    // 滑动提交时的预渲染缓存：{ index, html }，由 renderQuizView 消费一次后清空
+    let _prebuiltQuizHtml = null;
 
-    function renderQuizView() {
-        const realIdx = getRealIndex(state.quizIndex);
+    /** 构建指定题目的刷题区 HTML（不碰 DOM）：renderQuizView 与滑动提交时的预渲染共用 */
+    function buildQuizHTML(quizIndex) {
+        const realIdx = getRealIndex(quizIndex);
         const q = state.questions[realIdx];
         const status = state.quizStatus[realIdx];
         const myAns = state.userAnswers[realIdx];
@@ -6565,7 +6570,7 @@
         if (state.confirmedTypes[realIdx]) {
             typeHint = typeHint.replace('class="quiz-type-hint', 'class="quiz-type-hint confirmed');
         }
-        let progressText = `第 ${state.quizIndex + 1} / ${state.quizOrder.length} 题`;
+        let progressText = `第 ${quizIndex + 1} / ${state.quizOrder.length} 题`;
         let html = '';
         // 错题重做模式横幅
         if (state.wrongRedoMode) {
@@ -6625,7 +6630,7 @@
 
         // 操作区
         html += '<div class="quiz-actions">';
-        html += `<button class="btn btn-outline" onclick="prevQuestion()" ${state.quizIndex === 0 ? 'disabled' : ''} title="快捷键: ←">← 上一题<span class="shortcut-hint"> (←)</span></button>`;
+        html += `<button class="btn btn-outline" onclick="prevQuestion()" ${quizIndex === 0 ? 'disabled' : ''} title="快捷键: ←">← 上一题<span class="shortcut-hint"> (←)</span></button>`;
 
         if (!isSubmitted && q.type !== 'subjective') {
             html += '<button class="btn btn-primary" onclick="submitAnswer()" title="快捷键: Enter">提交作答<span class="shortcut-hint"> (Enter)</span></button>';
@@ -6639,12 +6644,18 @@
             html += '<div style="color: var(--text-secondary); font-size: 0.9rem;">未识别题型无标准答案</div>';
         }
 
-        html += `<button class="btn btn-outline" onclick="nextQuestion()" ${state.quizIndex >= state.quizOrder.length - 1 ? 'disabled' : ''} title="快捷键: →">下一题 →<span class="shortcut-hint"> (→)</span></button>`;
+        html += `<button class="btn btn-outline" onclick="nextQuestion()" ${quizIndex >= state.quizOrder.length - 1 ? 'disabled' : ''} title="快捷键: →">下一题 →<span class="shortcut-hint"> (→)</span></button>`;
         html += '</div>';
+        return html;
+    }
 
+    function renderQuizView() {
         const contentArea = document.getElementById('quizContentArea');
-        contentArea.innerHTML = html;
-        // 切题方向动画：先移除再强制重排重新挂类，280ms 后清理（与 CSS 动画时长对齐）
+        // 滑动提交时预渲染好的下一题 HTML 命中就直接用，省掉交换瞬间的构建开销
+        const pre = _prebuiltQuizHtml;
+        _prebuiltQuizHtml = null;
+        contentArea.innerHTML = (pre && pre.index === state.quizIndex) ? pre.html : buildQuizHTML(state.quizIndex);
+        // 切题方向动画：先移除再强制重排重新挂类，400ms 后清理（与 CSS 动画时长对齐）
         contentArea.classList.remove('nav-out-next', 'nav-out-prev');
         if (_navDir) {
             contentArea.classList.remove('nav-next', 'nav-prev');
@@ -6653,7 +6664,7 @@
             clearTimeout(contentArea._navAnimTimer);
             contentArea._navAnimTimer = setTimeout(() => {
                 contentArea.classList.remove('nav-next', 'nav-prev');
-            }, 420);
+            }, 400);
             _navDir = null;
         }
     }
@@ -7443,7 +7454,7 @@
         });
     }
 
-    // 切题两阶段编排：先让旧题滑出（150ms），再渲染新题。
+    // 切题两阶段编排：先让旧题滑出（140ms），再渲染新题。
     // 上一次滑出未完成时**立即执行**挂起的变更（不排队、不吞键）；滑动提交自带滑出，跳过本阶段。
     let _navPending = null;
     let _navOutTimer = null;
@@ -7455,8 +7466,9 @@
             const pending = _navPending;
             _navPending = null;
             clearTimeout(_navOutTimer);
-            if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
+            // 先替换内容再摘 nav-out-*：旧题保持滑出后的隐藏状态被新题顶掉，不会先"回弹"一下
             pending();
+            if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
         }
         if (!fromSwipe && !_navReduceMotion && area && dir) {
             _navPending = applyChange;
@@ -7466,9 +7478,10 @@
             _navOutTimer = setTimeout(function () {
                 const fn = _navPending;
                 _navPending = null;
-                area.classList.remove('nav-out-next', 'nav-out-prev');
+                // 同上：先让 renderQuizView 换掉内容（它内部会摘 nav-out-*），旧题不回到可见态
                 if (fn) fn();
-            }, 150);
+                area.classList.remove('nav-out-next', 'nav-out-prev');
+            }, 140);
             return;
         }
         if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
@@ -9155,22 +9168,14 @@ ${listText}
             let lastChunkTime = Date.now();
             const STREAM_TIMEOUT_MS = 120000; // 120秒无数据则判定超时（思考模式静默期较长）
 
-            // ====== 打字机动画：自适应速率输出，消除 API 吐字间隙的卡顿感 ======
-            // 根据缓冲区大小动态调整每次推进字符数：
-            // - 缓冲区小（API 慢）：慢速输出，保持打字机感
-            // - 缓冲区大（API 快）：快速追赶，减少用户等待
-            // - 流结束后：加速清空剩余内容，避免长尾等待
-            const TYPE_SPEED = 30;          // 每次打字间隔(ms)，越小越快
-            function getAdaptiveChars(bufferSize, done) {
-                if (done) {
-                    // 流已结束：先快速追赶，最后 24 字符回到慢速（配合光标淡出），避免最后一大段瞬间补齐
-                    return bufferSize > 24 ? 8 : 2;
-                }
-                if (bufferSize > 300) return 10;
-                if (bufferSize > 150) return 7;
-                if (bufferSize > 80) return 5;
-                if (bufferSize > 30) return 3;
-                return 2;
+            // ====== 打字机动画：按时间连续推进，消除 API 吐字间隙与分档变速的卡顿感 ======
+            // 每次推进的字符数 = 缓冲区大小 × (本次间隔 / 衰减时间常数)：
+            // - 缓冲区大（API 快）：追得快；追上后自动放慢，全程连续变化、不分档跳变
+            // - 流结束后用更短的时间常数加速清空，避免长尾等待
+            const TYPE_SPEED = 30;          // 打字最小间隔(ms)，越小越快
+            function getAdaptiveChars(bufferSize, done, dt) {
+                const tau = done ? 300 : 620;   // 缓冲区衰减时间常数(ms)
+                return Math.max(1, Math.min(16, Math.ceil(bufferSize * dt / tau)));
             }
 
             // 新出现的块（段落 / 列表 / 代码块等）依次淡入上移；已存在的块只增量更新文字，不重复播放动画
@@ -9185,11 +9190,13 @@ ${listText}
             }
 
             // 语义分块：在 [from, from+max) 内优先断在标点/换行/词边界，
-            // 避免把 **粗体**、$公式$、代码块切在中间导致频繁重排
+            // 避免把 **粗体**、$公式$、代码块切在中间导致频繁重排；
+            // 只接受推进量 ≥ 60% 窗口的断点，避免刚过标点就停一下造成的顿挫
             function nextChunkLen(text, from, max) {
                 const end = Math.min(from + max, text.length);
                 if (end >= text.length) return text.length - from;
-                for (let i = end; i > from + 1; i--) {
+                const floor = from + Math.ceil(max * 0.6);
+                for (let i = end; i >= floor; i--) {
                     const ch = text[i - 1];
                     if ('，。！？；：、,.!?;:\n'.includes(ch)) return i - from;
                     if (ch === ' ' && i - from > 2) return i - from;
@@ -9215,13 +9222,13 @@ ${listText}
                 return pos;
             }
 
-            // 标点停顿：句中 +70ms，句末 +110ms
+            // 标点停顿：只留一点点节奏感（句末 +36ms，句中 +12ms），不再出现明显顿挫
             function pauseFor(text, end) {
                 const ch = text[end - 1];
-                if (!ch) return TYPE_SPEED;
-                if ('。！？\n'.includes(ch)) return TYPE_SPEED + 110;
-                if ('，、；：,.!?;:'.includes(ch)) return TYPE_SPEED + 70;
-                return TYPE_SPEED;
+                if (!ch) return 0;
+                if ('。！？\n'.includes(ch)) return 36;
+                if ('，、；：,.!?;:'.includes(ch)) return 12;
+                return 0;
             }
 
             // 输入光标：打字时常亮，停顿 500ms 后淡出；流结束的最终渲染（msgEl.innerHTML）会自然清除
@@ -9241,16 +9248,15 @@ ${listText}
                 }, 500);
             }
 
-            // 流式 markdown 渲染节流：长回答时每 30ms 全量跑 marked + DOMPurify + KaTeX 代价很高，
-            // 按已显示长度自适应降低正文重绘频率；流结束后的最终渲染不受影响（始终完整渲染一次）。
-            let lastContentRenderAt = 0;
+            // 流式 markdown 重绘节奏：长回答时全量跑 marked + DOMPurify + KaTeX 代价很高，按已显示长度放宽间隔。
+            // 打字机 tick 的间隔就取这个值，保证每个 tick 恰好重绘一次——既不重复重绘，也不会"跳帧"。
             function getStreamRenderInterval(len) {
-                if (len > 1500) return 100;
-                if (len > 400) return 60;
+                if (len > 1500) return 80;
+                if (len > 400) return 50;
                 return 30;
             }
 
-            function renderDisplayedContent(force) {
+            function renderDisplayedContent() {
                 if (!msgEl || !msgEl.parentNode) return;
                 const isThinking = !firstContentArrived;
 
@@ -9306,15 +9312,10 @@ ${listText}
                         contentDiv.className = 'ai-content-body';
                         contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
                         msgEl.appendChild(contentDiv);
-                        lastContentRenderAt = performance.now();
                         markNewBlocks(contentDiv, 0);
                     } else {
-                        const now = performance.now();
-                        if (force || now - lastContentRenderAt >= getStreamRenderInterval(displayedContent.length)) {
-                            contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
-                            lastContentRenderAt = now;
-                            markNewBlocks(contentDiv, contentDiv._blockCount || 0);
-                        }
+                        contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
+                        markNewBlocks(contentDiv, contentDiv._blockCount || 0);
                     }
                 } else if (displayedReasoning && !loadingDiv) {
                     // 有思考内容但正文未到达：补上 loading 提示
@@ -9329,39 +9330,37 @@ ${listText}
 
             function typewriterTick() {
                 let changed = false;
-                let jumped = false;
-                let delay = TYPE_SPEED;
+                // 本次 tick 的间隔 = 重绘间隔：每个 tick 恰好重绘一次，不跳帧
+                const delay = Math.max(TYPE_SPEED, getStreamRenderInterval(displayedContent.length));
                 // 计算待输出缓冲区大小，用于动态调整速率
                 const reasoningBuf = reasoningContent.length - displayedReasoning.length;
                 const contentBuf = fullContent.length - displayedContent.length;
-                const totalBuf = reasoningBuf + contentBuf;
-                const chars = getAdaptiveChars(totalBuf, streamDone);
+                const chars = getAdaptiveChars(reasoningBuf + contentBuf, streamDone, delay);
+                let pause = 0;
 
                 // 推进思考内容（语义分块 + 跨块整体出现）
                 if (reasoningBuf > 0) {
                     const raw = displayedReasoning.length + nextChunkLen(reasoningContent, displayedReasoning.length, chars);
                     const end = blockEndAt(reasoningContent, raw);
-                    if (end > raw) jumped = true;
                     displayedReasoning = reasoningContent.slice(0, end);
-                    delay = pauseFor(reasoningContent, end);
+                    pause = pauseFor(reasoningContent, end);
                     changed = true;
                 }
                 // 推进正文内容
                 if (firstContentArrived && contentBuf > 0) {
                     const raw = displayedContent.length + nextChunkLen(fullContent, displayedContent.length, chars);
                     const end = blockEndAt(fullContent, raw);
-                    if (end > raw) jumped = true;
                     displayedContent = fullContent.slice(0, end);
-                    delay = Math.max(delay, pauseFor(fullContent, end));
+                    pause = Math.max(pause, pauseFor(fullContent, end));
                     changed = true;
                 }
                 if (changed) {
-                    renderDisplayedContent(jumped);   // 跨块时跳过节流立即重绘，避免结构闪烁
+                    renderDisplayedContent();
                     ensureCursor();
                 }
                 // 还有内容没打完，或者流还没结束，继续定时器
                 if (!streamDone || displayedContent.length < fullContent.length || displayedReasoning.length < reasoningContent.length) {
-                    typewriterTimer = setTimeout(typewriterTick, delay);
+                    typewriterTimer = setTimeout(typewriterTick, delay + pause);
                 } else {
                     // 全部完成，最终渲染会重写气泡（含光标）
                     typewriterTimer = null;
@@ -10902,6 +10901,7 @@ ${listText}
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let st = null;                     // { id, x0, y0, t0, dragging, dx, raf }
         let suppressClickUntil = 0;
+        let committing = false;            // 旧题正在滑出、等待被新题替换：期间不启动新拖动
 
         function canStart(e) {
             if (state.currentMode !== 'quiz' || state.questions.length === 0) return false;
@@ -10938,7 +10938,8 @@ ${listText}
                            (dx < 0 && state.quizIndex >= state.quizOrder.length - 1);
             const eff = atEdge ? dx * EDGE_RESIST : dx;
             const k = Math.min(Math.abs(eff) / W, 1);
-            setSlide('translate3d(' + eff + 'px,0,0) scale(' + (1 - k * 0.04) + ')', String(1 - k * 0.3), null);
+            // 只平移 + 淡出（合成属性）：拖动中不做缩放，避免大段文字逐帧重新光栅化造成卡顿
+            setSlide('translate3d(' + eff + 'px,0,0)', String(1 - k * 0.3), null);
         }
 
         function clearInline() {
@@ -10957,6 +10958,7 @@ ${listText}
 
         area.addEventListener('pointerdown', function (e) {
             if (!e.isPrimary) return;
+            if (committing) { st = null; return; }   // 旧题正在滑出 / 等待替换：这次手势不启动，避免把旧题"拉回来"
             if (!canStart(e)) { st = null; return; }
             st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dragging: false, dx: 0, raf: 0 };
         });
@@ -11017,13 +11019,22 @@ ${listText}
                 if (dir < 0) nextQuestion(true); else prevQuestion(true);
                 return;
             }
-            setSlide('translate3d(' + (dir * W * 0.35) + 'px,0,0) scale(0.96)', '0',
+            // 预渲染：趁旧题滑出的 160ms 先把下一题 HTML 构建好，交换瞬间不再做这部分工作
+            const nextIdx = state.quizIndex + (dir < 0 ? 1 : -1);
+            if (nextIdx >= 0 && nextIdx < state.quizOrder.length) {
+                _prebuiltQuizHtml = { index: nextIdx, html: buildQuizHTML(nextIdx) };
+            }
+            committing = true;
+            setSlide('translate3d(' + (dir * W * 0.35) + 'px,0,0)', '0',
                      'transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease');
             clearTimeout(area._swipeTimer);
             area._swipeTimer = setTimeout(function () {
-                clearInline();
+                committing = false;
                 area.classList.remove('swiping');
+                const before = state.quizIndex;
+                // 不先 clearInline()：旧题保持滑出后的隐藏状态被新题直接顶掉，不会"回弹"一下再消失
                 if (dir < 0) nextQuestion(true); else prevQuestion(true);
+                if (state.quizIndex === before) clearInline();   // 边界兜底：没切成功才把旧题恢复显示
             }, 170);
         }
 

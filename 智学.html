@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>智学</title>
+    <!-- 关键第三方域预连接：降低首屏 CDN 库与主题资源的建连耗时 -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://vacuopolis.qzz.io" crossorigin>
+    <link rel="preconnect" href="https://polisvacuo.qzz.io" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://vacuopolis.qzz.io">
     <link rel="icon" type="image/svg+xml" href="https://vacuopolis.qzz.io/svg/miku_logo.svg">
     <script>
         // 主题防闪烁：在样式渲染前立即应用深色/浅色主题
@@ -19,6 +25,7 @@
         /* ================= CSS 变量 / 设计令牌 ================= */
         :root {
             --primary: #0d9488;
+            --primary-rgb: 13 148 136;
             --primary-hover: #0f766e;
             --primary-light: #f0fdfa;
             --primary-bg: rgba(13, 148, 136, 0.08);
@@ -38,10 +45,10 @@
             --error-border: #fca5a5;
             --warning: #d97706;
             --warning-bg: #fffbeb;
-            --radius: 8px;
-            --radius-lg: 10px;
-            --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-            --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 10px;
+            --radius-lg: 14px;
+            --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.10);
             --header-bg: #0e6868;
             --miku: #39C5BB;
             --miku-dark: #2ba8a0;
@@ -70,12 +77,52 @@
             --scrollbar-thumb: #d1d5db;
             --noise-opacity: 0.03;
             --modal-overlay: rgba(15, 23, 42, 0.45);
+
+            /* ---- 动效令牌：弹簧缓动（linear() 弹簧曲线在文件末尾的 @supports 块内覆盖） ---- */
+            --ease-spring-press: cubic-bezier(0.2, 0.9, 0.25, 1.12);
+            --ease-spring-release: cubic-bezier(0.2, 0.9, 0.25, 1.12);
+            --ease-spring-soft: cubic-bezier(0.16, 1, 0.3, 1);
+            --dur-press: 140ms;
+            --dur-release: 420ms;
+            --dur-swipe: 320ms;
+
+            /* ---- 按压形变分档 ---- */
+            --press-scale: 0.965;
+            --press-scale-sm: 0.92;
+            --press-scale-lg: 0.988;
+
+            /* ---- 追光 / 水波光效 ---- */
+            /* ---- 追光 / 水波光效 ----
+               提亮色用浅青（teal-200）而不是白色：白底与主色底上都能看见，且不会变成"白雾"。
+               半径用椭圆两轴（circle 的半径不接受百分比，ellipse 才可以）。 */
+            --glow-rgb: 255 255 255;
+            --glow-tint-rgb: 153 246 228;
+            --glow-rx: clamp(56px, 55%, 180px);
+            --glow-ry: clamp(40px, 70%, 140px);
+            --glow-core: 0.32;
+            --glow-tint: 0.5;
+            --glow-edge: 0.4;
+            --wave-w: 36px;
+            --wave-soft: 12px;
+            --wave-max: 260px;
+
+            /* ---- 玻璃材质与光影层次 ---- */
+            --glass-bg: rgba(255, 255, 255, 0.72);
+            --glass-bg-strong: rgba(255, 255, 255, 0.9);
+            --glass-border: rgba(255, 255, 255, 0.65);
+            --glass-highlight: rgba(255, 255, 255, 0.9);
+            --glass-shadow: 0 8px 28px rgba(15, 23, 42, 0.10);
+            --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+            --shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.10);
+            --header-glass: rgba(14, 104, 104, 0.86);
+            --glass-blur: 14px;
         }
 
         /* ================= 深色主题 =================
            通过 html[data-theme="dark"] 启用；默认跟随 localStorage 或系统偏好 */
         html[data-theme="dark"] {
             --primary: #14b8a6;
+            --primary-rgb: 20 184 166;
             --primary-hover: #2dd4bf;
             --primary-light: #103c38;
             --primary-bg: rgba(20, 184, 166, 0.12);
@@ -95,8 +142,8 @@
             --error-border: #7f1d1d;
             --warning: #f59e0b;
             --warning-bg: rgba(245, 158, 11, 0.14);
-            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-            --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.5);
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
             --header-bg: #0a5050;
             --miku: #39C5BB;
             --miku-dark: #5edcd4;
@@ -122,6 +169,21 @@
             --scrollbar-thumb: #475569;
             --noise-opacity: 0.06;
             --modal-overlay: rgba(0, 0, 0, 0.6);
+
+            /* ---- 深色下的光效与材质（避免白团） ---- */
+            --glow-rgb: 255 255 255;
+            --glow-tint-rgb: 94 234 212;
+            --glow-core: 0.22;
+            --glow-tint: 0.42;
+            --glow-edge: 0.3;
+            --glass-bg: rgba(30, 41, 59, 0.72);
+            --glass-bg-strong: rgba(30, 41, 59, 0.9);
+            --glass-border: rgba(255, 255, 255, 0.10);
+            --glass-highlight: rgba(255, 255, 255, 0.08);
+            --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.4);
+            --header-glass: rgba(10, 80, 80, 0.88);
         }
 
         /* ================= 基础重置 ================= */
@@ -137,7 +199,8 @@
         }
 
         body {
-            font-family: "Geist", "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            /* 仅保留系统字体栈：Geist/Outfit 从未加载，删除无效声明避免字体回退歧义 */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                          "Microsoft YaHei", sans-serif;
             background: var(--bg);
             color: var(--text);
@@ -291,6 +354,7 @@
         .history-tab.active {
             background: rgba(255, 255, 255, 0.3);
             color: #fff;
+            transform: translateY(1px);
         }
 
         .history-tab .badge-dot {
@@ -323,27 +387,49 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            /* 关闭状态：通过 opacity/transform/visibility 实现平滑开/关过渡 */
+            /* 关闭状态：从触发按钮下沿"收起"（clip-path）+ 淡出，visibility 延后隐藏 */
+            clip-path: inset(0 0 100% 0 round 0 0 var(--radius-lg) var(--radius-lg));
             opacity: 0;
-            transform: translateY(-8px) scale(0.98);
+            transform: translateY(0) scale(0.97);
             transform-origin: top right;
             visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.22s ease,
-                        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-                        visibility 0s linear 0.22s;
-            will-change: transform, opacity;
+            transition: clip-path 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 0.16s ease,
+                        transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                        visibility 0s linear 0.2s;
+            will-change: transform, opacity, clip-path;
             backface-visibility: hidden;
         }
 
         .history-dropdown.open {
+            clip-path: inset(0 0 0 0 round 0 0 var(--radius-lg) var(--radius-lg));
             opacity: 1;
             transform: translateY(0) scale(1);
             visibility: visible;
             pointer-events: auto;
-            transition: opacity 0.22s ease,
-                        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+            transition: clip-path 0.34s var(--ease-spring-soft),
+                        opacity 0.2s ease,
+                        transform 0.34s var(--ease-spring-soft),
                         visibility 0s linear 0s;
+        }
+
+        /* 内容错峰入场：头部先出，历史项按 --i 依次跟进（renderHistory 写入 --i，上限 8）。
+           fill-mode 用 backwards：延迟期间保持起始态，动画结束后交还正常样式（不覆盖 hover 位移）。 */
+        .history-dropdown.open .hd-header { animation: hdIn 0.3s var(--ease-spring-soft) backwards; }
+        .history-dropdown.open .history-item {
+            animation: hdItemIn 0.34s var(--ease-spring-soft) backwards;
+            animation-delay: calc(var(--i, 0) * 28ms);
+        }
+
+        @keyframes hdIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @keyframes hdItemIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.985); }
+            to { opacity: 1; transform: none; }
         }
 
         .history-dropdown .hd-header {
@@ -388,6 +474,8 @@
             flex: 1;
             min-height: 0;
             overflow-y: auto;
+            /* 始终预留滚动条槽位：切换模式导致内容高度变化时，卡片左右间距不再跳动 */
+            scrollbar-gutter: stable;
         }
 
         .hidden {
@@ -1271,12 +1359,12 @@
         .quiz-options {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
             margin-bottom: 24px;
         }
 
         .quiz-option {
-            padding: 12px 16px;
+            padding: 14px 16px;
             border: 2px solid var(--border);
             border-radius: var(--radius);
             cursor: pointer;
@@ -1612,7 +1700,7 @@
         .score-panel .score-action-btn:active {
             background: var(--primary-light);
             border-color: var(--primary);
-            transform: translateY(0) scale(0.98);
+            transform: translateY(0);
         }
 
         .score-panel .score-action-btn.btn-danger {
@@ -1654,7 +1742,7 @@
         .btn-warn:hover { background: #b45309; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25); }
 
         .btn-primary:active, .btn-success:active, .btn-danger:active, .btn-warn:active {
-            transform: translateY(0) scale(0.98);
+            transform: translateY(0);
         }
 
         .btn-outline {
@@ -1672,7 +1760,7 @@
         .btn-outline:active {
             border-color: var(--primary);
             background: var(--primary-light);
-            transform: translateY(0) scale(0.98);
+            transform: translateY(0);
         }
 
         .btn-outline.btn-outline-error {
@@ -1710,7 +1798,7 @@
         .history-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
             padding-right: 4px;
         }
 
@@ -1900,17 +1988,27 @@
             font-size: 1.2rem;
             font-weight: 700;
             z-index: 200;
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s;
+            /* 玻璃珠与 3D 倾斜的驱动量；图层、弹簧回正、触屏浮动见「AI FAB 玻璃折射与 3D 立体」分区。
+               transform 只留给 JS 驱动的倾斜，hover 放大改用独立 scale 属性，避免两者互相覆盖。 */
+            --fab-r: 28px;
+            --fab-rx: 0deg;
+            --fab-ry: 0deg;
+            --fab-nx: 0;
+            --fab-ny: 0;
+            --fab-depth: 6px;
+            isolation: isolate;
+            transform: perspective(260px) rotateX(var(--fab-rx)) rotateY(var(--fab-ry));
             will-change: transform;
         }
 
         .ai-fab:hover {
-            transform: scale(1.08);
+            scale: 1.08;
             box-shadow: 0 6px 20px rgba(26, 35, 50, 0.5);
         }
 
+        /* 面板打开态：玻璃珠染成主题青（原来的 --error 红色在玻璃上太刺眼，改成半透明主题色） */
         .ai-fab.active {
-            background: var(--error);
+            background: rgb(var(--primary-rgb) / 0.34);
         }
 
         /* ================= AI 助手面板 ================= */
@@ -2189,6 +2287,70 @@
             accent-color: var(--miku);
             cursor: pointer;
             vertical-align: middle;
+        }
+
+        /* 联网搜索结果来源卡片 */
+        .ai-sources {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+            font-size: 0.78rem;
+            line-height: 1.5;
+        }
+        .ai-sources-title {
+            margin-bottom: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .ai-source-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            padding: 3px 0;
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+        .ai-source-item:hover .ai-source-title {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+        .ai-source-index {
+            flex: 0 0 auto;
+            color: var(--miku);
+            font-weight: 600;
+        }
+        .ai-source-title {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .ai-source-site {
+            flex: 0 0 auto;
+            opacity: 0.75;
+        }
+        .ai-source-date {
+            flex: 0 0 auto;
+            font-size: 0.72rem;
+            opacity: 0.6;
+        }
+        .ai-search-note {
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        /* 流式过程中的联网搜索状态条 */
+        .ai-search-status {
+            display: inline-block;
+            margin-bottom: 6px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            color: var(--primary);
+            background: rgba(57, 197, 187, 0.12);
+            border: 1px solid rgba(57, 197, 187, 0.35);
         }
 
         .ai-msg-bubble {
@@ -2962,7 +3124,7 @@
         @media (max-width: 900px) {
             body {
                 height: auto;
-                overflow-y: auto;
+                overflow-y: scroll;
                 overflow-x: hidden;
                 display: block;
             }
@@ -3005,7 +3167,7 @@
         @media (max-width: 600px) {
             body {
                 height: auto;
-                overflow-y: auto;
+                overflow-y: scroll;
                 overflow-x: hidden;
                 display: block;
                 max-width: 100vw;
@@ -3137,6 +3299,11 @@
                 max-height: 60dvh;
                 border-radius: 0;
                 transform-origin: top center;
+                clip-path: inset(0 0 100% 0 round 0);
+            }
+
+            .history-dropdown.open {
+                clip-path: inset(0 0 0 0 round 0);
             }
 
             .history-dropdown .hd-body {
@@ -3470,14 +3637,575 @@
             margin-right: 2px;
             vertical-align: middle;
         }
+
+        /* ================= 动效与性能降级 ================= */
+        /* 视图切换入场：由 switchMode 给目标 section 挂 .view-enter（长按拖拽路径不加，避免与平移叠加） */
+        .view-enter {
+            animation: viewEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes viewEnter {
+            /* 只做淡入：任何 transform / filter / clip-path 都会让本 section 成为内部
+               position:fixed 元素（示例下拉）的包含块，把它算进 main 的可滚动溢出，
+               表现为切换模式时滚动条闪现 180ms。 */
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* 刷题切题两阶段：_navTo 先挂 nav-out-* 让旧题滑出（150ms），渲染后再挂 nav-next/prev 让新题滑入。
+           renderQuizView 末尾按 _navDir 挂类，420ms 后移除（与 0.36s 入场对齐）。
+           **只作用于题干与选项**（内容区直接子元素），进度行、题型标签、操作按钮、按键提示全部静止。 */
+        #quizContentArea.nav-out-next > .quiz-stem,
+        #quizContentArea.nav-out-next > .quiz-options { animation: quizExitNext 0.16s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        #quizContentArea.nav-out-prev > .quiz-stem,
+        #quizContentArea.nav-out-prev > .quiz-options { animation: quizExitPrev 0.16s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        @keyframes quizExitNext {
+            to { opacity: 0; transform: translateX(-48px) scale(0.985); filter: blur(2px); }
+        }
+
+        @keyframes quizExitPrev {
+            to { opacity: 0; transform: translateX(48px) scale(0.985); filter: blur(2px); }
+        }
+
+        #quizContentArea.nav-next > .quiz-stem,
+        #quizContentArea.nav-next > .quiz-options { animation: quizEnterNext 0.36s var(--ease-spring-soft); }
+        #quizContentArea.nav-prev > .quiz-stem,
+        #quizContentArea.nav-prev > .quiz-options { animation: quizEnterPrev 0.36s var(--ease-spring-soft); }
+
+        @keyframes quizEnterNext {
+            from { opacity: 0; transform: translateX(40px) scale(0.985); filter: blur(3px); }
+            to { opacity: 1; transform: none; filter: none; }
+        }
+
+        @keyframes quizEnterPrev {
+            from { opacity: 0; transform: translateX(-40px) scale(0.985); filter: blur(3px); }
+            to { opacity: 1; transform: none; filter: none; }
+        }
+
+        /* 选项点按反馈：增量更新只播放这一下，取代整题重绘。
+           卡片只做 1.5% 轻沉（文字不抖），"确认感"交给 A/B/C 圆标做弹簧放大过冲。 */
+        .quiz-option.just-picked { animation: optionSink 0.42s var(--ease-spring-release); }
+
+        @keyframes optionSink {
+            0%   { transform: scale(1); }
+            22%  { transform: scale(0.985); }
+            100% { transform: scale(1); }
+        }
+
+        .quiz-option.just-picked .opt-label {
+            animation: optLabelPop 0.5s var(--ease-spring-release),
+                       optLabelGlow 0.62s ease-in-out;
+        }
+
+        @keyframes optLabelPop {
+            0%   { transform: scale(1); }
+            25%  { transform: scale(0.86); }
+            62%  { transform: scale(1.16); }
+            100% { transform: scale(1); }
+        }
+
+        /* 柔光晕：独立动画 + ease-in-out + 模糊阴影，淡入淡出更丝滑（不再是硬边描边一闪） */
+        @keyframes optLabelGlow {
+            0%   { box-shadow: 0 0 0 0 rgb(var(--primary-rgb) / 0); }
+            38%  { box-shadow: 0 0 10px 3px rgb(var(--primary-rgb) / 0.22); }
+            100% { box-shadow: 0 0 16px 0 rgb(var(--primary-rgb) / 0); }
+        }
+
+        /* 判分结果条入场 */
+        .quiz-result-tip { animation: tipEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes tipEnter {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* 键盘可达性：统一 focus-visible 焦点环（深色模式下默认 outline 不可见） */
+        button:focus-visible,
+        [role="button"]:focus-visible,
+        input:focus-visible,
+        textarea:focus-visible,
+        select:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        /* 系统级"减少动态效果"：关闭装饰性循环动画/过渡，隐藏背景 GIF */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .miku-preview-bg { display: none !important; }
+        }
+
+        /* 不支持 backdrop-filter 的浏览器/低端 GPU：加深遮罩保证前景可读性 */
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            .wrong-modal-overlay { background: rgba(15, 23, 42, 0.62); }
+            html[data-theme="dark"] .wrong-modal-overlay { background: rgba(0, 0, 0, 0.75); }
+        }
+
+        /* 解析预览全量渲染分支启用绘制跳过；虚拟滚动分支不启用，避免干扰 vs 高度测量 */
+        .question-list.full-render .question-card {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 140px;
+        }
+
+        /* 答题卡窗口化渲染：题格绝对定位，容器由 JS 撑高 */
+        .sheet-items.sheet-virtual {
+            position: relative;
+        }
+
+        /* ================= 玻璃材质与光影层次 =================
+           backdrop-filter 只允许出现在固定/悬浮层（页头、历史下拉、示例下拉、AI 面板、Toast），
+           滚动内容（.card / .question-card / .sheet-item）一律不加，避免合成开销。 */
+        :root { --card-border: rgba(15, 23, 42, 0.08); }
+        html[data-theme="dark"] { --card-border: rgba(255, 255, 255, 0.10); }
+
+        .site-header {
+            background: var(--header-glass);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+            backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+            border-bottom: 1px solid var(--glass-highlight);
+        }
+
+        .history-dropdown,
+        .custom-select-dropdown {
+            background: var(--glass-bg-strong);
+            -webkit-backdrop-filter: blur(16px) saturate(1.2);
+            backdrop-filter: blur(16px) saturate(1.2);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+        }
+
+        .ai-panel {
+            background: var(--glass-bg-strong);
+            -webkit-backdrop-filter: blur(18px) saturate(1.25);
+            backdrop-filter: blur(18px) saturate(1.25);
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15), inset 1px 0 0 var(--glass-highlight);
+        }
+
+        .toast {
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--glass-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        }
+        .toast.success { background: color-mix(in srgb, var(--success) 88%, transparent); }
+        .toast.error   { background: color-mix(in srgb, var(--error) 88%, transparent); }
+        .toast.info    { background: color-mix(in srgb, var(--primary) 88%, transparent); }
+        .toast.warning { background: color-mix(in srgb, var(--warning) 88%, transparent); }
+
+        /* 卡片与按钮：静态光影层次，不加 hover 位移（避免整页晃动） */
+        .card {
+            border-color: var(--card-border);
+            box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-card);
+        }
+
+        .btn-primary, .btn-success, .btn-danger, .btn-warn {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 60%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        .mode-tabs {
+            background: rgba(255, 255, 255, 0.14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .mode-tab.active {
+            background: linear-gradient(180deg, #ffffff, #f1f5f9);
+        }
+
+        .history-tab, .theme-tab {
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        }
+
+        /* 状态光晕：低透明度静态柔光，替代单层硬阴影 */
+        .quiz-option.selected { box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.12), inset 0 0 0 1.5px rgb(var(--primary-rgb) / 0.28); }
+        .quiz-option.multi-selected { box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12), inset 0 0 0 1.5px rgba(249, 115, 22, 0.28); }
+        .quiz-option.is-correct { box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12); }
+        .quiz-option.is-wrong { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .quiz-option.is-missed { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12); }
+
+        .sheet-item.active { box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14); }
+        .sheet-item.correct { box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.12); }
+        .sheet-item.incorrect { box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12); }
+
+        .score-panel.good, .score-panel.mid, .score-panel.bad {
+            box-shadow: inset 0 1px 0 var(--glass-highlight);
+        }
+
+        .history-item:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            .site-header { background: var(--header-bg); }
+            .history-dropdown, .custom-select-dropdown, .ai-panel { background: var(--card-bg); }
+            .toast.success { background: var(--success); }
+            .toast.error { background: var(--error); }
+            .toast.info { background: var(--primary); }
+            .toast.warning { background: var(--warning); }
+        }
+
+        /* ================= 按压与触觉反馈 =================
+           弹簧形变 + 追光/水波光效 + 原生点击反馈清理。
+           光效一律放在元素自身 ::before（被圆角裁剪），不新增全局层级。 */
+        @property --glow-o { syntax: '<number>'; inherits: false; initial-value: 0; }
+        @property --wave-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+        @property --wave-o { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+        /* A. 原生反馈清理：去掉 OEM 浏览器淡蓝矩形、默认蓝色选区、指针点击焦点框 */
+        html { -webkit-tap-highlight-color: transparent; }
+
+        ::selection { background: rgba(57, 197, 187, 0.26); color: inherit; }
+        html[data-theme="dark"] ::selection { background: rgba(94, 234, 212, 0.24); }
+
+        button, [role="button"], .quiz-option, .sheet-item, .sheet-chip, .mode-tab,
+        .history-tab, .theme-tab, .custom-select-trigger, .q-edit-btn,
+        .quiz-search-trigger, .preview-search-trigger, .quiz-search-nav, .quiz-search-close,
+        .ai-quick-btn, .ai-panel-action-btn, .ai-panel-close, .ai-send-btn,
+        .score-action-btn, .stat-filterable, .stat-batch-btn, .btn-manage {
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+        }
+
+        button:focus:not(:focus-visible),
+        [role="button"]:focus:not(:focus-visible) { outline: none; }
+
+        /* B. 弹簧形变：用独立 scale 属性，与现有 transform（hover 位移）叠加互不覆盖 */
+        :is(.btn, .score-action-btn, .mode-tab, .history-tab, .theme-tab, .sheet-chip,
+            .sheet-item, .quiz-option, .history-item, .custom-select-trigger, .q-edit-btn,
+            .quiz-search-trigger, .preview-search-trigger, .quiz-search-nav, .quiz-search-close,
+            .ai-quick-btn, .ai-panel-action-btn, .ai-panel-close, .ai-send-btn,
+            .stat-filterable, .stat-batch-btn, .btn-manage) {
+            transition: scale var(--dur-release) var(--ease-spring-release),
+                        transform var(--dur-release) var(--ease-spring-release),
+                        color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+        }
+
+        :is(.btn, .score-action-btn, .mode-tab, .history-tab, .theme-tab, .sheet-chip,
+            .sheet-item, .quiz-option, .history-item, .custom-select-trigger, .q-edit-btn,
+            .quiz-search-trigger, .preview-search-trigger, .quiz-search-nav, .quiz-search-close,
+            .ai-quick-btn, .ai-panel-action-btn, .ai-panel-close, .ai-send-btn,
+            .stat-filterable, .stat-batch-btn, .btn-manage):active {
+            scale: var(--press-scale);
+            transition: scale var(--dur-press) var(--ease-spring-press),
+                        transform var(--dur-press) var(--ease-spring-press),
+                        color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+        }
+
+        .sheet-item:active, .quiz-search-nav:active, .quiz-search-close:active,
+        .ai-panel-action-btn:active, .ai-panel-close:active { scale: var(--press-scale-sm); }
+        .history-item:active { scale: var(--press-scale-lg); }
+        /* AI FAB：倾斜量 / 高光 / 侧壁厚度都走注册过的自定义属性，松开后由弹簧过渡回正 */
+        .ai-fab { transition: transform var(--dur-release) var(--ease-spring-release),
+                              scale var(--dur-release) var(--ease-spring-release),
+                              translate var(--dur-release) var(--ease-spring-release),
+                              rotate var(--dur-release) var(--ease-spring-release),
+                              --fab-rx var(--dur-release) var(--ease-spring-release),
+                              --fab-ry var(--dur-release) var(--ease-spring-release),
+                              --fab-nx var(--dur-release) var(--ease-spring-release),
+                              --fab-ny var(--dur-release) var(--ease-spring-release),
+                              --fab-depth var(--dur-release) var(--ease-spring-release),
+                              box-shadow 0.2s, background 0.2s; }
+        /* 按下：面板下沉、侧壁变薄（厚度变化），松手回弹 */
+        .ai-fab:active { scale: 0.94; translate: 0 1px; --fab-depth: 2px; }
+        /* 指针 / 陀螺仪驱动中：倾斜量即时跟随（0s），按压与回弹仍走弹簧 */
+        .ai-fab.is-tilting { transition: transform 0s, --fab-rx 0s, --fab-ry 0s, --fab-nx 0s, --fab-ny 0s,
+                                       scale var(--dur-release) var(--ease-spring-release),
+                                       translate var(--dur-release) var(--ease-spring-release),
+                                       rotate var(--dur-release) var(--ease-spring-release),
+                                       --fab-depth var(--dur-release) var(--ease-spring-release),
+                                       box-shadow 0.2s, background 0.2s; }
+        .ai-fab:active, .ai-fab.is-tilting:active {
+            transition: scale var(--dur-press) var(--ease-spring-press),
+                        translate var(--dur-press) var(--ease-spring-press),
+                        rotate var(--dur-release) var(--ease-spring-release),
+                        --fab-depth var(--dur-press) var(--ease-spring-press),
+                        transform 0s, --fab-rx 0s, --fab-ry 0s, --fab-nx 0s, --fab-ny 0s,
+                        box-shadow 0.2s, background 0.2s;
+        }
+
+        /* C. 追光 + 水波：光效裁剪在元素圆角内，按压全程跟随指尖，松手沿表面扩散淡出 */
+        .is-pressable {
+            --px: 50%;
+            --py: 50%;
+            isolation: isolate;   /* 让 ::before 的 z-index:-1 落在"背景之上、文字之下" */
+        }
+
+        .is-pressable::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            z-index: -1;
+            pointer-events: none;
+            /* 1) 边缘折射：玻璃边被照亮的一圈亮线 */
+            box-shadow: inset 0 0 0 1px rgb(var(--glow-tint-rgb) / calc(var(--glow-o) * var(--glow-edge)));
+            /* 2) 水波：宽而柔的光带，沿表面扩散  3) 触点高光：主色提亮光斑 + 中心白色点缀 */
+            background:
+                radial-gradient(circle var(--wave-r) at var(--px) var(--py),
+                    transparent calc(var(--wave-r) - var(--wave-w)),
+                    rgb(var(--glow-tint-rgb) / var(--wave-o)) calc(var(--wave-r) - var(--wave-soft)),
+                    rgb(var(--glow-tint-rgb) / var(--wave-o)) calc(var(--wave-r) - var(--wave-soft) / 2),
+                    transparent var(--wave-r)),
+                radial-gradient(ellipse var(--glow-rx) var(--glow-ry) at var(--px) var(--py),
+                    rgb(var(--glow-rgb) / calc(var(--glow-o) * var(--glow-core))) 0%,
+                    rgb(var(--glow-tint-rgb) / calc(var(--glow-o) * var(--glow-tint))) 38%,
+                    transparent 72%);
+            transition: --glow-o var(--dur-release) var(--ease-spring-soft);
+        }
+
+        .is-pressable.is-pressed { --glow-o: 1; }
+        .is-pressable.is-released::before {
+            animation: pressWave calc(var(--dur-release) + 120ms) var(--ease-spring-release);
+        }
+
+        @keyframes pressWave {
+            from { --wave-r: 0px; --wave-o: 0.5; }
+            to   { --wave-r: var(--wave-max); --wave-o: 0; }
+        }
+
+        /* D. 滑动手势：纵向交给原生滚动（保留双指缩放），横向交给 JS */
+        #quizContentArea { touch-action: pan-y pinch-zoom; }
+        #quizContentArea.swiping > .quiz-stem,
+        #quizContentArea.swiping > .quiz-options { will-change: transform, opacity; }
+
+        /* E. 渐进增强：支持 linear() 时用真弹簧曲线覆盖兜底 cubic-bezier */
+        @supports (transition-timing-function: linear(0, 1)) {
+            :root {
+                /* ζ=0.73，过冲 3.4%：按下要快、几乎不过冲 */
+                --ease-spring-press: linear(0, 0.0869, 0.273, 0.4802, 0.6656, 0.8111, 0.9139, 0.9791, 1.0152, 1.031, 1.0341, 1.0304, 1.0238, 1.0167, 1.0106, 1.0058, 1.0025, 1.0005, 0.9994, 0.9989, 0.9988, 0.999);
+                /* ζ=0.56，过冲 11.8%：松手 Q 弹回弹 */
+                --ease-spring-release: linear(0, 0.1405, 0.43, 0.7227, 0.9431, 1.0706, 1.1182, 1.1127, 1.0814, 1.0448, 1.0146, 0.9955, 0.9868, 0.9857, 0.9887, 0.9931, 0.9971, 0.9999, 1.0014, 1.0018, 1.0015, 1.001);
+                /* ζ=0.84，过冲 0.7%：大面积/方向性过渡，不回弹 */
+                --ease-spring-soft: linear(0, 0.0684, 0.2165, 0.386, 0.5452, 0.6799, 0.7859, 0.8647, 0.9203, 0.9576, 0.9813, 0.9954, 1.0029, 1.0063, 1.0072, 1.0067, 1.0057, 1.0045, 1.0033, 1.0024, 1.0016, 1.001);
+            }
+        }
+
+        /* F. 减少动态效果：关闭光效与按压形变（滑动手势仍可切题，但不做位移） */
+        @media (prefers-reduced-motion: reduce) {
+            .is-pressable::before { display: none !important; }
+            :is(.btn, .score-action-btn, .mode-tab, .history-tab, .theme-tab, .sheet-chip,
+                .sheet-item, .quiz-option, .history-item, .custom-select-trigger, .q-edit-btn,
+                .quiz-search-trigger, .preview-search-trigger, .quiz-search-nav, .quiz-search-close,
+                .ai-quick-btn, .ai-panel-action-btn, .ai-panel-close, .ai-send-btn,
+                .stat-filterable, .stat-batch-btn, .btn-manage):active { scale: 1 !important; }
+            .ai-fab:active { scale: 1 !important; translate: none !important; --fab-depth: 6px !important; }
+        }
+
+        /* ================= AI FAB 玻璃折射与 3D 立体 =================
+           玻璃珠自下而上四层：.fab-wall 侧壁厚度（遮罩挖掉面板圆，只在面板外露月牙）、
+           .fab-glass 磨砂中心、.fab-rim 边缘折射环、.fab-icon 图标（同样套一层凸透镜位移）。
+           折射用 SVG feDisplacementMap：位移图由 feFlood + feGaussianBlur 现算（无外部图片、无异步加载），
+           中心 0.5 不位移，越靠边缘位移越大 → 透过玻璃边缘看到的内容被放大弯折。
+           倾斜只写 --fab-rx / --fab-ry / --fab-nx / --fab-ny（见 setupFabTilt），高光与侧壁偏移都从这组变量派生。 */
+        @property --fab-rx { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+        @property --fab-ry { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+        @property --fab-nx { syntax: '<number>'; inherits: true; initial-value: 0; }
+        @property --fab-ny { syntax: '<number>'; inherits: true; initial-value: 0; }
+        @property --fab-depth { syntax: '<length>'; inherits: true; initial-value: 6px; }
+
+        .ai-fab > .fab-wall,
+        .ai-fab > .fab-glass,
+        .ai-fab > .fab-rim,
+        .ai-fab > .fab-icon {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* 侧壁（玻璃珠侧面）：随倾角反向偏移形成月牙；遮罩按面板圆挖空，避免整块侧壁挡住玻璃的背景。
+           半透明青玻璃体 + 外缘一圈折射亮线，读起来是"珠子的厚度"而不是实心色环 */
+        .ai-fab > .fab-wall {
+            z-index: -3;
+            background: linear-gradient(160deg, rgba(53, 184, 174, 0.88), rgba(14, 104, 104, 0.94));
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+            translate: calc(var(--fab-nx) * var(--fab-depth) * -1) calc(var(--fab-ny) * var(--fab-depth) * -1 + 2px);
+            -webkit-mask-image: radial-gradient(circle var(--fab-r) at calc(var(--fab-r) + var(--fab-nx) * var(--fab-depth)) calc(var(--fab-r) + var(--fab-ny) * var(--fab-depth) - 2px), transparent calc(var(--fab-r) - 0.4px), #000 calc(var(--fab-r) + 0.2px));
+            mask-image: radial-gradient(circle var(--fab-r) at calc(var(--fab-r) + var(--fab-nx) * var(--fab-depth)) calc(var(--fab-r) + var(--fab-ny) * var(--fab-depth) - 2px), transparent calc(var(--fab-r) - 0.4px), #000 calc(var(--fab-r) + 0.2px));
+        }
+
+        /* 磨砂中心：背景模糊 + 提亮，遮罩让它在边缘前淡出，把最外圈留给折射环 */
+        .ai-fab > .fab-glass {
+            z-index: -2;
+            -webkit-backdrop-filter: blur(7px) saturate(1.5);
+            backdrop-filter: blur(7px) saturate(1.5);
+            /* 只留一层很淡的纵向着色（上亮下青），不放大面积白色反光：静止时看着像白渍 */
+            background: linear-gradient(165deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06) 48%, rgba(57, 197, 187, 0.2));
+            -webkit-mask-image: radial-gradient(circle closest-side, #000 50%, transparent 82%);
+            mask-image: radial-gradient(circle closest-side, #000 50%, transparent 82%);
+        }
+
+        /* 边缘折射环：位移滤镜不模糊，环内看到的是被放大弯折的背景；内阴影画折射亮边与下缘暗边 */
+        .ai-fab > .fab-rim {
+            z-index: -2;
+            -webkit-backdrop-filter: url(#fabRefract);
+            backdrop-filter: url(#fabRefract);
+            -webkit-mask-image: radial-gradient(circle closest-side, transparent 46%, #000 70%);
+            mask-image: radial-gradient(circle closest-side, transparent 46%, #000 70%);
+            box-shadow:
+                inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+                inset 0 2px 3px rgba(255, 255, 255, 0.85),
+                inset 0 -8px 12px rgba(13, 148, 136, 0.28),
+                inset 0 0 14px rgba(57, 197, 187, 0.16);
+        }
+
+        /* 待机光斑：一道柔光沿折射环缓慢绕圈（独立伪元素，只在 .is-floating 时显示，不与倾斜 / 按压抢属性）。
+           浅色用青色（白底上白色光斑看不见），深色用白色；只转 rotate，合成属性不触发重排 */
+        .ai-fab > .fab-rim::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg at 50% 50%, rgba(57, 197, 187, 0) 0deg, rgba(57, 197, 187, 0.8) 32deg, rgba(57, 197, 187, 0) 84deg, rgba(57, 197, 187, 0) 360deg);
+            rotate: 0deg;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .ai-fab.is-floating > .fab-rim::before {
+            opacity: 1;
+            animation: fabSweep 8s linear infinite;
+        }
+        @keyframes fabSweep { to { rotate: 360deg; } }
+
+        /* 图标层：同一张位移图当凸透镜，图标靠近边缘的部分被放大弯折（SVG.js 呼吸动画在子元素上，不受影响）；
+           随倾角做 2~3px 视差位移，和反向偏移的侧壁一起撑出纵深 */
+        .ai-fab > .fab-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            filter: url(#fabRefract);
+            translate: calc(var(--fab-nx) * 3px) calc(var(--fab-ny) * 3px);
+        }
+
+        /* 随倾角移动的高光：一枚小而锐的镜面反光（不是大面积白雾），默认停在左上光源方向，指针靠近时滑向指尖。
+           位置写在渐变的 at 里而不是用 translate：盒子始终等于面板圆，反光永远被圆角裁在玻璃内，倾斜到极限也不会溢出。 */
+        .ai-fab::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            z-index: -1;
+            pointer-events: none;
+            background: radial-gradient(ellipse 24% 17% at calc(50% + var(--fab-nx) * 11px - 17.5px) calc(50% + var(--fab-ny) * 10px - 17.5px), rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 74%);
+        }
+
+        /* 待机浮动：没在操作 FAB 时轻微摇摆（只动 rotate 与驱动量，纯合成属性，不跑 JS）。
+           首尾回到中立位，重新开始时不跳变；指针靠近 / 陀螺仪有数据时由 setupFabTilt 摘掉并交回弹簧过渡。 */
+        @keyframes fabFloat {
+            0%, 100% { rotate: none; --fab-nx: 0; --fab-ny: 0; }
+            25% { rotate: 1 0.4 0 4deg; --fab-nx: 0.42; --fab-ny: -0.32; }
+            75% { rotate: 1 0.4 0 -4deg; --fab-nx: -0.42; --fab-ny: 0.32; }
+        }
+        .ai-fab.is-floating { animation: fabFloat 7.2s ease-in-out infinite, fabHalo 3.6s ease-in-out infinite; }
+        /* 待机呼吸光晕：外圈青色柔光一呼一吸（只在 .is-floating 时跑，悬停 / 按压时自动让位） */
+        @keyframes fabHalo {
+            0%, 100% { box-shadow: 0 4px 14px rgba(26, 35, 50, 0.4), 0 0 0 0 rgba(57, 197, 187, 0); }
+            50% { box-shadow: 0 4px 14px rgba(26, 35, 50, 0.4), 0 0 18px 5px rgba(57, 197, 187, 0.5); }
+        }
+
+        /* 深色：玻璃体压暗、亮边减弱，避免白团 */
+        html[data-theme="dark"] .ai-fab > .fab-wall { background: linear-gradient(160deg, rgba(43, 168, 160, 0.88), rgba(10, 80, 80, 0.94)); }
+        html[data-theme="dark"] .ai-fab > .fab-glass {
+            background: linear-gradient(165deg, rgba(148, 163, 184, 0.16), rgba(30, 41, 59, 0.28) 52%, rgba(57, 197, 187, 0.22));
+        }
+        html[data-theme="dark"] .ai-fab > .fab-rim {
+            box-shadow:
+                inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+                inset 0 2px 3px rgba(255, 255, 255, 0.42),
+                inset 0 -8px 12px rgba(0, 0, 0, 0.36),
+                inset 0 0 14px rgba(57, 197, 187, 0.22);
+        }
+        html[data-theme="dark"] .ai-fab > .fab-rim::before {
+            background: conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.9) 32deg, rgba(255, 255, 255, 0) 84deg, rgba(255, 255, 255, 0) 360deg);
+        }
+        html[data-theme="dark"] .ai-fab::after {
+            background: radial-gradient(ellipse 24% 17% at calc(50% + var(--fab-nx) * 11px - 17.5px) calc(50% + var(--fab-ny) * 10px - 17.5px), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 74%);
+        }
+
+        /* 减少动态效果：关闭倾斜 / 浮动 / 下沉，保留静态玻璃质感与折射 */
+        @media (prefers-reduced-motion: reduce) {
+            .ai-fab.is-floating { animation: none !important; }
+            .ai-fab { --fab-rx: 0deg; --fab-ry: 0deg; --fab-nx: 0; --fab-ny: 0; }
+        }
+
+        /* AI 流式输入光标：打字时常亮，停顿后淡出 */
+        .ai-cursor {
+            display: inline-block;
+            width: 0.5em;
+            height: 1.05em;
+            margin-left: 2px;
+            vertical-align: -0.15em;
+            background: var(--primary);
+            border-radius: 1px;
+            animation: aiCursorBlink 1s steps(2, start) infinite;
+        }
+
+        .ai-cursor.idle { opacity: 0; animation: none; transition: opacity 0.25s ease; }
+
+        @keyframes aiCursorBlink { to { visibility: hidden; } }
+
+        /* AI 回答：新出现的块依次淡入上移（已存在的块只增量更新文字，不重复播放） */
+        .ai-block-in {
+            animation: aiBlockIn 0.36s var(--ease-spring-soft) backwards;
+            animation-delay: calc(var(--bi, 0) * 45ms);
+        }
+
+        @keyframes aiBlockIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* ================= 模式切换动效（长按拖动） =================
+           拖拽期间目标视图绝对定位覆盖在当前视图之上（不参与文档流、不撑高页面），
+           由 JS 同步平移；结束后移除本类恢复 hidden。
+           overflow 只裁横向：保持 main 的纵向滚动容器身份，滚动条槽位不变。 */
+        main.mode-switching { position: relative; overflow-x: hidden; }
+        main.mode-switching > #parseModeView { display: grid !important; }
+        main.mode-switching > #quizModeView { display: flex !important; }
+        main.mode-switching > section { width: 100%; will-change: transform; }
+        main.mode-switching > section.mode-incoming { position: absolute; inset: 0; overflow: hidden; }
+        main.mode-dragging { user-select: none; -webkit-user-select: none; }
+
+        @media (max-width: 900px) {
+            /* ≤900px 时 main 本就不可滚动（body 滚动），整体裁剪，避免它变成滚动容器 */
+            main.mode-switching { overflow: hidden; }
+        }
     </style>
+    <!-- CDN 降级加载：主源（jsDelivr）失败时切备用源（unpkg）；两者都失败时，
+         renderAIMarkdown 内部的库守卫会降级为纯文本，不影响解析/刷题主流程 -->
+    <script>
+        function __cdnScriptFallback(el, url) {
+            if (el.dataset.fbTried) return;
+            el.dataset.fbTried = '1';
+            var s = document.createElement('script');
+            s.src = url;
+            s.async = false;
+            document.head.appendChild(s);
+        }
+        function __cdnCssFallback(el, url) {
+            if (el.dataset.fbTried) return;
+            el.dataset.fbTried = '1';
+            el.href = url;
+        }
+    </script>
     <!-- Markdown 渲染库 marked -->
-    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"
+        onerror="__cdnScriptFallback(this,'https://unpkg.com/marked@12.0.2/marked.min.js')"></script>
     <!-- HTML 净化库 DOMPurify（防止 AI 回复中的 XSS 载荷通过 innerHTML 注入） -->
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.11/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.11/dist/purify.min.js"
+        onerror="__cdnScriptFallback(this,'https://unpkg.com/dompurify@3.0.11/dist/purify.min.js')"></script>
     <!-- LaTeX 数学公式渲染库 KaTeX -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
+        onerror="__cdnCssFallback(this,'https://unpkg.com/katex@0.16.9/dist/katex.min.css')">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
+        onerror="__cdnScriptFallback(this,'https://unpkg.com/katex@0.16.9/dist/katex.min.js')"></script>
 </head>
 <body>
 
@@ -3531,7 +4259,7 @@
 <!-- ================= 主内容 ================= -->
 <main>
     <!-- ===== 解析模式 ===== -->
-    <section id="parseModeView" class="parse-layout" aria-label="试题解析区域">
+    <section id="parseModeView" class="parse-layout view-enter" aria-label="试题解析区域">
         <article class="card input-card">
             <div class="card-header">
                 <h2><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span>试题输入</h2>
@@ -3545,9 +4273,6 @@
                     <div style="display: inline-flex; gap: 0; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; background: var(--card-bg);">
                         <div class="custom-select" id="exampleSelect">
                             <div class="custom-select-trigger" onclick="toggleExampleDropdown()">加载中...</div>
-                            <div class="custom-select-dropdown" id="exampleDropdown">
-                                <div class="custom-select-list" id="exampleSelectList"></div>
-                            </div>
                         </div>
                         <button class="btn btn-outline" onclick="loadExample()" style="border: none; border-left: 1px solid var(--border); border-radius: 0; margin: 0;"><span class="icon-svg icon-btn" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></span>加载</button>
                         <button class="btn btn-outline" onclick="fetchExampleList()" title="重新获取示例列表" style="border: none; border-left: 1px solid var(--border); border-radius: 0; margin: 0; padding: 8px 10px;"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span></button>
@@ -3584,7 +4309,7 @@
                 </div>
                 <div class="quiz-search-results" id="parseSearchResults" style="display:none;"></div>
             </div>
-            <img src="https://vacuopolis.qzz.io/gif/miku_spin.gif" class="miku-preview-bg" alt="" aria-hidden="true">
+            <img src="https://vacuopolis.qzz.io/gif/miku_spin.gif" class="miku-preview-bg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-body" id="previewArea">
                 <div class="empty-state">
                     <div class="icon"><span class="icon-svg icon-lg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></span></div>
@@ -3598,7 +4323,7 @@
     <!-- ===== 刷题模式 ===== -->
     <section id="quizModeView" class="quiz-layout hidden" aria-label="刷题演练区域">
         <div class="quiz-main card quiz-card">
-            <img src="https://vacuopolis.qzz.io/gif/miku_spin.gif" class="miku-preview-bg" alt="" aria-hidden="true">
+            <img src="https://vacuopolis.qzz.io/gif/miku_spin.gif" class="miku-preview-bg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="quiz-search-bar" id="quizSearchBar" style="display:none;" role="search">
                 <div class="quiz-search-row">
                     <span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
@@ -3643,15 +4368,63 @@
     </section>
 </main>
 
+<!-- 示例题库下拉：必须挂在 body 下。它是 position:fixed + 视口坐标定位，若留在解析视图内部，
+     父级一旦带上 transform（模式切换动画 / 长按拖拽），它就会变成相对父级定位并被算进 main 的可滚动溢出，
+     表现为切换模式时滚动条闪现。 -->
+<div class="custom-select-dropdown" id="exampleDropdown">
+    <div class="custom-select-list" id="exampleSelectList"></div>
+</div>
+
 <!-- 错题回顾弹窗容器 -->
 <div id="wrongModalContainer"></div>
 
 <!-- Toast 容器 -->
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-<!-- AI 助手浮动按钮 -->
+<!-- AI FAB 玻璃折射滤镜：只作用于 56×56 的 FAB，中心不位移，越靠边缘位移越大（凸透镜放大）。
+     位移图用 feFlood + feGaussianBlur 现算，不引用外部图片（无异步加载、无跨域限制）。 -->
+<svg width="0" height="0" aria-hidden="true" focusable="false"
+     style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+    <defs>
+        <filter id="fabRefract" x="-12" y="-12" width="80" height="80" filterUnits="userSpaceOnUse"
+                primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <!-- X 向位移图：左板 − 右板，中心 0.5（不位移），左缘 1、右缘 0 -->
+            <feFlood flood-color="#fff" x="-12" y="-12" width="21" height="80" result="xL"/>
+            <feFlood flood-color="#fff" x="47" y="-12" width="21" height="80" result="xR"/>
+            <feGaussianBlur in="xL" stdDeviation="5" x="-12" y="-12" width="80" height="80" result="xLb"/>
+            <feGaussianBlur in="xR" stdDeviation="5" x="-12" y="-12" width="80" height="80" result="xRb"/>
+            <feColorMatrix in="xLb" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="xLa"/>
+            <feColorMatrix in="xRb" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="xRa"/>
+            <feComposite in="xLa" in2="xRa" operator="arithmetic" k1="0" k2="0.5" k3="-0.5" k4="0.5"
+                         x="-12" y="-12" width="80" height="80" result="xC"/>
+            <feColorMatrix in="xC" type="matrix" values="0.5 0 0 0 0  0 0.5 0 0 0  0 0 0.5 0 0  0 0 0 0 1" result="xM"/>
+            <!-- Y 向位移图：上板 − 下板 -->
+            <feFlood flood-color="#fff" x="-12" y="-12" width="80" height="21" result="yT"/>
+            <feFlood flood-color="#fff" x="-12" y="47" width="80" height="21" result="yB"/>
+            <feGaussianBlur in="yT" stdDeviation="5" x="-12" y="-12" width="80" height="80" result="yTb"/>
+            <feGaussianBlur in="yB" stdDeviation="5" x="-12" y="-12" width="80" height="80" result="yBb"/>
+            <feColorMatrix in="yTb" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="yTa"/>
+            <feColorMatrix in="yBb" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="yBa"/>
+            <feComposite in="yTa" in2="yBa" operator="arithmetic" k1="0" k2="0.5" k3="-0.5" k4="0.5"
+                         x="-12" y="-12" width="80" height="80" result="yC"/>
+            <feColorMatrix in="yC" type="matrix" values="0.5 0 0 0 0  0 0.5 0 0 0  0 0 0.5 0 0  0 0 0 0 1" result="yM"/>
+            <!-- R = X 位移，G = Y 位移 -->
+            <feColorMatrix in="xM" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="xR"/>
+            <feColorMatrix in="yM" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1" result="yG"/>
+            <feComposite in="xR" in2="yG" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"
+                         x="-12" y="-12" width="80" height="80" result="map"/>
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="13" xChannelSelector="R" yChannelSelector="G"
+                               x="-12" y="-12" width="80" height="80"/>
+        </filter>
+    </defs>
+</svg>
+
+<!-- AI 助手浮动按钮（玻璃珠：侧壁 / 磨砂中心 / 边缘折射环 / 图标透镜，样式见「AI FAB 玻璃折射与 3D 立体」分区） -->
 <button class="ai-fab" id="aiFab" onclick="toggleAIPanel()" title="Miku AI 助手 (Ctrl+I)" aria-label="打开Miku AI助手" style="display:none;">
-    <span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M 30 28 C 20 28, 12 20, 12 11 C 12 5, 18 3, 22 9 C 25 14, 27 21, 30 28 Z" fill="#70AD47" stroke="#558B2F" stroke-width="2.5" stroke-linejoin="round"/><path d="M 34 28 C 44 28, 52 20, 52 11 C 52 5, 46 3, 42 9 C 39 14, 37 21, 34 28 Z" fill="#70AD47" stroke="#558B2F" stroke-width="2.5" stroke-linejoin="round"/><path d="M 24 36 L 24 32 Q 24 28 28 28 L 36 28 Q 40 28 40 32 L 40 36 Z" fill="#C5E0B4" stroke="#A0C090" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="30" rx="5" ry="2.5" fill="#D0E8C0" opacity="0.8"/><path d="M 24 36 L 22 53 Q 32 60 42 53 L 40 36 Z" fill="#F4F8EC" stroke="#C0D0B0" stroke-width="2.5" stroke-linejoin="round"/></svg></span>
+    <span class="fab-wall" aria-hidden="true"></span>
+    <span class="fab-glass" aria-hidden="true"></span>
+    <span class="fab-rim" aria-hidden="true"></span>
+    <span class="fab-icon"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M 30 28 C 20 28, 12 20, 12 11 C 12 5, 18 3, 22 9 C 25 14, 27 21, 30 28 Z" fill="#70AD47" stroke="#558B2F" stroke-width="2.5" stroke-linejoin="round"/><path d="M 34 28 C 44 28, 52 20, 52 11 C 52 5, 46 3, 42 9 C 39 14, 37 21, 34 28 Z" fill="#70AD47" stroke="#558B2F" stroke-width="2.5" stroke-linejoin="round"/><path d="M 24 36 L 24 32 Q 24 28 28 28 L 36 28 Q 40 28 40 32 L 40 36 Z" fill="#C5E0B4" stroke="#A0C090" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="30" rx="5" ry="2.5" fill="#D0E8C0" opacity="0.8"/><path d="M 24 36 L 22 53 Q 32 60 42 53 L 40 36 Z" fill="#F4F8EC" stroke="#C0D0B0" stroke-width="2.5" stroke-linejoin="round"/></svg></span></span>
 </button>
 
 <!-- AI 助手遮罩层 -->
@@ -3662,6 +4435,9 @@
     <div class="ai-panel-header">
         <h3><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M 30 28 C 20 28, 12 20, 12 11 C 12 5, 18 3, 22 9 C 25 14, 27 21, 30 28 Z" fill="#70AD47" stroke="#558B2F" stroke-width="2.5" stroke-linejoin="round"/><path d="M 34 28 C 44 28, 52 20, 52 11 C 52 5, 46 3, 42 9 C 39 14, 37 21, 34 28 Z" fill="#70AD47" stroke="#558B2F" stroke-width="2.5" stroke-linejoin="round"/><path d="M 24 36 L 24 32 Q 24 28 28 28 L 36 28 Q 40 28 40 32 L 40 36 Z" fill="#C5E0B4" stroke="#A0C090" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="30" rx="5" ry="2.5" fill="#D0E8C0" opacity="0.8"/><path d="M 24 36 L 22 53 Q 32 60 42 53 L 40 36 Z" fill="#F4F8EC" stroke="#C0D0B0" stroke-width="2.5" stroke-linejoin="round"/></svg></span>Miku AI 解题助手</h3>
         <div class="ai-panel-actions">
+            <label class="ai-thinking-toggle" title="开启后Miku会先联网搜索再回答（需要网络）">
+                <input type="checkbox" id="aiWebSearchToggle" onchange="toggleAIWebSearch(this.checked)"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>联网
+            </label>
             <label class="ai-thinking-toggle" title="开启后AI会先展示思考过程再回答（速度较慢）">
                 <input type="checkbox" id="aiThinkingToggle" onchange="toggleAIThinking(this.checked)"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg></span>思考
             </label>
@@ -3691,7 +4467,8 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@svgdotjs/svg.js@3.2.0/dist/svg.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@svgdotjs/svg.js@3.2.0/dist/svg.min.js"
+        onerror="__cdnScriptFallback(this,'https://unpkg.com/@svgdotjs/svg.js@3.2.0/dist/svg.min.js')"></script>
 <script>
     // ==================== SVG 图标系统 ====================
     const ICONS = {
@@ -3817,6 +4594,7 @@
     }
 
     function toggleTheme() {
+        haptic('toggle');
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         const next = isDark ? 'light' : 'dark';
         if (next === 'dark') {
@@ -3862,8 +4640,10 @@
             }, { passive: false });
         }
 
+        // 尊重系统"减少动态效果"：跳过 SVG.js 的无限呼吸动画
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const fab = document.getElementById('aiFab');
-        if (fab && typeof SVG !== 'undefined') {
+        if (fab && !reduceMotion && typeof SVG !== 'undefined') {
             const fabSvg = fab.querySelector('svg');
             if (fabSvg) {
                 const draw = SVG(fabSvg);
@@ -4349,6 +5129,9 @@
 
         document.getElementById('parseModeView').classList.toggle('hidden', mode !== 'parse');
         document.getElementById('quizModeView').classList.toggle('hidden', mode !== 'quiz');
+        // 入场动画改由类触发（长按拖拽路径会在提交后同步移除，避免与平移叠加）
+        document.getElementById('parseModeView').classList.toggle('view-enter', mode === 'parse');
+        document.getElementById('quizModeView').classList.toggle('view-enter', mode === 'quiz');
 
         if (mode === 'parse') {
             toggleQuizSearch(false);
@@ -4638,7 +5421,7 @@
             if (filtered.length === 0) {
                 parts.push('<div class="empty-state" style="min-height:120px;padding:20px;"><p>没有符合条件的题目</p></div>');
             } else {
-                parts.push('<div class="question-list">');
+                parts.push('<div class="question-list full-render">');
                 filtered.forEach((x) => {
                     parts.push(vsRenderQuestion(x.q, x.realIdx));
                 });
@@ -4652,7 +5435,7 @@
         // 题目数量较少时（<=30），直接全量渲染，无需虚拟滚动
         if (state.questions.length <= 30) {
             vsDestroy();
-            const parts = ['<div class="question-list">'];
+            const parts = ['<div class="question-list full-render">'];
             state.questions.forEach((q, i) => {
                 parts.push(vsRenderQuestion(q, i));
             });
@@ -5672,6 +6455,7 @@
     }
 
     function toggleShuffle(enabled) {
+        haptic('toggle');
         state.shuffleEnabled = enabled;
 
         // 分类：已答/未答 × 正常/未识别
@@ -5748,6 +6532,7 @@
     }
 
     function toggleAutoNext(enabled) {
+        haptic('toggle');
         state.autoNextEnabled = enabled;
         localStorage.setItem(AUTO_NEXT_KEY, enabled ? 'true' : 'false');
         renderQuizView();
@@ -5762,6 +6547,10 @@
     }
 
     // ==================== 刷题模式渲染 ====================
+    // 切题动画方向：'next' | 'prev' | null。由 prev/next/jump/自动跳转在渲染前设置，
+    // renderQuizView 消费后清空，保证只有"切题"触发方向动画，提交/重绘不触发。
+    let _navDir = null;
+
     function renderQuizView() {
         const realIdx = getRealIndex(state.quizIndex);
         const q = state.questions[realIdx];
@@ -5821,7 +6610,7 @@
                 // 多选题统一标识，用于将选项标签渲染为方形圆角
                 if (q.type === 'multi') cls += ' is-multi';
 
-                html += `<div class="${cls}" ${clickAttr}>
+                html += `<div class="${cls}" ${clickAttr} data-label="${opt.label}"${clickAttr ? ' role="button" tabindex="0"' : ''}>
                     <span class="opt-label">${opt.label}</span>
                     <span class="opt-text">${_hl(escapeHtml(opt.content))}</span>
                     ${isSubmitted && shuffledAnswer && shuffledAnswer.includes(opt.label) ? '<span class="opt-check" style="margin-left:auto;color:var(--success);">✓</span>' : ''}
@@ -5845,7 +6634,7 @@
             const tipColor = isCorrect ? 'var(--success)' : 'var(--error)';
             const tipBg = isCorrect ? 'var(--success-bg)' : 'var(--error-bg)';
             const tipText = isCorrect ? '回答正确' : `回答错误，正确答案: ${shuffledAnswer}`;
-            html += `<div class="quiz-result-tip" style="color:${tipColor};background:${tipBg}">${tipText}</div>`;
+            html += `<div class="quiz-result-tip" role="status" style="color:${tipColor};background:${tipBg}">${tipText}</div>`;
         } else {
             html += '<div style="color: var(--text-secondary); font-size: 0.9rem;">未识别题型无标准答案</div>';
         }
@@ -5853,53 +6642,199 @@
         html += `<button class="btn btn-outline" onclick="nextQuestion()" ${state.quizIndex >= state.quizOrder.length - 1 ? 'disabled' : ''} title="快捷键: →">下一题 →<span class="shortcut-hint"> (→)</span></button>`;
         html += '</div>';
 
-        document.getElementById('quizContentArea').innerHTML = html;
+        const contentArea = document.getElementById('quizContentArea');
+        contentArea.innerHTML = html;
+        // 切题方向动画：先移除再强制重排重新挂类，280ms 后清理（与 CSS 动画时长对齐）
+        contentArea.classList.remove('nav-out-next', 'nav-out-prev');
+        if (_navDir) {
+            contentArea.classList.remove('nav-next', 'nav-prev');
+            void contentArea.offsetWidth;
+            contentArea.classList.add(_navDir === 'prev' ? 'nav-prev' : 'nav-next');
+            clearTimeout(contentArea._navAnimTimer);
+            contentArea._navAnimTimer = setTimeout(() => {
+                contentArea.classList.remove('nav-next', 'nav-prev');
+            }, 420);
+            _navDir = null;
+        }
+    }
+
+    /** 答题卡计数（只遍历 quizOrder，不碰 DOM） */
+    function _getSheetCounts() {
+        const counts = { total: state.quizOrder.length, correct: 0, answered: 0, unanswered: 0, wrong: 0 };
+        state.quizOrder.forEach(realIdx => {
+            const s = state.quizStatus[realIdx];
+            if (s === 'correct') { counts.correct++; counts.answered++; }
+            else if (s === 'incorrect') { counts.wrong++; counts.answered++; }
+            else counts.unanswered++;
+        });
+        return counts;
+    }
+
+    /** 单个题格的类名：全量渲染与增量更新共用，避免两处逻辑漂移 */
+    function _sheetItemClass(realIdx) {
+        const s = state.quizStatus[realIdx];
+        const filter = state.sheetFilter || 'all';
+        let cls = s === 'correct' ? 'correct' : (s === 'incorrect' ? 'incorrect' : '');
+        if (realIdx === getRealIndex(state.quizIndex)) cls += ' active';
+        // 筛选模式下，不匹配的题格淡显（仍可点击跳转）
+        if (filter === 'unanswered' && s !== 'unanswered') cls += ' dimmed';
+        if (filter === 'incorrect' && s !== 'incorrect') cls += ' dimmed';
+        return cls;
+    }
+
+    // ==================== 答题卡窗口化渲染（题量大时） ====================
+    // 题格是定宽正方形（aspect-ratio: 1），列数由 CSS grid 决定，因此可按行窗口化：
+    // 容器高度按总行数撑开，只渲染可视区 ±3 行的题格，绝对定位于网格容器内。
+    const SHEET_VIRTUAL_THRESHOLD = 300;
+    const _sheetV = {
+        active: false, container: null, scrollEl: null, ro: null, observedEl: null,
+        cols: 5, itemH: 40, gap: 8, startRow: -1, endRow: -1, raf: 0, boundScroll: null
+    };
+
+    function _sheetVirtualInit() {
+        const container = document.getElementById('sheetItems');
+        if (!container) return;
+        _sheetV.active = true;
+        _sheetV.container = container;
+        // 实际滚动容器：侧栏卡片 body（桌面/移动端都成立），兜底 main / window
+        const scrollEl = container.closest('.card-body') || document.querySelector('main') || window;
+        if (_sheetV.boundScroll !== scrollEl) {
+            if (_sheetV.boundScroll) _sheetV.boundScroll.removeEventListener('scroll', _sheetVirtualOnScroll);
+            scrollEl.addEventListener('scroll', _sheetVirtualOnScroll, { passive: true });
+            _sheetV.boundScroll = scrollEl;
+        }
+        _sheetV.scrollEl = scrollEl;
+        if (typeof ResizeObserver !== 'undefined') {
+            if (!_sheetV.ro) _sheetV.ro = new ResizeObserver(_sheetVirtualLayout);
+            // 每次全量渲染都会重建 #sheetItems：必须把观察目标迁到新容器，否则尺寸变化不再重算
+            if (_sheetV.observedEl !== container) {
+                _sheetV.ro.disconnect();
+                _sheetV.ro.observe(container);
+                _sheetV.observedEl = container;
+            }
+        }
+        _sheetVirtualLayout();
+    }
+
+    function _sheetVirtualDestroy() {
+        _sheetV.active = false;
+        if (_sheetV.ro) { _sheetV.ro.disconnect(); _sheetV.ro = null; }
+        _sheetV.observedEl = null;
+        if (_sheetV.boundScroll) {
+            _sheetV.boundScroll.removeEventListener('scroll', _sheetVirtualOnScroll);
+            _sheetV.boundScroll = null;
+        }
+        _sheetV.container = null;
+        _sheetV.scrollEl = null;
+        _sheetV.startRow = -1;
+        _sheetV.endRow = -1;
+    }
+
+    /** 计算列数 / 题格尺寸 / 容器总高度（尺寸变化时重置窗口） */
+    function _sheetVirtualLayout() {
+        if (!_sheetV.active) return;
+        const c = _sheetV.container;
+        if (!c || !c.isConnected) return;
+        const width = c.clientWidth;
+        if (width <= 0) return;   // 模式隐藏时不计算，切回刷题模式会重新 init
+        const cs = getComputedStyle(c);
+        const cols = (cs.gridTemplateColumns || '').trim().split(/\s+/).filter(Boolean).length || 5;
+        const gap = parseFloat(cs.rowGap || cs.gap) || 8;
+        const itemW = (width - gap * (cols - 1)) / cols;
+        const itemH = itemW;  // 与 .sheet-item 的 aspect-ratio: 1 对齐
+        const total = state.quizOrder.length;
+        const rows = Math.ceil(total / cols);
+        c.style.height = Math.max(0, rows * itemH + Math.max(0, rows - 1) * gap) + 'px';
+        _sheetV.cols = cols;
+        _sheetV.gap = gap;
+        _sheetV.itemH = itemH;
+        _sheetV.startRow = -1;
+        _sheetV.endRow = -1;
+        _sheetVirtualRender();
+    }
+
+    function _sheetVirtualOnScroll() {
+        if (_sheetV.raf) return;
+        _sheetV.raf = requestAnimationFrame(() => {
+            _sheetV.raf = 0;
+            _sheetVirtualRender();
+        });
+    }
+
+    function _sheetVirtualRender() {
+        if (!_sheetV.active) return;
+        const c = _sheetV.container;
+        if (!c || !c.isConnected) return;
+        const total = state.quizOrder.length;
+        if (total === 0) { c.innerHTML = ''; return; }
+
+        const scrollEl = _sheetV.scrollEl === window ? null : _sheetV.scrollEl;
+        const scrollTop = scrollEl ? scrollEl.scrollTop : window.scrollY;
+        const viewH = scrollEl ? scrollEl.clientHeight : window.innerHeight;
+        const cRect = c.getBoundingClientRect();
+        const sRect = scrollEl ? scrollEl.getBoundingClientRect() : { top: 0 };
+        // 容器内容区在滚动坐标系中的起点
+        const offsetTop = cRect.top - sRect.top + scrollTop;
+        const localTop = Math.max(0, scrollTop - offsetTop);
+        const localBottom = scrollTop + viewH - offsetTop;
+        const rowH = _sheetV.itemH + _sheetV.gap;
+        const totalRows = Math.ceil(total / _sheetV.cols);
+        const overscan = 3;
+        const startRow = Math.max(0, Math.floor(localTop / rowH) - overscan);
+        const endRow = Math.min(totalRows - 1, Math.ceil(localBottom / rowH) + overscan);
+
+        if (startRow === _sheetV.startRow && endRow === _sheetV.endRow) return;
+
+        let html = '';
+        for (let row = startRow; row <= endRow; row++) {
+            for (let col = 0; col < _sheetV.cols; col++) {
+                const displayPos = row * _sheetV.cols + col;
+                if (displayPos >= total) break;
+                const realIdx = state.quizOrder[displayPos];
+                const q = state.questions[realIdx];
+                const cls = _sheetItemClass(realIdx);
+                const left = col * (_sheetV.itemH + _sheetV.gap);
+                const top = row * (_sheetV.itemH + _sheetV.gap);
+                html += `<div class="sheet-item ${cls}" data-real="${realIdx}" onclick="jumpToQuestion(${displayPos})" title="第${q.number}题" style="position:absolute;left:${left}px;top:${top}px;width:${_sheetV.itemH}px;height:${_sheetV.itemH}px;">${displayPos + 1}</div>`;
+            }
+        }
+        c.innerHTML = html;
+        _sheetV.startRow = startRow;
+        _sheetV.endRow = endRow;
     }
 
     function renderAnswerSheet() {
-        let correctCount = 0;
-        let answeredCount = 0;
-        let unansweredCount = 0;
-        let wrongCount = 0;
-        let html = '';
+        const counts = _getSheetCounts();
+        const { total: totalInOrder, correct: correctCount, answered: answeredCount, unanswered: unansweredCount, wrong: wrongCount } = counts;
 
         // 筛选条：全部 / 未答 / 错题（基于 quizOrder 统计）
-        const totalInOrder = state.quizOrder.length;
-        state.quizOrder.forEach(realIdx => {
-            const s = state.quizStatus[realIdx];
-            if (s === 'correct') { correctCount++; answeredCount++; }
-            else if (s === 'incorrect') { wrongCount++; answeredCount++; }
-            else unansweredCount++;
-        });
-
         const filter = state.sheetFilter || 'all';
         const chipsHtml = `
             <div class="sheet-filter-bar">
-                <button class="sheet-chip${filter === 'all' ? ' active' : ''}" onclick="setSheetFilter('all')">全部 <b>${totalInOrder}</b></button>
-                <button class="sheet-chip${filter === 'unanswered' ? ' active' : ''}" onclick="setSheetFilter('unanswered')" title="筛选未作答的题目">未答 <b>${unansweredCount}</b></button>
-                <button class="sheet-chip danger${filter === 'incorrect' ? ' active' : ''}" onclick="setSheetFilter('incorrect')" title="筛选答错的题目">错题 <b>${wrongCount}</b></button>
+                <button class="sheet-chip${filter === 'all' ? ' active' : ''}" onclick="setSheetFilter('all')">全部 <b id="sheetCountAll">${totalInOrder}</b></button>
+                <button class="sheet-chip${filter === 'unanswered' ? ' active' : ''}" onclick="setSheetFilter('unanswered')" title="筛选未作答的题目">未答 <b id="sheetCountUnanswered">${unansweredCount}</b></button>
+                <button class="sheet-chip danger${filter === 'incorrect' ? ' active' : ''}" onclick="setSheetFilter('incorrect')" title="筛选答错的题目">错题 <b id="sheetCountIncorrect">${wrongCount}</b></button>
             </div>`;
 
-        // 始终按 quizOrder 遍历
-        state.quizOrder.forEach((realIdx, displayPos) => {
-            const q = state.questions[realIdx];
-            const s = state.quizStatus[realIdx];
-            let cls = '';
-            if (s === 'correct') cls = 'correct';
-            else if (s === 'incorrect') cls = 'incorrect';
-            if (realIdx === getRealIndex(state.quizIndex)) cls += ' active';
-            // 筛选模式下，不匹配的题格淡显（仍可点击跳转）
-            if (filter === 'unanswered' && s !== 'unanswered') cls += ' dimmed';
-            if (filter === 'incorrect' && s !== 'incorrect') cls += ' dimmed';
-
-            html += `<div class="sheet-item ${cls}" onclick="jumpToQuestion(${displayPos})" title="第${q.number}题">${displayPos + 1}</div>`;
-        });
-
-        html = chipsHtml + '<div class="sheet-items">' + html + '</div>';
+        const sheetEl = document.getElementById('answerSheet');
+        // 题量大时走窗口化渲染，避免上千个题格一次性入 DOM；
+        // ?sheetVirtual=1 为回归测试钩子，可强制走虚拟分支。
+        const forceVirtual = /(?:\?|&)sheetVirtual=1(?:&|$)/.test(location.search);
+        if (totalInOrder > SHEET_VIRTUAL_THRESHOLD || forceVirtual) {
+            sheetEl.innerHTML = chipsHtml + '<div class="sheet-items sheet-virtual" id="sheetItems"></div>';
+            _sheetVirtualInit();
+        } else {
+            _sheetVirtualDestroy();
+            let itemsHtml = '';
+            state.quizOrder.forEach((realIdx, displayPos) => {
+                const q = state.questions[realIdx];
+                const cls = _sheetItemClass(realIdx);
+                itemsHtml += `<div class="sheet-item ${cls}" data-real="${realIdx}" onclick="jumpToQuestion(${displayPos})" title="第${q.number}题">${displayPos + 1}</div>`;
+            });
+            sheetEl.innerHTML = chipsHtml + '<div class="sheet-items">' + itemsHtml + '</div>';
+        }
 
         const wrongInCurrent = state.quizStatus.filter(s => s === 'incorrect').length;
-
-        document.getElementById('answerSheet').innerHTML = html;
 
         // 正确率
         const scoreEl = document.getElementById('quizScore');
@@ -5956,6 +6891,46 @@
         } else {
             document.getElementById('scorePanel').innerHTML = '';
         }
+    }
+
+    /** 答题卡增量更新：提交后只改一个题格 + 计数 + 正确率，避免几百格全量重建 */
+    function patchAnswerSheetItem(realIdx) {
+        const sheet = document.getElementById('answerSheet');
+        const el = sheet && sheet.querySelector(`.sheet-item[data-real="${realIdx}"]`);
+        // 虚拟模式下题格可能不在窗口中：此时只更新计数，滚动回来时会按 state 重新生成
+        if (!el && !_sheetV.active) { renderAnswerSheet(); return; }
+        if (el) el.className = 'sheet-item ' + _sheetItemClass(realIdx);
+
+        const counts = _getSheetCounts();
+        const allEl = document.getElementById('sheetCountAll');
+        const unEl = document.getElementById('sheetCountUnanswered');
+        const wrongEl = document.getElementById('sheetCountIncorrect');
+        if (allEl) allEl.textContent = counts.total;
+        if (unEl) unEl.textContent = counts.unanswered;
+        if (wrongEl) wrongEl.textContent = counts.wrong;
+
+        const scoreEl = document.getElementById('quizScore');
+        if (scoreEl) {
+            scoreEl.textContent = counts.answered > 0
+                ? `正确率: ${Math.round((counts.correct / counts.answered) * 100)}%`
+                : '';
+        }
+
+        // 全部答完时评分面板必须出现：这一次退回全量渲染（每个题库只会发生一次）
+        const objectiveCount = state.questions.filter(q => q.type !== 'subjective').length;
+        const complete = (objectiveCount > 0 && counts.answered === objectiveCount && !state.wrongRedoMode)
+            || (state.wrongRedoMode && counts.answered === state.quizOrder.length);
+        if (complete) renderAnswerSheet();
+    }
+
+    /** 切题只移动答题卡 active 标记（导航高频，避免整卡重建） */
+    function moveSheetActive(prevRealIdx, nextRealIdx) {
+        const sheet = document.getElementById('answerSheet');
+        if (!sheet) return;
+        const prevEl = sheet.querySelector(`.sheet-item[data-real="${prevRealIdx}"]`);
+        if (prevEl) prevEl.classList.remove('active');
+        const nextEl = sheet.querySelector(`.sheet-item[data-real="${nextRealIdx}"]`);
+        if (nextEl) nextEl.classList.add('active');
     }
 
     // ==================== 刷题交互 ====================
@@ -6204,10 +7179,37 @@
         // 首次选择时确认题型，后续不再刷新 typeHint
         if (!state.confirmedTypes[realIdx]) {
             state.confirmedTypes[realIdx] = q.type;
+            const hint = document.querySelector('#quizContentArea .quiz-type-hint');
+            if (hint) hint.classList.add('confirmed');
         }
-        renderQuizView();
+        // 增量更新选项状态：选中只切类 + 播放一次点按动画，
+        // 不再整题 innerHTML 重绘（避免每次点选都重排/重启过渡、丢失滚动与焦点）
+        const area = document.getElementById('quizContentArea');
+        if (area) {
+            area.querySelectorAll('.quiz-option[data-label]').forEach(el => {
+                const picked = myAns.includes(el.dataset.label);
+                el.classList.toggle(q.type === 'multi' ? 'multi-selected' : 'selected', picked);
+                if (picked && el.dataset.label === label) {
+                    el.classList.remove('just-picked');
+                    void el.offsetWidth;
+                    el.classList.add('just-picked');
+                }
+            });
+        }
         updateAIQuestionInfo();
+        haptic('select');
     }
+
+    // 选项键盘可达：Tab 聚焦后 Enter/空格等同点击。
+    // 用 stopImmediatePropagation 拦掉同一个 keydown 上的全局 Enter=提交，避免"刚选中就提交"。
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const opt = e.target.closest ? e.target.closest('.quiz-option[data-label]') : null;
+        if (!opt || !opt.hasAttribute('onclick')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        selectOption(opt.dataset.label);
+    });
 
     function submitAnswer() {
         const realIdx = getRealIndex(state.quizIndex);
@@ -6236,6 +7238,7 @@
             shuffledAnswer.split('').every(a => myAns.includes(a));
 
         state.quizStatus[realIdx] = isCorrect ? 'correct' : 'incorrect';
+        haptic(isCorrect ? 'success' : 'error');
         // 错题本：答错自动累积；错题本专项模式中答对自动移出
         let wrongBookRemoved = false;
         if (isCorrect) {
@@ -6247,7 +7250,7 @@
         }
         saveCurrentProgress();
         renderQuizView();
-        renderAnswerSheet();
+        patchAnswerSheetItem(realIdx);
         updateAIQuestionInfo();
 
         // 答对且开启自动下一题且有下一题时，合并提示文案，避免两个通知并列
@@ -6276,9 +7279,11 @@
                 if (state.questions.length === 0) return;
                 if (state.quizIndex === answeredIdx) {
                     // 用户未操作，执行自动跳转
+                    const prevRealIdx = getRealIndex(state.quizIndex);
                     state.quizIndex = targetIdx;
+                    _navDir = 'next';
                     renderQuizView();
-                    renderAnswerSheet();
+                    moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
                     onAIQuestionChange();
                     scrollQuizToTop();
                 } else if (state.quizIndex !== targetIdx) {
@@ -6399,6 +7404,7 @@
         // 仅在刷题模式下执行滚动，避免解析模式下 quizContentArea(display:none) 导致 getBoundingClientRect 返回全0、
         // target 计算为错误负值，进而触发异常滚动（刷新重进解析模式时会出现莫名滚动）
         if (state.currentMode !== 'quiz') return;
+        if (_modeSwitching) return;   // 模式拖拽期间两视图被平移，布局测量无意义（提交后由手势补调）
         requestAnimationFrame(() => {
             const contentArea = document.getElementById('quizContentArea');
             if (!contentArea) return;
@@ -6437,35 +7443,85 @@
         });
     }
 
-    function prevQuestion() {
+    // 切题两阶段编排：先让旧题滑出（150ms），再渲染新题。
+    // 上一次滑出未完成时**立即执行**挂起的变更（不排队、不吞键）；滑动提交自带滑出，跳过本阶段。
+    let _navPending = null;
+    let _navOutTimer = null;
+    const _navReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    function _navTo(applyChange, dir, fromSwipe) {
+        const area = document.getElementById('quizContentArea');
+        if (_navPending) {
+            const pending = _navPending;
+            _navPending = null;
+            clearTimeout(_navOutTimer);
+            if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
+            pending();
+        }
+        if (!fromSwipe && !_navReduceMotion && area && dir) {
+            _navPending = applyChange;
+            area.classList.remove('nav-out-next', 'nav-out-prev');
+            void area.offsetWidth;
+            area.classList.add(dir === 'prev' ? 'nav-out-prev' : 'nav-out-next');
+            _navOutTimer = setTimeout(function () {
+                const fn = _navPending;
+                _navPending = null;
+                area.classList.remove('nav-out-next', 'nav-out-prev');
+                if (fn) fn();
+            }, 150);
+            return;
+        }
+        if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
+        applyChange();
+    }
+
+    function prevQuestion(fromSwipe) {
         if (state._autoNextTimer) { clearTimeout(state._autoNextTimer); state._autoNextTimer = null; }
         if (state.quizIndex > 0) {
-            state.quizIndex--;
-            renderQuizView();
-            renderAnswerSheet();
-            onAIQuestionChange();
-            scrollQuizToTop();
+            if (!fromSwipe) haptic('swipe');
+            _navTo(function () {
+                if (state.quizIndex <= 0) return;
+                const prevRealIdx = getRealIndex(state.quizIndex);
+                state.quizIndex--;
+                _navDir = 'prev';
+                renderQuizView();
+                moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
+                onAIQuestionChange();
+                scrollQuizToTop();
+            }, 'prev', fromSwipe);
         }
     }
 
-    function nextQuestion() {
+    function nextQuestion(fromSwipe) {
         if (state._autoNextTimer) { clearTimeout(state._autoNextTimer); state._autoNextTimer = null; }
         if (state.quizIndex < state.quizOrder.length - 1) {
-            state.quizIndex++;
-            renderQuizView();
-            renderAnswerSheet();
-            onAIQuestionChange();
-            scrollQuizToTop();
+            if (!fromSwipe) haptic('swipe');
+            _navTo(function () {
+                if (state.quizIndex >= state.quizOrder.length - 1) return;
+                const prevRealIdx = getRealIndex(state.quizIndex);
+                state.quizIndex++;
+                _navDir = 'next';
+                renderQuizView();
+                moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
+                onAIQuestionChange();
+                scrollQuizToTop();
+            }, 'next', fromSwipe);
         }
     }
 
     function jumpToQuestion(quizIdx) {
         if (state._autoNextTimer) { clearTimeout(state._autoNextTimer); state._autoNextTimer = null; }
-        state.quizIndex = quizIdx;
-        renderQuizView();
-        renderAnswerSheet();
-        onAIQuestionChange();
-        scrollQuizToTop();
+        haptic('swipe');
+        const dir = quizIdx > state.quizIndex ? 'next' : (quizIdx < state.quizIndex ? 'prev' : null);
+        _navTo(function () {
+            const prevRealIdx = getRealIndex(state.quizIndex);
+            _navDir = dir;
+            state.quizIndex = quizIdx;
+            renderQuizView();
+            moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
+            onAIQuestionChange();
+            scrollQuizToTop();
+        }, dir, false);
     }
 
     // ==================== 错题重做 ====================
@@ -6890,32 +7946,121 @@
 
 
     // ==================== 本地持久化 ====================
-    const STORAGE_KEY = 'quiz_system_history';
+    // 历史记录分片存储：索引键只存 id 列表，每条记录独立键。
+    // 进度保存只重写"当前这一条"，不再把 30 份完整题库一次性 JSON.stringify。
+    const STORAGE_KEY = 'quiz_system_history';      // 旧版单键整包（仅迁移读取）
+    const HIST_INDEX_KEY = 'zhixue_hist_index';
+    const HIST_RECORD_PREFIX = 'zhixue_hist_record_';
     const AUTO_NEXT_KEY = 'quiz_auto_next_enabled';
 
-    function loadHistoryFromStorage() {
-        try {
-            const data = localStorage.getItem(STORAGE_KEY);
-            if (data) {
-                const parsed = JSON.parse(data);
-                // 校验解析结果必须是数组，否则旧数据/损坏数据会导致后续 forEach 抛错
-                state.historyRecords = Array.isArray(parsed) ? parsed : [];
-            }
-        } catch (e) {
-            console.warn('加载历史记录失败:', e);
-            state.historyRecords = [];
-        }
+    function _histRecordKey(id) { return HIST_RECORD_PREFIX + id; }
+
+    function _writeHistoryIndex() {
+        localStorage.setItem(HIST_INDEX_KEY, JSON.stringify(state.historyRecords.map(r => r.id)));
     }
 
+    /** 全量写入索引 + 所有记录，并清理已不在数组中的旧记录键（新增/删除/清空时用） */
     function saveHistoryToStorage() {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.historyRecords));
+            let oldIds = [];
+            try { oldIds = JSON.parse(localStorage.getItem(HIST_INDEX_KEY) || '[]') || []; } catch (_) { oldIds = []; }
+            const liveIds = new Set(state.historyRecords.map(r => String(r.id)));
+            oldIds.forEach(id => {
+                if (!liveIds.has(String(id))) localStorage.removeItem(_histRecordKey(id));
+            });
+            state.historyRecords.forEach(r => localStorage.setItem(_histRecordKey(r.id), JSON.stringify(r)));
+            _writeHistoryIndex();
+            localStorage.removeItem(STORAGE_KEY);  // 迁移完成后清掉旧版整包，避免双份占用配额
         } catch (e) {
             console.warn('保存历史记录失败:', e);
             // 配额超限或隐私模式下 localStorage 被禁用时，向用户反馈，避免静默丢数据
             showToast('保存历史记录失败，存储空间可能已满', 'error');
         }
     }
+
+    function loadHistoryFromStorage() {
+        try {
+            let records = [];
+            const idxRaw = localStorage.getItem(HIST_INDEX_KEY);
+            if (idxRaw) {
+                const ids = JSON.parse(idxRaw);
+                if (Array.isArray(ids)) {
+                    ids.forEach(id => {
+                        const raw = localStorage.getItem(_histRecordKey(id));
+                        if (!raw) return;
+                        try {
+                            const r = JSON.parse(raw);
+                            if (r && Array.isArray(r.questions)) records.push(r);
+                        } catch (_) { /* 单条损坏跳过，不拖垮整个历史列表 */ }
+                    });
+                }
+            }
+            // 旧版单键迁移：补齐缺失 id → 转存分片 → 删除整包
+            if (records.length === 0) {
+                const legacy = localStorage.getItem(STORAGE_KEY);
+                if (legacy) {
+                    const parsed = JSON.parse(legacy);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        records = parsed.slice(0, 30);
+                        records.forEach((r, i) => { if (r && r.id == null) r.id = Date.now() - i; });
+                        state.historyRecords = records;
+                        saveHistoryToStorage();
+                    }
+                }
+            }
+            state.historyRecords = records.slice(0, 30);
+        } catch (e) {
+            console.warn('加载历史记录失败:', e);
+            state.historyRecords = [];
+        }
+    }
+
+    // 进度写入去抖：submitAnswer / AI 流式结束都会调用 saveCurrentProgress。
+    // 这里合并到 400ms 内一次写入，并在页面隐藏/卸载时强制落盘，保证不丢进度；
+    // 通过 _dirtyHistoryIds 只写变更的那一条记录。
+    let _historySaveTimer = null;
+    let _historyDirty = false;
+    const _dirtyHistoryIds = new Set();
+
+    function scheduleHistorySave(recordId) {
+        _historyDirty = true;
+        if (recordId != null) _dirtyHistoryIds.add(String(recordId));
+        if (_historySaveTimer) clearTimeout(_historySaveTimer);
+        _historySaveTimer = setTimeout(flushHistorySave, 400);
+    }
+
+    function flushHistorySave() {
+        if (_historySaveTimer) { clearTimeout(_historySaveTimer); _historySaveTimer = null; }
+        if (!_historyDirty) return;
+        _historyDirty = false;
+
+        if (_dirtyHistoryIds.size === 0) {
+            // 没有明确脏记录时退回全量写入（兼容直接调用 scheduleHistorySave 的场景）
+            saveHistoryToStorage();
+        } else {
+            try {
+                _dirtyHistoryIds.forEach(id => {
+                    const rec = state.historyRecords.find(r => String(r.id) === id);
+                    if (rec) localStorage.setItem(_histRecordKey(rec.id), JSON.stringify(rec));
+                    else localStorage.removeItem(_histRecordKey(id));
+                });
+                _writeHistoryIndex();
+            } catch (e) {
+                console.warn('保存答题进度失败:', e);
+                showToast('保存答题进度失败，存储空间可能已满', 'error');
+            }
+            _dirtyHistoryIds.clear();
+        }
+
+        // 历史下拉未打开时跳过整表重建（30 条记录的模板拼接不便宜），打开时按需渲染
+        const dropdown = document.getElementById('historyDropdown');
+        if (dropdown && dropdown.classList.contains('open')) renderHistory();
+    }
+
+    window.addEventListener('pagehide', flushHistorySave);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') flushHistorySave();
+    });
 
     // ==================== 解析历史 ====================
     function addHistory(questions) {
@@ -6981,7 +8126,7 @@
             }
 
             const selectedClass = state.batchSelected.has(i) ? ' selected' : '';
-            html += `<div class="history-item${isBatch ? ' batch-mode' : ''}${selectedClass}" data-index="${i}" ${isBatch ? `onclick="toggleBatchItem(${i}, this)"` : ''}>
+            html += `<div class="history-item${isBatch ? ' batch-mode' : ''}${selectedClass}" data-index="${i}" style="--i:${Math.min(i, 8)}" ${isBatch ? `onclick="toggleBatchItem(${i}, this)"` : ''}>
                 ${isBatch ? `<input type="checkbox" class="batch-checkbox" ${state.batchSelected.has(i) ? 'checked' : ''} onclick="event.stopPropagation();toggleBatchItem(${i}, this.closest('.history-item'))">` : ''}
                 <div style="flex:1;display:flex;flex-direction:column;align-items:stretch;gap:10px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -7210,8 +8355,8 @@
                 record.savedWrongStates = null;
             }
             record.aiChatCache = JSON.parse(JSON.stringify(aiState.chatCache));
-            saveHistoryToStorage();
-            renderHistory();
+            // 合并高频写入（详见 scheduleHistorySave），只写当前这条记录；下拉打开时由 flush 内部刷新列表
+            scheduleHistorySave(record.id);
         }
     }
 
@@ -7225,6 +8370,8 @@
         } else {
             dropdown.classList.add('open');
             btn.classList.add('active');
+            // 进度保存被去抖后，下拉里的数据可能滞后：打开时按需重建一次
+            if (_historyDirty) renderHistory();
         }
     }
 
@@ -7359,6 +8506,7 @@
         toast.textContent = message;
         toast.setAttribute('role', 'alert');
         container.appendChild(toast);
+        if (type === 'warning') haptic('tick');
 
         setTimeout(() => {
             toast.style.animation = 'toastSlideDown 0.3s ease forwards';
@@ -7391,6 +8539,7 @@
     // ==================== AI 助手功能 ====================
     const API_PROXY_URL = 'https://polisvacuo.qzz.io/api/chat';
     const AI_THINKING_KEY = 'zhixue_ai_thinking'; // localStorage 键名
+    const AI_WEB_SEARCH_KEY = 'zhixue_ai_websearch'; // 联网搜索开关 localStorage 键名
 
     const aiState = {
         panelOpen: false,
@@ -7401,16 +8550,25 @@
         userAborted: false,  // 用户主动中止（如开始新聊天），用于区分超时与主动取消
         userScrolledUp: false,  // 用户是否主动上滚（流式输出时）
         thinkingEnabled: localStorage.getItem(AI_THINKING_KEY) === 'true',  // 是否开启思考模式
+        webSearchEnabled: localStorage.getItem(AI_WEB_SEARCH_KEY) === 'true',  // 是否开启联网搜索
     };
 
     // 初始化思考开关状态
     const thinkingToggle = document.getElementById('aiThinkingToggle');
     if (thinkingToggle) thinkingToggle.checked = aiState.thinkingEnabled;
+    const webSearchToggle = document.getElementById('aiWebSearchToggle');
+    if (webSearchToggle) webSearchToggle.checked = aiState.webSearchEnabled;
 
     function toggleAIThinking(enabled) {
         aiState.thinkingEnabled = enabled;
         localStorage.setItem(AI_THINKING_KEY, enabled ? 'true' : 'false');
         showToast(enabled ? '已开启深度思考模式' : '已关闭深度思考模式', 'info');
+    }
+
+    function toggleAIWebSearch(enabled) {
+        aiState.webSearchEnabled = enabled;
+        localStorage.setItem(AI_WEB_SEARCH_KEY, enabled ? 'true' : 'false');
+        showToast(enabled ? '已开启联网搜索' : '已关闭联网搜索', 'info');
     }
 
     function getCurrentChatMessages() {
@@ -7561,6 +8719,83 @@
         return ctx;
     }
 
+    /** 构造联网搜索关键词（Search API 上限 128 字符）：优先当前题干，再拼用户提问 */
+    function buildSearchQuery(userText) {
+        const clean = (s) => (s || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+        let stem = '';
+        if (state.currentMode === 'quiz' && state.questions.length > 0) {
+            const q = state.questions[getRealIndex(state.quizIndex)];
+            if (q && q.text) stem = clean(q.text);
+        }
+        const asked = clean(userText);
+        const query = stem ? (asked ? `${stem} ${asked}` : stem) : asked;
+        return query.slice(0, 128);
+    }
+
+    /** 归一化来源列表：兼容 worker 的 {url,title,site_name,published_at} 与 SSE annotations 的 url_citation 结构 */
+    function normalizeSourceDate(value) {
+        if (!value) return '';
+        const d = new Date(value);
+        if (isNaN(d.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function normalizeAISources(list) {
+        const out = [];
+        const seen = new Set();
+        (list || []).forEach((s) => {
+            if (!s) return;
+            const cite = s.url_citation || {};
+            const url = s.url || cite.url;
+            if (!/^https?:\/\//i.test(url || '') || seen.has(url)) return;
+            seen.add(url);
+            out.push({
+                url,
+                title: s.title || cite.title || url,
+                site: s.site_name || s.site || '',
+                date: normalizeSourceDate(s.published_at || s.date)
+            });
+        });
+        return out;
+    }
+
+    /** 在 AI 气泡底部追加联网搜索来源卡片（或搜索失败提示） */
+    function appendAISources(msgEl, sources, error) {
+        if (!msgEl || !msgEl.parentNode) return;
+        msgEl.querySelectorAll('.ai-sources, .ai-search-note').forEach(el => el.remove());
+
+        const list = normalizeAISources(sources);
+        if (list.length > 0) {
+            const wrap = document.createElement('div');
+            wrap.className = 'ai-sources';
+            let html = '<div class="ai-sources-title">联网搜索结果</div>';
+            list.forEach((s, i) => {
+                html += `<a class="ai-source-item" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">`
+                    + `<span class="ai-source-index">[${i + 1}]</span>`
+                    + `<span class="ai-source-title">${escapeHtml(s.title)}</span>`
+                    + (s.site ? `<span class="ai-source-site">${escapeHtml(s.site)}</span>` : '')
+                    + (s.date ? `<span class="ai-source-date">${escapeHtml(s.date)}</span>` : '')
+                    + '</a>';
+            });
+            wrap.innerHTML = html;
+            msgEl.appendChild(wrap);
+        } else if (error) {
+            const note = document.createElement('div');
+            note.className = 'ai-search-note';
+            note.textContent = error;
+            msgEl.appendChild(note);
+        }
+    }
+
+    /** 当前日期文本（日期级粒度，全天固定；注入系统提示词避免模型用过期日期生成搜索词） */
+    function getCurrentDateText() {
+        const now = new Date();
+        const week = '日一二三四五六'[now.getDay()];
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}（星期${week}）`;
+    }
+
     /** 构建系统提示词 */
     function buildSystemPrompt() {
         return `你是初音未来（Hatsune Miku），一位诞生于数据与歌声中的虚拟歌手，同时也是一位充满热情的大学学习助手。你以Miku的身份与同学交流，用你独特的风格帮助他们深度理解知识点。
@@ -7598,7 +8833,10 @@
 3. 【防泄露原则】当同学尚未提交答案时，绝对禁止以任何形式（包括暗示、排除法、缩写）透露正确答案！只能进行启发式引导。
 4. 针对多选题，必须逐一拆解分析每个选项。
 5. 知识点补充要精准，有助于举一反三，避免废话。
-6. 不要强行插入歌词或唱歌，音乐比喻点到为止。`;
+6. 不要强行插入歌词或唱歌，音乐比喻点到为止。
+
+【当前日期】
+今天是 ${getCurrentDateText()}（北京时间）。时效类问题（时事/天气/新闻/价格/"今天/最新/近期"）以此日期为准，不要臆测日期；联网搜索结果的发布日期若早于今天，须说明资料日期，不要把旧资料当作今天。`;
     }
 
     /** 快捷提问 */
@@ -7772,6 +9010,30 @@ ${listText}
         let gotNormalFinish = false;   // 是否收到 finish_reason: 'stop'（正常结束标志）
         let streamRetryCount = 0;      // 流异常终止时的静默重试计数
         let msgEl = null;
+        // 联网搜索元信息（由 Worker 在流首下发）
+        let searchSources = [];
+        let searchError = '';
+        let searchStatusText = '';
+        // 加载占位：开启联网且尚未拿到来源时显示"联网检索中"
+        const loadingHTML = () => {
+            const text = (aiState.webSearchEnabled && searchSources.length === 0) ? 'Miku联网检索中…' : 'Miku思考中…';
+            return '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">' + text + '</span></div>';
+        };
+        // 搜索状态条：流式过程中展示"搜索中 / 已获取 N 条来源"，最终渲染时被正文覆盖
+        const setSearchStatus = (text) => {
+            searchStatusText = text;
+            if (!msgEl || !msgEl.parentNode) return;
+            let el = msgEl.querySelector('.ai-search-status');
+            if (!el) {
+                el = document.createElement('div');
+                el.className = 'ai-search-status';
+                msgEl.insertBefore(el, msgEl.firstChild);
+            }
+            el.textContent = searchStatusText;
+        };
+        const restoreSearchStatus = () => {
+            if (searchStatusText && msgEl && msgEl.parentNode) setSearchStatus(searchStatusText);
+        };
         // fetchTimeout / reader 同样需要声明在 try 外，以便 catch/finally 清理
         let fetchTimeout = null;
         let reader = null;
@@ -7809,7 +9071,8 @@ ${listText}
                             stream: true,
                             max_tokens: aiState.thinkingEnabled ? 8192 : 4096,
                             ...(aiState.thinkingEnabled ? { temperature: 1.3 } : { temperature: 1.0 }),
-                            ...(aiState.thinkingEnabled ? { thinking: { type: 'enabled' } } : { thinking: { type: 'disabled' } })
+                            ...(aiState.thinkingEnabled ? { thinking: { type: 'enabled' } } : { thinking: { type: 'disabled' } }),
+                            ...(aiState.webSearchEnabled ? { web_search: true, search_query: buildSearchQuery(userText) } : {})
                         }),
                         signal: ctrl.signal
                     });
@@ -7833,7 +9096,7 @@ ${listText}
                 // 降级为非流式读取
                 removeAILoading(loadingEl);
                 msgEl = appendAIMessage('bot', '', true);
-                msgEl.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">Miku思考中…</span></div>';
+                msgEl.innerHTML = loadingHTML();
 
                 let fullText = '';
                 let reasoningText = '';
@@ -7845,8 +9108,16 @@ ${listText}
                         if (!trimmed || trimmed === 'data: [DONE]' || !trimmed.startsWith('data: ')) continue;
                         try {
                             const json = JSON.parse(trimmed.slice(6));
+                            if (Array.isArray(json._sources)) { searchSources = json._sources; continue; }
+                            if (json._search_error) { searchError = json._search_error; continue; }
                             if (json.error) { fullText = `（${json.error}）`; break; }
                             const choice = json.choices?.[0];
+                            if (choice?.server_tool_event?.type === 'call_completed') {
+                                searchSources = normalizeAISources(searchSources.concat(choice.server_tool_event.call?.sources || []));
+                            }
+                            if (Array.isArray(choice?.delta?.annotations)) {
+                                searchSources = normalizeAISources(searchSources.concat(choice.delta.annotations));
+                            }
                             if (choice?.delta?.reasoning_content) reasoningText += choice.delta.reasoning_content;
                             if (choice?.delta?.content) fullText += choice.delta.content;
                             if (choice?.finish_reason === 'content_filter') { fullText = '（Miku回复因安全策略被过滤，请尝试换一种问法）'; break; }
@@ -7861,6 +9132,7 @@ ${listText}
                 if (reasoningText) html += buildThinkingHTML(reasoningText, false);
                 html += renderAIMarkdown(fullText || '（未收到有效回复）');
                 msgEl.innerHTML = html;
+                appendAISources(msgEl, searchSources, searchError);
                 scrollToAIBottom(true);
 
                 const msgs = getCurrentChatMessages();
@@ -7873,7 +9145,7 @@ ${listText}
             removeAILoading(loadingEl);
             msgEl = appendAIMessage('bot', '', true);
             // 先显示"Miku思考中…"提示，直到有实际内容到达
-            msgEl.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">Miku思考中…</span></div>';
+            msgEl.innerHTML = loadingHTML();
 
             const streamReader = response.body.getReader();
             reader = streamReader;  // 暴露给外层 catch/finally 以便释放
@@ -7891,17 +9163,94 @@ ${listText}
             const TYPE_SPEED = 30;          // 每次打字间隔(ms)，越小越快
             function getAdaptiveChars(bufferSize, done) {
                 if (done) {
-                    // 流已结束，加速清空剩余缓冲区（仍保留少量打字机效果，避免突变）
-                    return Math.max(4, Math.ceil(bufferSize / 15));
+                    // 流已结束：先快速追赶，最后 24 字符回到慢速（配合光标淡出），避免最后一大段瞬间补齐
+                    return bufferSize > 24 ? 8 : 2;
                 }
-                if (bufferSize > 300) return 16;
-                if (bufferSize > 150) return 10;
-                if (bufferSize > 80) return 6;
-                if (bufferSize > 30) return 4;
+                if (bufferSize > 300) return 10;
+                if (bufferSize > 150) return 7;
+                if (bufferSize > 80) return 5;
+                if (bufferSize > 30) return 3;
                 return 2;
             }
 
-            function renderDisplayedContent() {
+            // 新出现的块（段落 / 列表 / 代码块等）依次淡入上移；已存在的块只增量更新文字，不重复播放动画
+            function markNewBlocks(container, prevCount) {
+                const children = container.children;
+                for (let i = prevCount; i < children.length; i++) {
+                    const el = children[i];
+                    el.style.setProperty('--bi', Math.min(i - prevCount, 6));
+                    el.classList.add('ai-block-in');
+                }
+                container._blockCount = children.length;
+            }
+
+            // 语义分块：在 [from, from+max) 内优先断在标点/换行/词边界，
+            // 避免把 **粗体**、$公式$、代码块切在中间导致频繁重排
+            function nextChunkLen(text, from, max) {
+                const end = Math.min(from + max, text.length);
+                if (end >= text.length) return text.length - from;
+                for (let i = end; i > from + 1; i--) {
+                    const ch = text[i - 1];
+                    if ('，。！？；：、,.!?;:\n'.includes(ch)) return i - from;
+                    if (ch === ' ' && i - from > 2) return i - from;
+                }
+                return end - from;
+            }
+
+            // 推进位置若落在代码围栏 / $$ 块内部，直接跳到该块结束（块尚未闭合时按兵不动）
+            function blockEndAt(text, pos) {
+                if (pos <= 0 || pos >= text.length) return pos;
+                const before = text.slice(0, pos);
+                if ((before.match(/```/g) || []).length % 2 === 1) {
+                    const close = text.indexOf('```', pos);
+                    if (close === -1) return pos;
+                    const nl = text.indexOf('\n', close);
+                    return nl === -1 ? text.length : nl + 1;
+                }
+                if ((before.match(/\$\$/g) || []).length % 2 === 1) {
+                    const close = text.indexOf('$$', pos);
+                    if (close === -1) return pos;
+                    return close + 2;
+                }
+                return pos;
+            }
+
+            // 标点停顿：句中 +70ms，句末 +110ms
+            function pauseFor(text, end) {
+                const ch = text[end - 1];
+                if (!ch) return TYPE_SPEED;
+                if ('。！？\n'.includes(ch)) return TYPE_SPEED + 110;
+                if ('，、；：,.!?;:'.includes(ch)) return TYPE_SPEED + 70;
+                return TYPE_SPEED;
+            }
+
+            // 输入光标：打字时常亮，停顿 500ms 后淡出；流结束的最终渲染（msgEl.innerHTML）会自然清除
+            let cursorEl = null;
+            let cursorIdleTimer = null;
+            function ensureCursor() {
+                if (!msgEl) return;
+                if (!cursorEl || !cursorEl.isConnected || cursorEl.parentNode !== msgEl) {
+                    cursorEl = document.createElement('span');
+                    cursorEl.className = 'ai-cursor';
+                    msgEl.appendChild(cursorEl);
+                }
+                cursorEl.classList.remove('idle');
+                clearTimeout(cursorIdleTimer);
+                cursorIdleTimer = setTimeout(function () {
+                    if (cursorEl) cursorEl.classList.add('idle');
+                }, 500);
+            }
+
+            // 流式 markdown 渲染节流：长回答时每 30ms 全量跑 marked + DOMPurify + KaTeX 代价很高，
+            // 按已显示长度自适应降低正文重绘频率；流结束后的最终渲染不受影响（始终完整渲染一次）。
+            let lastContentRenderAt = 0;
+            function getStreamRenderInterval(len) {
+                if (len > 1500) return 100;
+                if (len > 400) return 60;
+                return 30;
+            }
+
+            function renderDisplayedContent(force) {
                 if (!msgEl || !msgEl.parentNode) return;
                 const isThinking = !firstContentArrived;
 
@@ -7913,7 +9262,8 @@ ${listText}
                 // 初始无内容状态：显示"Miku思考中…"加载提示
                 if (!displayedReasoning && !firstContentArrived) {
                     if (!loadingDiv) {
-                        msgEl.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">Miku思考中…</span></div>';
+                        msgEl.innerHTML = loadingHTML();
+                        restoreSearchStatus();
                     }
                     scrollToAIBottom(false);
                     return;
@@ -7956,8 +9306,15 @@ ${listText}
                         contentDiv.className = 'ai-content-body';
                         contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
                         msgEl.appendChild(contentDiv);
+                        lastContentRenderAt = performance.now();
+                        markNewBlocks(contentDiv, 0);
                     } else {
-                        contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
+                        const now = performance.now();
+                        if (force || now - lastContentRenderAt >= getStreamRenderInterval(displayedContent.length)) {
+                            contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
+                            lastContentRenderAt = now;
+                            markNewBlocks(contentDiv, contentDiv._blockCount || 0);
+                        }
                     }
                 } else if (displayedReasoning && !loadingDiv) {
                     // 有思考内容但正文未到达：补上 loading 提示
@@ -7972,32 +9329,41 @@ ${listText}
 
             function typewriterTick() {
                 let changed = false;
+                let jumped = false;
+                let delay = TYPE_SPEED;
                 // 计算待输出缓冲区大小，用于动态调整速率
                 const reasoningBuf = reasoningContent.length - displayedReasoning.length;
                 const contentBuf = fullContent.length - displayedContent.length;
                 const totalBuf = reasoningBuf + contentBuf;
                 const chars = getAdaptiveChars(totalBuf, streamDone);
 
-                // 推进思考内容
+                // 推进思考内容（语义分块 + 跨块整体出现）
                 if (reasoningBuf > 0) {
-                    const nextLen = Math.min(displayedReasoning.length + chars, reasoningContent.length);
-                    displayedReasoning = reasoningContent.slice(0, nextLen);
+                    const raw = displayedReasoning.length + nextChunkLen(reasoningContent, displayedReasoning.length, chars);
+                    const end = blockEndAt(reasoningContent, raw);
+                    if (end > raw) jumped = true;
+                    displayedReasoning = reasoningContent.slice(0, end);
+                    delay = pauseFor(reasoningContent, end);
                     changed = true;
                 }
                 // 推进正文内容
                 if (firstContentArrived && contentBuf > 0) {
-                    const nextLen = Math.min(displayedContent.length + chars, fullContent.length);
-                    displayedContent = fullContent.slice(0, nextLen);
+                    const raw = displayedContent.length + nextChunkLen(fullContent, displayedContent.length, chars);
+                    const end = blockEndAt(fullContent, raw);
+                    if (end > raw) jumped = true;
+                    displayedContent = fullContent.slice(0, end);
+                    delay = Math.max(delay, pauseFor(fullContent, end));
                     changed = true;
                 }
                 if (changed) {
-                    renderDisplayedContent();
+                    renderDisplayedContent(jumped);   // 跨块时跳过节流立即重绘，避免结构闪烁
+                    ensureCursor();
                 }
                 // 还有内容没打完，或者流还没结束，继续定时器
                 if (!streamDone || displayedContent.length < fullContent.length || displayedReasoning.length < reasoningContent.length) {
-                    typewriterTimer = setTimeout(typewriterTick, TYPE_SPEED);
+                    typewriterTimer = setTimeout(typewriterTick, delay);
                 } else {
-                    // 全部完成，渲染最终内容
+                    // 全部完成，最终渲染会重写气泡（含光标）
                     typewriterTimer = null;
                 }
             }
@@ -8043,6 +9409,16 @@ ${listText}
                     try {
                         const json = JSON.parse(trimmed.slice(6));
 
+                        // 联网搜索元信息（流首）：来源列表 / 失败原因
+                        if (Array.isArray(json._sources)) {
+                            searchSources = json._sources;
+                            continue;
+                        }
+                        if (json._search_error) {
+                            searchError = json._search_error;
+                            continue;
+                        }
+
                         // 处理代理端返回的错误事件（如上游流中断）
                         if (json.error) {
                             // 无论是否已有部分内容，都追加错误提示，确保用户感知到中断
@@ -8055,6 +9431,27 @@ ${listText}
                         const contentDelta = choice?.delta?.content;
                         const reasoningDelta = choice?.delta?.reasoning_content;
                         const finishReason = choice?.finish_reason;
+
+                        // DeepSeek 服务端联网工具事件：call_started / call_completed
+                        const toolEvt = choice?.server_tool_event;
+                        if (toolEvt && typeof toolEvt === 'object') {
+                            if (toolEvt.type === 'call_started') {
+                                setSearchStatus('Miku联网搜索中…');
+                            } else if (toolEvt.type === 'call_completed') {
+                                const got = normalizeAISources(toolEvt.call?.sources);
+                                if (got.length) {
+                                    searchSources = normalizeAISources(searchSources.concat(got));
+                                    setSearchStatus(`已联网获取 ${searchSources.length} 条来源`);
+                                } else {
+                                    setSearchStatus('联网搜索完成');
+                                }
+                            }
+                        }
+                        // 正文引用标注（url_citation）也收集为来源
+                        const annotations = choice?.delta?.annotations;
+                        if (Array.isArray(annotations) && annotations.length) {
+                            searchSources = normalizeAISources(searchSources.concat(annotations));
+                        }
 
                         // 处理异常结束原因
                         if (finishReason === 'content_filter') {
@@ -8127,7 +9524,8 @@ ${listText}
                 gotNormalFinish = false;
                 // 重置消息气泡为加载状态
                 if (msgEl) {
-                    msgEl.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">Miku思考中…</span></div>';
+                    msgEl.innerHTML = loadingHTML();
+                    restoreSearchStatus();
                 }
                 // 重新发起 fetch
                 try {
@@ -8145,7 +9543,8 @@ ${listText}
                                 stream: true,
                                 max_tokens: aiState.thinkingEnabled ? 8192 : 4096,
                                 ...(aiState.thinkingEnabled ? { temperature: 1.3 } : { temperature: 1.0 }),
-                                ...(aiState.thinkingEnabled ? { thinking: { type: 'enabled' } } : { thinking: { type: 'disabled' } })
+                                ...(aiState.thinkingEnabled ? { thinking: { type: 'enabled' } } : { thinking: { type: 'disabled' } }),
+                                ...(aiState.webSearchEnabled ? { web_search: true, search_query: buildSearchQuery(userText) } : {})
                             }),
                             signal: ctrl2.signal
                         });
@@ -8176,6 +9575,12 @@ ${listText}
                                 const rJson = JSON.parse(rTrimmed.slice(6));
                                 if (rJson.error) { streamDone = true; break; }
                                 const rChoice = rJson.choices?.[0];
+                                if (rChoice?.server_tool_event?.type === 'call_completed') {
+                                    searchSources = normalizeAISources(searchSources.concat(rChoice.server_tool_event.call?.sources || []));
+                                }
+                                if (Array.isArray(rChoice?.delta?.annotations)) {
+                                    searchSources = normalizeAISources(searchSources.concat(rChoice.delta.annotations));
+                                }
                                 if (rChoice?.finish_reason === 'stop') gotNormalFinish = true;
                                 if (rChoice?.finish_reason === 'length') { fullContent += '\n\n*（回复因长度限制被截断）*'; streamDone = true; break; }
                                 if (rChoice?.delta?.content) {
@@ -8242,6 +9647,7 @@ ${listText}
                 const newContent = newThink.querySelector('.ai-thinking-content');
                 if (newContent) newContent.scrollTop = prevThinkScroll;
             }
+            appendAISources(msgEl, searchSources, searchError);
 
         } catch (err) {
             if (typewriterTimer) { clearTimeout(typewriterTimer); typewriterTimer = null; }
@@ -8378,7 +9784,7 @@ ${listText}
 
         const bubble = document.createElement('div');
         bubble.className = 'ai-msg-bubble';
-        bubble.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">Miku思考中…</span></div>';
+        bubble.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">' + (aiState.webSearchEnabled ? 'Miku联网检索中…' : 'Miku思考中…') + '</span></div>';
 
         loadingDiv.appendChild(avatar);
         loadingDiv.appendChild(bubble);
@@ -8564,6 +9970,8 @@ ${listText}
         // 使用 marked 解析 Markdown（支持表格、列表、代码块等）
         let html;
         try {
+            // 库守卫：CDN 主备源都失败时直接走 catch 的纯文本降级，避免抛错打断渲染
+            if (typeof marked === 'undefined') throw new Error('marked 未加载');
             marked.setOptions({ breaks: true, gfm: true });
             html = marked.parse(text);
 
@@ -8607,6 +10015,11 @@ ${listText}
             if (block.incomplete) {
                 // 未完成的公式，显示原始文本（不尝试 KaTeX 渲染）
                 html = html.split(placeholder(idx)).join('$$' + escapeHtml(block.formula));
+                return;
+            }
+            if (typeof katex === 'undefined') {
+                const fallback = block.display ? `$$${block.formula}$$` : `$${block.formula}$`;
+                html = html.split(placeholder(idx)).join(escapeHtml(fallback));
                 return;
             }
             try {
@@ -9234,6 +10647,609 @@ ${listText}
 
         document.addEventListener('pointerup', endDrag);
         document.addEventListener('pointercancel', endDrag);
+    })();
+
+    // ==================== 按压与触觉反馈 ====================
+    // 1) haptic()：按动作分档的震动；2) 按压追光 + 水波；3) 刷题区左右滑动切题；4) 模式长按拖动切换。
+    // 触觉依赖 navigator.vibrate（iOS Safari 不支持），不可用时静默降级为纯视觉反馈。
+    // 触感恒定开启，不再提供开关（历史遗留的 zhixue_haptic 键在启动时清理一次）。
+
+    const HAPTIC_PATTERNS = {
+        tick: 8,          // 提示性（Toast warning / 长按进入拖拽态）
+        tap: 12,
+        select: 14,       // 选项点选
+        swipe: 6,         // 切题（极轻，连续切题不震手）
+        toggle: 10,       // 开关切换
+        success: [0, 18, 40, 26],
+        error: [0, 30, 50, 30, 50, 30]
+    };
+    let _hapticLastTs = 0;
+
+    /** 触发一次分档震动；恒定开启，设备不支持/页面不可见/节流期内一律静默返回 */
+    function haptic(kind) {
+        if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+        if (document.visibilityState !== 'visible') return;
+        const now = Date.now();
+        if (now - _hapticLastTs < 60) return;   // 节流：避免同一动作叠加多次
+        _hapticLastTs = now;
+        try { navigator.vibrate(HAPTIC_PATTERNS[kind] || 10); } catch (_) { /* 静默 */ }
+    }
+
+    // 清理历史遗留的触感开关键
+    try { localStorage.removeItem('zhixue_haptic'); } catch (_) { /* 隐私模式静默 */ }
+
+    // ---------- 按压追光 + 水波 ----------
+    // 光效放在元素自身 ::before（CSS 分区 `按压与触觉反馈`），按压全程跟随指尖，
+    // 松手后沿表面扩散一圈细光带。同一时刻只允许一个元素处于按压态。
+    (function setupPressGlow() {
+        const PRESSABLE = '.btn, .score-action-btn, .mode-tab, .history-tab, .theme-tab, .sheet-chip, ' +
+            '.sheet-item, .quiz-option, .history-item, .custom-select-trigger, .q-edit-btn, ' +
+            '.quiz-search-trigger, .preview-search-trigger, .quiz-search-nav, .quiz-search-close, ' +
+            '.ai-quick-btn, .ai-panel-action-btn, .ai-panel-close, .ai-send-btn, ' +
+            '.stat-filterable, .stat-batch-btn, .btn-manage, .ai-fab';
+        const EXCLUDE = 'input, textarea, select, a, [contenteditable="true"], [data-no-press]';
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) return;
+
+        let active = null;   // { el, raf, moved }
+        let startX = 0, startY = 0;
+
+        function setPos(el, x, y) {
+            const r = el.getBoundingClientRect();
+            el.style.setProperty('--px', (x - r.left) + 'px');
+            el.style.setProperty('--py', (y - r.top) + 'px');
+        }
+
+        function release(withWave) {
+            if (!active) return;
+            const el = active.el;
+            if (active.raf) cancelAnimationFrame(active.raf);
+            active = null;
+            el.classList.remove('is-pressed');
+            if (withWave) {
+                el.classList.remove('is-released');
+                void el.offsetWidth;              // 强制重排，确保水波动画可重播
+                el.classList.add('is-released');
+                clearTimeout(el._pressTimer);
+                el._pressTimer = setTimeout(() => el.classList.remove('is-released'), 560);
+            }
+            // transform-origin 故意保留：松手瞬间 scale 仍在回弹，清掉原点会造成位移跳变
+        }
+
+        document.addEventListener('pointerdown', function (e) {
+            if (!e.isPrimary) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const tgt = e.target;
+            if (!tgt || !tgt.closest) return;
+            if (tgt.closest(EXCLUDE)) return;                       // 输入控件/链接保持原生行为
+            const el = tgt.closest(PRESSABLE);
+            if (!el) return;
+            if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+            if (active) release(false);
+
+            const cs = getComputedStyle(el);
+            if (cs.display === 'inline') return;                    // 行内盒不做光效
+            if (!el.classList.contains('is-pressable')) {
+                if (cs.position === 'static') el.style.position = 'relative';   // 只补 static，不动已定位元素
+                el.classList.add('is-pressable');
+            }
+            setPos(el, e.clientX, e.clientY);
+            el.style.transformOrigin = el.style.getPropertyValue('--px') + ' ' + el.style.getPropertyValue('--py');
+            el.classList.add('is-pressed');
+            startX = e.clientX;
+            startY = e.clientY;
+            active = { el: el, raf: 0, moved: false };
+        }, true);
+
+        document.addEventListener('pointermove', function (e) {
+            if (!active || !e.isPrimary) return;
+            if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+                release(false);                                     // 滚动/拖拽意图：立即结束，不播水波
+                return;
+            }
+            const el = active.el;
+            if (active.raf) return;
+            const x = e.clientX, y = e.clientY;
+            active.raf = requestAnimationFrame(() => {
+                if (!active) return;
+                active.raf = 0;
+                setPos(el, x, y);                                   // 追光：光斑跟随指尖
+            });
+        }, true);
+
+        ['pointerup', 'pointercancel'].forEach(function (type) {
+            document.addEventListener(type, function (e) {
+                if (!e.isPrimary) return;
+                release(true);
+            }, true);
+        });
+
+        window.addEventListener('blur', function () { release(false); });
+    })();
+
+    // ---------- AI FAB：玻璃 3D 倾斜 + 高光跟随 ----------
+    // 倾斜只写自定义属性（--fab-rx / --fab-ry / --fab-nx / --fab-ny），CSS 负责合成到 transform、
+    // 高光与侧壁；指针 / 陀螺仪驱动时加 .is-tilting 让这些属性即时跟随，松开后交回 CSS 弹簧回正。
+    // 没在操作 FAB 时跑 CSS 关键帧的待机浮动（.is-floating，纯合成属性，不跑 JS）；
+    // 指针靠近 / 陀螺仪有数据时摘掉，指针离开、弹簧回正后再恢复。
+    (function setupFabTilt() {
+        const fab = document.getElementById('aiFab');
+        if (!fab) return;
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) return;
+
+        const MAX_DEG = 16;      // 指针推到边缘时的最大倾角
+        const FOLLOW = 0.3;      // 每帧跟随系数（指针 / 陀螺仪共用）
+        let raf = 0, driving = false, gyroOn = false, floatTimer = 0;
+        let curX = 0, curY = 0, tgtX = 0, tgtY = 0;
+
+        function apply(x, y) {
+            fab.style.setProperty('--fab-rx', (-y * MAX_DEG).toFixed(2) + 'deg');
+            fab.style.setProperty('--fab-ry', (x * MAX_DEG).toFixed(2) + 'deg');
+            fab.style.setProperty('--fab-nx', x.toFixed(3));
+            fab.style.setProperty('--fab-ny', y.toFixed(3));
+        }
+        function step() {
+            raf = 0;
+            curX += (tgtX - curX) * FOLLOW;
+            curY += (tgtY - curY) * FOLLOW;
+            apply(curX, curY);
+            if (Math.abs(tgtX - curX) > 0.004 || Math.abs(tgtY - curY) > 0.004) {
+                raf = requestAnimationFrame(step);
+            }
+        }
+        // 待机浮动正在跑时先读回当前驱动量再摘掉动画，指针 / 陀螺仪从同一位置接手，避免跳变
+        function seedFromFloat() {
+            if (!fab.classList.contains('is-floating')) return;
+            const cs = getComputedStyle(fab);
+            const nx = parseFloat(cs.getPropertyValue('--fab-nx'));
+            const ny = parseFloat(cs.getPropertyValue('--fab-ny'));
+            if (!isNaN(nx)) curX = nx;
+            if (!isNaN(ny)) curY = ny;
+            fab.classList.remove('is-floating');
+        }
+        // 弹簧回正结束后再恢复待机浮动（浮动首帧就是中立位，不会跳变）
+        function resumeFloat() {
+            clearTimeout(floatTimer);
+            floatTimer = setTimeout(function () {
+                if (!driving && !gyroOn && !hidden()) fab.classList.add('is-floating');
+            }, 460);
+        }
+        function drive(x, y) {
+            tgtX = Math.max(-1, Math.min(1, x));
+            tgtY = Math.max(-1, Math.min(1, y));
+            if (!driving) {
+                driving = true;
+                fab.classList.add('is-tilting');
+            }
+            if (!raf) raf = requestAnimationFrame(step);
+        }
+        function rest() {
+            if (!driving) return;
+            driving = false;
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            curX = 0; curY = 0; tgtX = 0; tgtY = 0;
+            fab.classList.remove('is-tilting');   // 先摘类再写值，弹簧过渡才能接管回正
+            apply(0, 0);
+            resumeFloat();
+        }
+        function hidden() { return fab.getClientRects().length === 0; }
+
+        // 鼠标 / 触控笔：指针在按钮内的相对位置 → 倾角（中心不倾斜，边缘最大）
+        function onMove(e) {
+            if (e.pointerType === 'touch' || hidden()) return;
+            const r = fab.getBoundingClientRect();
+            const half = fab.offsetWidth / 2 || 28;   // 用未变换的尺寸，避免倾斜后的矩形反过来影响倾角
+            drive((e.clientX - (r.left + r.width / 2)) / half, (e.clientY - (r.top + r.height / 2)) / half);
+        }
+        fab.addEventListener('pointerenter', function (e) {
+            if (e.pointerType === 'touch') return;
+            clearTimeout(floatTimer);
+            seedFromFloat();
+            onMove(e);
+        });
+        fab.addEventListener('pointermove', onMove);
+        fab.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') rest(); });
+        fab.addEventListener('pointercancel', rest);
+        // 按压追光会把 transform-origin 挪到指尖，这里复位到中心，保证倾斜始终绕按钮中心
+        fab.addEventListener('pointerdown', function () { fab.style.transformOrigin = '50% 50%'; });
+
+        // 触屏：优先陀螺仪；iOS 13+ 需要用户手势授权（拒绝则保留待机浮动）
+        function onOrient(e) {
+            if (e.gamma == null || e.beta == null || hidden()) return;
+            if (typeof aiState !== 'undefined' && aiState.panelOpen) return;
+            if (!gyroOn) {
+                gyroOn = true;
+                seedFromFloat();
+            }
+            drive(e.gamma / 30, (e.beta - 45) / 30);
+        }
+        const coarse = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+        const DOE = window.DeviceOrientationEvent;
+        if (coarse && DOE && typeof DOE.requestPermission === 'function') {
+            const ask = function () {
+                window.removeEventListener('pointerdown', ask, true);
+                window.removeEventListener('keydown', ask, true);
+                try {
+                    DOE.requestPermission().then(function (state) {
+                        if (state === 'granted') window.addEventListener('deviceorientation', onOrient, { passive: true });
+                    }, function () { /* 拒绝授权：继续待机浮动 */ });
+                } catch (_) { /* 非手势上下文：静默 */ }
+            };
+            window.addEventListener('pointerdown', ask, { capture: true, passive: true });
+            window.addEventListener('keydown', ask, { capture: true, passive: true });
+        } else if (coarse && DOE) {
+            window.addEventListener('deviceorientation', onOrient, { passive: true });
+        }
+        // 待机浮动：任何设备都开（没在操作 FAB 时自己轻微摇摆）
+        fab.classList.add('is-floating');
+    })();
+
+    // ---------- 刷题区左右滑动切题 ----------
+    // 纵向滚动交给浏览器（touch-action: pan-y pinch-zoom），横向由本手势接管；
+    // 提交后复用 nextQuestion / prevQuestion，不新建渲染路径。
+    (function setupQuizSwipe() {
+        const area = document.getElementById('quizContentArea');
+        if (!area) return;
+
+        const SWIPE_ALLOW_MOUSE = false;   // 鼠标拖拽会破坏题干文本选择，默认关闭
+        const START_DX = 10;               // 进入拖动所需的横向位移（px）
+        const CANCEL_RATIO = 1.2;          // |dy| > |dx| * 1.2 判定为纵向滚动
+        const COMMIT_RATIO = 0.22;         // 位移超过容器宽度比例即提交
+        const COMMIT_VELOCITY = 0.45;      // 或速度超过该值（px/ms）即提交
+        const EDGE_RESIST = 0.28;          // 首/末题的橡皮筋阻尼
+
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let st = null;                     // { id, x0, y0, t0, dragging, dx, raf }
+        let suppressClickUntil = 0;
+
+        function canStart(e) {
+            if (state.currentMode !== 'quiz' || state.questions.length === 0) return false;
+            if (aiState.panelOpen) return false;
+            const modal = document.getElementById('wrongModalContainer');
+            if (modal && modal.innerHTML.trim()) return false;
+            if (!SWIPE_ALLOW_MOUSE && e.pointerType === 'mouse') return false;
+            const t = e.target;
+            if (!t || !t.closest) return false;
+            if (t.closest('a, button, input, textarea, select, [contenteditable]')) return false;
+            const hs = t.closest('.katex-display, pre, table');
+            if (hs && hs.scrollWidth > hs.clientWidth + 1) return false;   // 横向可滚动内容优先
+            return true;
+        }
+
+        // 只拖动题干与选项（内容区直接子元素），进度行、题型标签、操作按钮、按键提示保持静止
+        function slideEls() {
+            return area.querySelectorAll(':scope > .quiz-stem, :scope > .quiz-options');
+        }
+
+        function setSlide(transform, opacity, transition) {
+            const els = slideEls();
+            for (let i = 0; i < els.length; i++) {
+                const el = els[i];
+                if (transition !== undefined && transition !== null) el.style.transition = transition;
+                el.style.transform = transform;
+                el.style.opacity = opacity;
+            }
+        }
+
+        function applyDrag(dx) {
+            const W = area.clientWidth || 1;
+            const atEdge = (dx > 0 && state.quizIndex === 0) ||
+                           (dx < 0 && state.quizIndex >= state.quizOrder.length - 1);
+            const eff = atEdge ? dx * EDGE_RESIST : dx;
+            const k = Math.min(Math.abs(eff) / W, 1);
+            setSlide('translate3d(' + eff + 'px,0,0) scale(' + (1 - k * 0.04) + ')', String(1 - k * 0.3), null);
+        }
+
+        function clearInline() {
+            setSlide('', '', 'none');
+        }
+
+        function springBack() {
+            if (reduceMotion) { clearInline(); area.classList.remove('swiping'); return; }
+            setSlide('', '', 'transform var(--dur-swipe) var(--ease-spring-release), opacity 0.2s ease');
+            clearTimeout(area._swipeTimer);
+            area._swipeTimer = setTimeout(function () {
+                setSlide('', '', '');
+                area.classList.remove('swiping');
+            }, 380);
+        }
+
+        area.addEventListener('pointerdown', function (e) {
+            if (!e.isPrimary) return;
+            if (!canStart(e)) { st = null; return; }
+            st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dragging: false, dx: 0, raf: 0 };
+        });
+
+        area.addEventListener('pointermove', function (e) {
+            if (!st || e.pointerId !== st.id) return;
+            if (_modeArmed) { st = null; return; }   // 模式长按已成立 → 切题滑动让位
+            const dx = e.clientX - st.x0;
+            const dy = e.clientY - st.y0;
+            if (!st.dragging) {
+                if (Math.abs(dx) > START_DX && Math.abs(dx) >= Math.abs(dy)) {
+                    st.dragging = true;
+                    try { area.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+                    area.classList.add('swiping');
+                    setSlide('', '', 'none');   // 关闭过渡，改为跟手
+                } else if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * CANCEL_RATIO) {
+                    st = null;                                       // 纵向滚动，交还浏览器
+                    return;
+                } else {
+                    return;
+                }
+            }
+            st.dx = dx;
+            if (st.raf) return;
+            st.raf = requestAnimationFrame(function () {
+                if (!st) return;
+                st.raf = 0;
+                applyDrag(st.dx);
+            });
+        });
+
+        function finish(e, cancelled) {
+            if (!st || (e && e.pointerId !== st.id)) return;
+            const cur = st;
+            st = null;
+            if (cur.raf) cancelAnimationFrame(cur.raf);
+            if (!cur.dragging) return;
+            try { area.releasePointerCapture(cur.id); } catch (_) { /* 忽略 */ }
+            suppressClickUntil = performance.now() + 80;             // 拖动结束不触发点击
+
+            const W = area.clientWidth || 1;
+            const dt = Math.max(performance.now() - cur.t0, 1);
+            const v = cur.dx / dt;
+            const canNext = state.quizIndex < state.quizOrder.length - 1;
+            const canPrev = state.quizIndex > 0;
+            const far = Math.abs(cur.dx) > COMMIT_RATIO * W;
+            const commit = !cancelled &&
+                ((cur.dx < 0 && canNext && (far || v < -COMMIT_VELOCITY)) ||
+                 (cur.dx > 0 && canPrev && (far || v > COMMIT_VELOCITY)));
+
+            if (!commit) { springBack(); return; }
+
+            haptic('swipe');
+            const dir = cur.dx < 0 ? -1 : 1;
+            if (reduceMotion) {
+                clearInline();
+                area.classList.remove('swiping');
+                if (dir < 0) nextQuestion(true); else prevQuestion(true);
+                return;
+            }
+            setSlide('translate3d(' + (dir * W * 0.35) + 'px,0,0) scale(0.96)', '0',
+                     'transform 0.16s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.16s ease');
+            clearTimeout(area._swipeTimer);
+            area._swipeTimer = setTimeout(function () {
+                clearInline();
+                area.classList.remove('swiping');
+                if (dir < 0) nextQuestion(true); else prevQuestion(true);
+            }, 170);
+        }
+
+        area.addEventListener('pointerup', function (e) { finish(e, false); });
+        area.addEventListener('pointercancel', function (e) { finish(e, true); });
+
+        // 拖动结束后拦截紧随其后的 click，避免误触选项/按钮
+        document.addEventListener('click', function (e) {
+            if (performance.now() < suppressClickUntil) {
+                suppressClickUntil = 0;
+                e.stopPropagation();
+                e.preventDefault();
+            }
+        }, true);
+    })();
+
+    // ---------- 模式长按拖动切换（解析 ↔ 刷题） ----------
+    // 长按 350ms 进入拖拽态 → 两个视图跟手平移 → 松手弹簧补完或回弹。
+    // 拖拽期间只渲染目标视图（prepareModeView），不改 state；提交时才调用 switchMode。
+    // 用 var 声明：更早定义的 scrollQuizToTop / setupQuizSwipe 会读取，避免 TDZ。
+    var _modeSwitching = false;   // 两视图同时可见并被平移
+    var _modeArmed = false;       // 长按已成立（此时切题滑动必须让位）
+
+    function prepareModeView(mode) {
+        if (mode === 'quiz') {
+            if (state.quizOrder.length === 0) state.quizOrder = generateQuizOrder(state.shuffleEnabled);
+            if (state.shuffledOptions.length === 0) state.shuffledOptions = generateShuffledOptions(state.shuffleEnabled);
+            renderQuizView();
+            renderAnswerSheet();
+        } else {
+            renderParsePreview();
+        }
+    }
+
+    (function setupModeSwipe() {
+        const mainEl = document.querySelector('main');
+        const parseView = document.getElementById('parseModeView');
+        const quizView = document.getElementById('quizModeView');
+        if (!mainEl || !parseView || !quizView) return;
+
+        const MODE_SWIPE_ALLOW_MOUSE = false;   // 鼠标长按会与文本选择冲突，默认关闭
+        const LONG_PRESS_MS = 350;
+        const MOVE_TOLERANCE = 8;
+        const START_DX = 10;
+        const COMMIT_RATIO = 0.22;
+        const COMMIT_VELOCITY = 0.45;
+        const EDGE_RESIST = 0.28;
+        const ANIM_MS = 430;
+        const EXCLUDE = 'input, textarea, select, a, button, [contenteditable], .quiz-option, ' +
+            '.sheet-item, .katex-display, pre, table, .quiz-search-bar, .wrong-modal-overlay';
+
+        const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        let st = null;
+        let suppressClickUntil = 0;
+
+        function targetFor(dx) {
+            // 左拖 = 解析 → 刷题；右拖 = 刷题 → 解析（与页头标签顺序一致）
+            if (dx < 0) return state.currentMode === 'parse' ? 'quiz' : null;
+            if (dx > 0) return state.currentMode === 'quiz' ? 'parse' : null;
+            return null;
+        }
+
+        function canSwitchTo(mode) {
+            if (mode !== 'quiz') return true;
+            if (state.questions.length === 0) return false;
+            return state.questions.some(function (q) { return q.type !== 'subjective'; });
+        }
+
+        function place(dx, animate) {
+            const W = mainEl.clientWidth || 1;
+            const t = animate ? 'transform 0.42s var(--ease-spring-soft)' : 'none';
+            st.curView.style.transition = t;
+            st.curView.style.transform = 'translate3d(' + dx + 'px,0,0)';
+            if (st.nextView) {
+                st.nextView.style.transition = t;
+                st.nextView.style.transform = 'translate3d(' + (dx + (st.sign < 0 ? W : -W)) + 'px,0,0)';
+            }
+        }
+
+        function cleanup() {
+            mainEl.classList.remove('mode-switching', 'mode-dragging');
+            [parseView, quizView].forEach(function (v) {
+                v.classList.remove('mode-incoming');
+                v.style.transition = '';
+                v.style.transform = '';
+            });
+            _modeSwitching = false;
+            _modeArmed = false;
+        }
+
+        mainEl.addEventListener('pointerdown', function (e) {
+            if (!e.isPrimary) return;
+            if (!MODE_SWIPE_ALLOW_MOUSE && e.pointerType === 'mouse') return;
+            const t = e.target;
+            if (!t || !t.closest || t.closest(EXCLUDE)) return;
+            if (aiState.panelOpen) return;
+            const modal = document.getElementById('wrongModalContainer');
+            if (modal && modal.innerHTML.trim()) return;
+            if (st) { clearTimeout(st.timer); st = null; }
+            st = {
+                id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(),
+                armed: false, dragging: false, dx: 0, raf: 0, timer: 0,
+                target: null, sign: 0, curView: null, nextView: null
+            };
+            st.timer = setTimeout(function () {
+                if (!st || st.dragging) return;
+                st.armed = true;
+                _modeArmed = true;
+                mainEl.classList.add('mode-dragging');
+                try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (_) { /* 忽略 */ }
+                haptic('tick');
+            }, LONG_PRESS_MS);
+        });
+
+        // 长按期间拦截系统菜单
+        mainEl.addEventListener('contextmenu', function (e) {
+            if (st && (st.armed || performance.now() - st.t0 > 250)) e.preventDefault();
+        });
+
+        document.addEventListener('pointermove', function (e) {
+            if (!st || e.pointerId !== st.id) return;
+            const dx = e.clientX - st.x0;
+            const dy = e.clientY - st.y0;
+            if (!st.armed) {
+                if (Math.abs(dx) > MOVE_TOLERANCE || Math.abs(dy) > MOVE_TOLERANCE) {
+                    clearTimeout(st.timer);   // 长按未成立前发生移动 → 交给滚动 / 切题滑动
+                    st = null;
+                }
+                return;
+            }
+            if (!st.dragging) {
+                if (Math.abs(dx) <= START_DX) return;
+                st.dragging = true;
+                st.sign = dx < 0 ? -1 : 1;
+                st.target = targetFor(dx);
+                st.curView = state.currentMode === 'parse' ? parseView : quizView;
+                st.nextView = st.target === 'quiz' ? quizView : (st.target === 'parse' ? parseView : null);
+                if (st.target && !canSwitchTo(st.target)) {
+                    switchMode(st.target);   // 复用原有校验与提示（题库为空 / 无客观题）
+                    st.target = null;
+                    st.nextView = null;
+                }
+                mainEl.classList.add('mode-switching');
+                _modeSwitching = true;
+                if (st.nextView) st.nextView.classList.add('mode-incoming');   // 绝对定位，不撑高页面
+                if (st.target) prepareModeView(st.target);
+                place(0, false);
+                try { mainEl.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+                return;
+            }
+            st.dx = dx;
+            if (st.raf) return;
+            st.raf = requestAnimationFrame(function () {
+                if (!st) return;
+                st.raf = 0;
+                place(st.target ? st.dx : st.dx * EDGE_RESIST, false);
+            });
+        });
+
+        function finish(e, cancelled) {
+            if (!st || (e && e.pointerId !== st.id)) return;
+            const cur = st;
+            st = null;
+            clearTimeout(cur.timer);
+            if (cur.raf) cancelAnimationFrame(cur.raf);
+            if (!cur.armed || !cur.dragging) {
+                mainEl.classList.remove('mode-dragging');
+                _modeArmed = false;
+                return;
+            }
+            try { mainEl.releasePointerCapture(cur.id); } catch (_) { /* 忽略 */ }
+            suppressClickUntil = performance.now() + 80;
+
+            const W = mainEl.clientWidth || 1;
+            const dt = Math.max(performance.now() - cur.t0, 1);
+            const v = cur.dx / dt;
+            const far = Math.abs(cur.dx) > COMMIT_RATIO * W;
+            const fast = cur.sign < 0 ? v < -COMMIT_VELOCITY : v > COMMIT_VELOCITY;
+            const commit = !cancelled && !!cur.target && (far || fast);
+
+            if (reduceMotion) {
+                if (commit) {
+                    switchMode(cur.target);
+                    parseView.classList.remove('view-enter');
+                    quizView.classList.remove('view-enter');
+                }
+                cleanup();
+                if (commit && cur.target === 'quiz') scrollQuizToTop(true);
+                return;
+            }
+
+            // 弹簧补完或回弹
+            const t = 'transform 0.42s var(--ease-spring-soft)';
+            cur.curView.style.transition = t;
+            if (commit) {
+                cur.curView.style.transform = 'translate3d(' + (cur.sign * W) + 'px,0,0)';
+                if (cur.nextView) { cur.nextView.style.transition = t; cur.nextView.style.transform = 'translate3d(0,0,0)'; }
+                haptic('swipe');
+            } else {
+                cur.curView.style.transform = 'translate3d(0,0,0)';
+                if (cur.nextView) { cur.nextView.style.transition = t; cur.nextView.style.transform = 'translate3d(' + (-cur.sign * W) + 'px,0,0)'; }
+            }
+            setTimeout(function () {
+                if (commit) {
+                    switchMode(cur.target);
+                    parseView.classList.remove('view-enter');
+                    quizView.classList.remove('view-enter');
+                    cleanup();
+                    if (cur.target === 'quiz') scrollQuizToTop(true);
+                } else {
+                    cleanup();
+                }
+            }, ANIM_MS);
+        }
+
+        document.addEventListener('pointerup', function (e) { finish(e, false); });
+        document.addEventListener('pointercancel', function (e) { finish(e, true); });
+
+        // 拖动结束后拦截紧随其后的 click
+        document.addEventListener('click', function (e) {
+            if (performance.now() < suppressClickUntil) {
+                suppressClickUntil = 0;
+                e.stopPropagation();
+                e.preventDefault();
+            }
+        }, true);
     })();
 
 </script>

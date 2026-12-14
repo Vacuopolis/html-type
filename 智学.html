@@ -1719,6 +1719,7 @@
         .btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;   /* 图标 + 文字整体居中：按钮被拉宽时也居中，不再贴着左边 */
             gap: 6px;
             padding: 9px 20px;
             border: none;
@@ -1729,6 +1730,7 @@
             transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             font-family: inherit;
             white-space: nowrap;
+            line-height: 1.2;
         }
 
         .btn-primary { background: var(--primary); color: #fff; }
@@ -3079,6 +3081,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
+            flex-wrap: wrap;            /* 说明文字与按钮放不下一行时换行，而不是把按钮挤出弹窗 */
             border-radius: 0 0 var(--radius-lg) var(--radius-lg);
         }
 
@@ -3090,6 +3093,9 @@
         .wrong-modal-footer .footer-actions {
             display: flex;
             gap: 8px;
+            flex-wrap: wrap;            /* 按钮放不下时换行，不再左右溢出弹窗 */
+            justify-content: flex-end;
+            min-width: 0;               /* 允许收缩到内容宽度以下，否则会把右侧按钮挤出弹窗 */
         }
 
         /* ================= 响应式 ================= */
@@ -3384,6 +3390,12 @@
             .wrong-modal-footer .footer-actions {
                 width: 100%;
                 justify-content: center;
+            }
+
+            /* 窄屏：每行最多两个按钮均分宽度（四个按钮排成 2×2），不会再挤出弹窗 */
+            .wrong-modal-footer .footer-actions > .btn {
+                flex: 1 1 calc(50% - 4px);
+                min-width: 0;
             }
 
             /* AI 面板移动端适配 */
@@ -8393,8 +8405,8 @@
         } else {
             dropdown.classList.add('open');
             btn.classList.add('active');
-            // 进度保存被去抖后，下拉里的数据可能滞后：打开时按需重建一次
-            if (_historyDirty) renderHistory();
+            // 做题期间下拉是关着的，进度落盘后列表 DOM 不会跟着刷新：打开时一律重建一次
+            renderHistory();
         }
     }
 

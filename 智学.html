@@ -302,6 +302,21 @@
             border-radius: 8px;
             padding: 3px;
             gap: 2px;
+            position: relative;
+        }
+
+        /* tab 滑动指示条：跟随当前模式，切换时横向滑过去（宽度变化时 JS 重算） */
+        .mode-tab-indicator {
+            position: absolute;
+            left: 0;
+            bottom: 1px;
+            height: 2px;
+            width: 0;
+            border-radius: 2px;
+            background: var(--primary);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.28s var(--ease-spring-soft), width 0.28s var(--ease-spring-soft), opacity 0.2s ease;
         }
 
         .mode-tab {
@@ -326,6 +341,24 @@
             background: #fff;
             color: var(--primary);
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 主题切换过渡：只在切换瞬间给主要容器开颜色过渡，平时不常驻 transition（避免拖慢） */
+        html.theme-switching body,
+        html.theme-switching main,
+        html.theme-switching .site-header,
+        html.theme-switching .card,
+        html.theme-switching .card-header,
+        html.theme-switching .card-body,
+        html.theme-switching .question-card,
+        html.theme-switching .quiz-option,
+        html.theme-switching .sheet-item,
+        html.theme-switching .stats-bar,
+        html.theme-switching .mode-tab,
+        html.theme-switching .history-tab,
+        html.theme-switching .btn,
+        html.theme-switching .wrong-modal {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         /* 历史记录按钮 */
@@ -897,7 +930,7 @@
             padding: 1px 8px;
             border-radius: 4px;
             border: 1px solid transparent;
-            transition: color 0.2s, border-color 0.2s, background 0.2s;
+            transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
         }
 
         .stat-filterable:hover {
@@ -910,6 +943,8 @@
             background: var(--primary-bg);
             border-color: var(--primary);
             font-weight: 600;
+            box-shadow: 0 2px 0 0 var(--primary);
+            transform: translateY(-1px);
         }
 
         .stat-batch-btn {
@@ -944,6 +979,47 @@
             font-size: 0.8125rem;
             color: var(--text);
             flex-wrap: wrap;
+        }
+
+        /* 筛选提示条入场 */
+        .preview-filter-note {
+            animation: noteEnter 0.2s ease both;
+        }
+
+        @keyframes noteEnter {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* 预览卡片错峰入场（只动 opacity + 小位移，不影响 offsetHeight 测量） */
+        .question-card.card-enter {
+            animation: cardEnter 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        @keyframes cardEnter {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* 解析按钮 loading 转圈 */
+        .btn-spinner {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            display: inline-block;
+            margin-right: 6px;
+            animation: btnSpin 0.7s linear infinite;
+        }
+
+        @keyframes btnSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn.is-loading {
+            opacity: 0.88;
+            cursor: progress;
         }
 
         .stats-bar span {
@@ -1371,7 +1447,8 @@
             display: flex;
             align-items: flex-start;
             gap: 10px;
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
             background: var(--card-bg);
             user-select: none;
             min-width: 0;
@@ -1557,7 +1634,7 @@
             font-weight: 600;
             cursor: pointer;
             background: var(--sheet-item-bg);
-            transition: color 0.2s, border-color 0.2s, background 0.2s;
+            transition: color 0.2s, border-color 0.2s, background 0.2s, opacity 0.2s;
         }
 
         @media (hover: hover) {
@@ -1955,6 +2032,27 @@
         .toast.error { background: var(--error); }
         .toast.info { background: var(--primary); }
         .toast.warning { background: var(--warning); }
+
+        /* 离场：淡出下滑 + 收掉占位高度，其余 toast 平滑上移 */
+        .toast {
+            transition: margin-bottom 0.25s ease;
+        }
+
+        .toast.leaving {
+            animation: toastSlideDown 0.3s ease forwards;
+            pointer-events: none;
+        }
+
+        /* 同文案合并计数 */
+        .toast-count {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.26);
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
 
         @keyframes toastSlideUp {
             from { transform: translateY(20px); opacity: 0; }
@@ -2555,6 +2653,38 @@
             font-size: 0.82rem;
             color: var(--text-secondary);
             animation: aiLoadingPulse 1.5s ease-in-out infinite;
+        }
+
+        /* 首包等待（45s 超时窗口内）：已等待秒数 + 显式取消按钮 */
+        .ai-loading-wait {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .ai-loading-elapsed {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ai-loading-cancel {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 999px;
+            padding: 3px 12px;
+            font-size: 0.78rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+        }
+
+        .ai-loading-cancel:hover {
+            color: var(--error);
+            border-color: var(--error-border);
+            background: var(--error-bg);
         }
 
         @keyframes aiLoadingBounce {
@@ -3341,6 +3471,23 @@
             .quiz-progress {
                 font-size: 0.85rem;
                 flex-wrap: wrap;
+                row-gap: 8px;
+            }
+
+            /* 手机端进度行：题号 + 题型 + 搜索/计时留在第一行（右对齐），自动下一题开关整体换到第二行 */
+            .quiz-progress-tools {
+                order: 1;
+                margin-left: auto;
+                flex-shrink: 0;
+            }
+
+            .quiz-progress-toggle {
+                order: 2;
+                flex: 0 0 100%;
+            }
+
+            #quizTimer {
+                white-space: nowrap;
             }
 
             .quiz-type-hint {
@@ -3651,9 +3798,9 @@
         }
 
         /* ================= 动效与性能降级 ================= */
-        /* 视图切换入场：由 switchMode 给目标 section 挂 .view-enter（长按拖拽路径不加，避免与平移叠加） */
+        /* 视图切换入场：由 switchMode 给目标 section 挂 .view-enter（只淡入，不带 transform） */
         .view-enter {
-            animation: viewEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: viewEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         @keyframes viewEnter {
@@ -3670,9 +3817,9 @@
         /* 切题两阶段：只动 transform + opacity（合成属性），不带 blur / scale——
            大段文字上的 filter: blur 与分数缩放会逐帧重新光栅化，正是"卡卡的"来源 */
         #quizContentArea.nav-out-next > .quiz-stem,
-        #quizContentArea.nav-out-next > .quiz-options { animation: quizExitNext 0.14s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
+        #quizContentArea.nav-out-next > .quiz-options { animation: quizExitNext 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
         #quizContentArea.nav-out-prev > .quiz-stem,
-        #quizContentArea.nav-out-prev > .quiz-options { animation: quizExitPrev 0.14s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
+        #quizContentArea.nav-out-prev > .quiz-options { animation: quizExitPrev 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
 
         @keyframes quizExitNext {
             to { opacity: 0; transform: translate3d(-56px, 0, 0); }
@@ -4186,21 +4333,6 @@
             to { opacity: 1; transform: none; }
         }
 
-        /* ================= 模式切换动效（长按拖动） =================
-           拖拽期间目标视图绝对定位覆盖在当前视图之上（不参与文档流、不撑高页面），
-           由 JS 同步平移；结束后移除本类恢复 hidden。
-           overflow 只裁横向：保持 main 的纵向滚动容器身份，滚动条槽位不变。 */
-        main.mode-switching { position: relative; overflow-x: hidden; }
-        main.mode-switching > #parseModeView { display: grid !important; }
-        main.mode-switching > #quizModeView { display: flex !important; }
-        main.mode-switching > section { width: 100%; will-change: transform; }
-        main.mode-switching > section.mode-incoming { position: absolute; inset: 0; overflow: hidden; }
-        main.mode-dragging { user-select: none; -webkit-user-select: none; }
-
-        @media (max-width: 900px) {
-            /* ≤900px 时 main 本就不可滚动（body 滚动），整体裁剪，避免它变成滚动容器 */
-            main.mode-switching { overflow: hidden; }
-        }
     </style>
     <!-- CDN 降级加载：主源（jsDelivr）失败时切备用源（unpkg）；两者都失败时，
          renderAIMarkdown 内部的库守卫会降级为纯文本，不影响解析/刷题主流程 -->
@@ -4243,6 +4375,7 @@
         <div class="mode-tabs">
             <button class="mode-tab active" onclick="switchMode('parse')" aria-pressed="true"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>解析模式<span class="shortcut-hint"> Ctrl+P</span></button>
             <button class="mode-tab" onclick="switchMode('quiz')" aria-pressed="false"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>刷题模式<span class="shortcut-hint"> Ctrl+Q</span></button>
+            <span class="mode-tab-indicator" id="modeTabIndicator" aria-hidden="true"></span>
         </div>
         <button class="history-tab" onclick="toggleHistory()" aria-label="历史记录">
             <span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>历史记录
@@ -4393,8 +4526,8 @@
 </main>
 
 <!-- 示例题库下拉：必须挂在 body 下。它是 position:fixed + 视口坐标定位，若留在解析视图内部，
-     父级一旦带上 transform（模式切换动画 / 长按拖拽），它就会变成相对父级定位并被算进 main 的可滚动溢出，
-     表现为切换模式时滚动条闪现。 -->
+     父级一旦带上 transform，它就会变成相对父级定位并被算进 main 的可滚动溢出，
+     表现为滚动条闪现。 -->
 <div class="custom-select-dropdown" id="exampleDropdown">
     <div class="custom-select-list" id="exampleSelectList"></div>
 </div>
@@ -4617,10 +4750,17 @@
         btn.setAttribute('aria-label', isDark ? '切换到浅色模式' : '切换到深色模式');
     }
 
+    let _themeSwitchTimer = null;
+
     function toggleTheme() {
         haptic('toggle');
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         const next = isDark ? 'light' : 'dark';
+        // 切换瞬间挂 .theme-switching：只在这 260ms 内给主要容器开颜色过渡，平时不常驻 transition
+        const root = document.documentElement;
+        root.classList.add('theme-switching');
+        clearTimeout(_themeSwitchTimer);
+        _themeSwitchTimer = setTimeout(function () { root.classList.remove('theme-switching'); }, 260);
         if (next === 'dark') {
             document.documentElement.setAttribute('data-theme', 'dark');
         } else {
@@ -4791,69 +4931,112 @@
         return { questions: result, dupCount };
     }
 
-    function parseQuestions() {
+    // 解析中状态：按钮 loading + 分片让出主线程，避免大文本点击后界面"冻住"再一次性蹦出结果
+    let _parsing = false;
+
+    function _setParseBtnState(loading, label) {
+        const btn = document.querySelector('[onclick="parseQuestions()"]');
+        if (!btn) return;
+        if (loading) {
+            if (!btn._origHTML) btn._origHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.classList.add('is-loading');
+            btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (label || '解析中…');
+        } else {
+            btn.disabled = false;
+            btn.classList.remove('is-loading');
+            if (btn._origHTML) { btn.innerHTML = btn._origHTML; btn._origHTML = ''; }
+        }
+    }
+
+    function _yieldToBrowser() {
+        return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    async function parseQuestions() {
+        if (_parsing) return;
         const text = document.getElementById('inputText').value.trim();
         if (!text) {
             showToast('请先输入试题文本', 'error');
             return;
         }
 
-        const rawQuestions = doParse(text);
-        if (rawQuestions.length === 0) {
-            showToast('未能识别出有效的试题，请检查文本格式', 'error');
-            return;
+        _parsing = true;
+        _setParseBtnState(true, '解析中…');
+        try {
+            // 先让浏览器把 loading 态画出来，再开始重活
+            await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+            const rawQuestions = await doParse(text, function (ratio) {
+                _setParseBtnState(true, '解析中 ' + Math.round(ratio * 100) + '%');
+            });
+            if (rawQuestions.length === 0) {
+                showToast('未能识别出有效的试题，请检查文本格式', 'error');
+                return;
+            }
+
+            // 去重合并
+            const { questions, dupCount } = deduplicateQuestions(rawQuestions);
+
+            // 重新编号（合并后序号可能不连续）
+            questions.forEach((q, i) => { q.number = i + 1; });
+
+            state.questions = questions;
+            state.userAnswers = questions.map(() => []);
+            state.quizStatus = questions.map(() => 'unanswered');
+            state.quizIndex = 0;
+            state.quizOrder = generateQuizOrder(state.shuffleEnabled);
+            state.shuffledOptions = generateShuffledOptions(state.shuffleEnabled);
+            state.wrongRedoMode = false;
+            state.savedFullQuizOrder = [];
+            state.savedWrongStates = {};
+            state.confirmedTypes = {};  // 解析新题库时重置已确认题型
+            state.sheetFilter = 'all';
+            _resetQuizTiming();
+            state._summaryShown = false;
+            state._wrongBookSession = false;
+            aiState.chatCache = {};
+            aiState.currentChatKey = null;
+
+            // 如果没有已标记的在线来源，则标记为本地题库
+            if (!state.currentBankSource) {
+                state.currentBankSource = { type: 'local', name: '本地题库' + (++state.localBankCounter) };
+            }
+
+            _previewStagger = true;   // 新解析结果入场错峰淡入
+            renderParsePreview();
+            updateStats();
+            await _yieldToBrowser();   // 卡片先上屏，再做历史快照（JSON 深拷贝）
+            addHistory(questions);
+
+            const noAnswer = questions.filter(q => !q.answer).length;
+            let msg = `成功解析 ${questions.length} 道试题`;
+            if (dupCount > 0) msg += `（已合并 ${dupCount} 道重复题）`;
+            if (noAnswer > 0) msg += `（${noAnswer} 题未识别答案）`;
+            showToast(msg, (dupCount > 0 || noAnswer > 0) ? 'info' : 'success');
+
+            // 显示AI助手按钮
+            const aiFab = document.getElementById('aiFab');
+            if (aiFab) aiFab.style.display = 'flex';
+        } finally {
+            _parsing = false;
+            _setParseBtnState(false);
         }
-
-        // 去重合并
-        const { questions, dupCount } = deduplicateQuestions(rawQuestions);
-
-        // 重新编号（合并后序号可能不连续）
-        questions.forEach((q, i) => { q.number = i + 1; });
-
-        state.questions = questions;
-        state.userAnswers = questions.map(() => []);
-        state.quizStatus = questions.map(() => 'unanswered');
-        state.quizIndex = 0;
-        state.quizOrder = generateQuizOrder(state.shuffleEnabled);
-        state.shuffledOptions = generateShuffledOptions(state.shuffleEnabled);
-        state.wrongRedoMode = false;
-        state.savedFullQuizOrder = [];
-        state.savedWrongStates = {};
-        state.confirmedTypes = {};  // 解析新题库时重置已确认题型
-        state.sheetFilter = 'all';
-        _resetQuizTiming();
-        state._summaryShown = false;
-        state._wrongBookSession = false;
-        aiState.chatCache = {};
-        aiState.currentChatKey = null;
-
-        // 如果没有已标记的在线来源，则标记为本地题库
-        if (!state.currentBankSource) {
-            state.currentBankSource = { type: 'local', name: '本地题库' + (++state.localBankCounter) };
-        }
-
-        renderParsePreview();
-        updateStats();
-        addHistory(questions);
-
-        const noAnswer = questions.filter(q => !q.answer).length;
-        let msg = `成功解析 ${questions.length} 道试题`;
-        if (dupCount > 0) msg += `（已合并 ${dupCount} 道重复题）`;
-        if (noAnswer > 0) msg += `（${noAnswer} 题未识别答案）`;
-        showToast(msg, (dupCount > 0 || noAnswer > 0) ? 'info' : 'success');
-
-        // 显示AI助手按钮
-        const aiFab = document.getElementById('aiFab');
-        if (aiFab) aiFab.style.display = 'flex';
     }
 
-    function doParse(text) {
+    /** 逐行解析；每 600 行让出一次主线程，onProgress(0~1) 用于更新按钮进度 */
+    async function doParse(text, onProgress) {
         const questions = [];
         const lines = text.split(/\r?\n/);
         let currentQ = null;
         const pendingAnswers = [];
+        const CHUNK = 600;
 
         for (let i = 0; i < lines.length; i++) {
+            if (i > 0 && i % CHUNK === 0) {
+                if (onProgress) onProgress(i / lines.length);
+                await _yieldToBrowser();
+            }
             const line = lines[i].replace(/[\u00A0\u3000]+/g, ' ').trim();
             if (!line) continue;
 
@@ -5150,10 +5333,11 @@
             tab.classList.toggle('active', mode === 'parse' ? isParse : !isParse);
             tab.setAttribute('aria-pressed', mode === 'parse' ? isParse : !isParse);
         });
+        _syncModeTabIndicator();
 
         document.getElementById('parseModeView').classList.toggle('hidden', mode !== 'parse');
         document.getElementById('quizModeView').classList.toggle('hidden', mode !== 'quiz');
-        // 入场动画改由类触发（长按拖拽路径会在提交后同步移除，避免与平移叠加）
+        // 入场动画改由类触发（只淡入，不带 transform，避免父级成为内部 fixed 元素的包含块）
         document.getElementById('parseModeView').classList.toggle('view-enter', mode === 'parse');
         document.getElementById('quizModeView').classList.toggle('view-enter', mode === 'quiz');
 
@@ -5183,7 +5367,26 @@
         }
     }
 
+    /** 把页头 tab 指示条移到当前激活的 tab 下方（窗口尺寸 / 字体变化后也要重算） */
+    function _syncModeTabIndicator() {
+        const wrap = document.querySelector('.mode-tabs');
+        const ind = document.getElementById('modeTabIndicator');
+        if (!wrap || !ind) return;
+        const active = wrap.querySelector('.mode-tab.active');
+        if (!active || !active.offsetWidth) { ind.style.opacity = '0'; return; }
+        ind.style.opacity = '1';
+        ind.style.width = active.offsetWidth + 'px';
+        ind.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    }
+
+    document.addEventListener('DOMContentLoaded', _syncModeTabIndicator);
+    window.addEventListener('load', _syncModeTabIndicator);
+    window.addEventListener('resize', _syncModeTabIndicator);
+
     // ==================== 解析模式渲染（虚拟滚动） ====================
+
+    // 预览卡片错峰入场开关（解析完成 / 切换筛选时置 true，渲染一次后自动复位）
+    let _previewStagger = false;
 
     // 虚拟滚动状态
     const vs = {
@@ -5201,6 +5404,7 @@
         initialized: false,   // 是否已初始化
         resizeObserver: null, // ResizeObserver 实例
         _measuring: false,    // 防止测量递归
+        staggerOnce: false,   // 下一次 vsRenderVisible 是否播放错峰入场
     };
 
     /** 计算所有题目的位置信息 */
@@ -5230,12 +5434,16 @@
         return Math.max(0, high);
     }
 
-    /** 生成单道题目的 HTML（realIdx 为题目在 state.questions 中的真实索引，用于编辑定位） */
-    function vsRenderQuestion(q, realIdx) {
+    /** 生成单道题目的 HTML（realIdx 为题目在 state.questions 中的真实索引，用于编辑定位）
+     *  enterIdx 传入时附加错峰入场动画（解析完成 / 切换筛选） */
+    function vsRenderQuestion(q, realIdx, enterIdx) {
         const typeClass = q.type === 'multi' ? 'multi' : q.type === 'subjective' ? 'unrecognized' : 'single';
         const typeLabel = q.type === 'multi' ? '多选' : q.type === 'subjective' ? '未识别' : '单选';
         const parts = [];
-        parts.push(`<div class="question-card" data-qnum="${q.number}">`);
+        const enterAttr = (enterIdx === undefined || enterIdx === null)
+            ? ''
+            : ` style="animation-delay:${Math.min(enterIdx * 12, 240)}ms"`;
+        parts.push(`<div class="question-card${enterAttr ? ' card-enter' : ''}" data-qnum="${q.number}" data-real="${realIdx}">`);
         parts.push(`<div class="q-header">`);
         parts.push(`<span class="q-num">第${q.number}题</span>`);
         parts.push(`<span class="q-type ${typeClass}">${typeLabel}</span>`);
@@ -5282,10 +5490,12 @@
         const offsetY = vs.positions[startIndex] || 0;
         vs.content.style.transform = `translateY(${offsetY}px)`;
 
-        // 只渲染可见范围的题目
+        // 只渲染可见范围的题目（首次解析入场时错峰淡入，滚动重渲染不再播放）
+        const stagger = vs.staggerOnce;
+        vs.staggerOnce = false;
         const parts = [];
         for (let i = startIndex; i <= endIndex; i++) {
-            parts.push(vsRenderQuestion(state.questions[i], i));
+            parts.push(vsRenderQuestion(state.questions[i], i, stagger ? (i - startIndex) : undefined));
         }
         vs.content.innerHTML = parts.join('');
 
@@ -5446,13 +5656,14 @@
                 parts.push('<div class="empty-state" style="min-height:120px;padding:20px;"><p>没有符合条件的题目</p></div>');
             } else {
                 parts.push('<div class="question-list full-render">');
-                filtered.forEach((x) => {
-                    parts.push(vsRenderQuestion(x.q, x.realIdx));
+                filtered.forEach((x, i) => {
+                    parts.push(vsRenderQuestion(x.q, x.realIdx, _previewStagger ? i : undefined));
                 });
                 parts.push('</div>');
             }
             area.innerHTML = parts.join('');
             _refreshParseSearch();
+            _previewStagger = false;
             return;
         }
 
@@ -5461,15 +5672,18 @@
             vsDestroy();
             const parts = ['<div class="question-list full-render">'];
             state.questions.forEach((q, i) => {
-                parts.push(vsRenderQuestion(q, i));
+                parts.push(vsRenderQuestion(q, i, _previewStagger ? i : undefined));
             });
             parts.push('</div>');
             area.innerHTML = parts.join('');
             _refreshParseSearch();
+            _previewStagger = false;
             return;
         }
 
         // 题目数量较多时，使用虚拟滚动
+        vs.staggerOnce = _previewStagger;
+        _previewStagger = false;
         if (vs.initialized) {
             // 题目数量变化时才重置高度估算；纯搜索高亮重渲染保留实测高度，避免滚动跳动
             if (vs.itemHeights.length !== state.questions.length) {
@@ -5533,12 +5747,14 @@
 
     function setPreviewFilter(filter) {
         previewFilter = (previewFilter === filter) ? 'all' : filter;  // 点击同一项取消筛选
+        _previewStagger = true;   // 切换筛选后卡片错峰入场，看得出"谁进谁出"
         renderParsePreview();
         updateStats();
     }
 
     function clearPreviewFilter() {
         previewFilter = 'all';
+        _previewStagger = true;
         renderParsePreview();
         updateStats();
     }
@@ -5585,14 +5801,40 @@
             if (countEl) countEl.textContent = '';
             const resultsEl = document.getElementById('parseSearchResults');
             if (resultsEl) { resultsEl.innerHTML = ''; resultsEl.style.display = 'none'; }
-            renderParsePreview();   // 移除高亮
+            _applyParseSearchHighlight();   // 增量移除高亮，不重建卡片
         }
     }
 
+    let _parseSearchTimer = null;
+
     function onParseSearchInput() {
-        _parseSearchTerm = document.getElementById('parseSearchInput').value.trim();
-        // 重新渲染预览以更新高亮（渲染末尾会调 _refreshParseSearch 刷新结果面板）
-        renderParsePreview();
+        const term = document.getElementById('parseSearchInput').value.trim();
+        if (term === _parseSearchTerm) return;
+        _parseSearchTerm = term;
+        // 120ms 去抖：打字时不逐键重渲染卡片，只在停顿后增量刷一次高亮
+        clearTimeout(_parseSearchTimer);
+        _parseSearchTimer = setTimeout(_applyParseSearchHighlight, 120);
+    }
+
+    /** 只更新已渲染卡片的高亮（不重建卡片 DOM），并刷新结果面板 */
+    function _applyParseSearchHighlight() {
+        clearTimeout(_parseSearchTimer);
+        _parseSearchTimer = null;
+        const area = document.getElementById('previewArea');
+        if (area) {
+            area.querySelectorAll('.question-card[data-real]').forEach(card => {
+                const realIdx = parseInt(card.getAttribute('data-real'));
+                const q = state.questions[realIdx];
+                if (!q) return;
+                const textEl = card.querySelector('.q-text');
+                if (textEl) textEl.innerHTML = _hl(formatStem(escapeHtml(q.text)), _parseSearchTerm);
+                const optEls = card.querySelectorAll('.option-item .opt-text');
+                for (let i = 0; i < optEls.length && i < q.options.length; i++) {
+                    optEls[i].innerHTML = _hl(escapeHtml(q.options[i].content), _parseSearchTerm);
+                }
+            });
+        }
+        _refreshParseSearch();
     }
 
     /** 重建匹配列表并刷新计数/结果面板；由 renderParsePreview 各渲染分支末尾调用 */
@@ -6079,12 +6321,7 @@
     /** 打开错题本弹窗 */
     function viewWrongBook() {
         const items = loadWrongBook();
-        let cardsHtml = '';
-        if (items.length === 0) {
-            cardsHtml = '<div class="wrong-modal-empty">错题本还是空的<br>刷题中答错的题目会自动累积到这里</div>';
-        } else {
-            items.forEach((it, i) => {
-                cardsHtml += `<div class="wrong-q-card">
+        const buildCard = (it, i) => `<div class="wrong-q-card">
                     <div class="wrong-q-header">
                         <span class="wrong-q-num">${icon('bookOpen')} 第 ${it.number} 题</span>
                         <span style="display:flex;align-items:center;gap:8px;">
@@ -6098,8 +6335,8 @@
                         <span style="margin-left:auto;color:var(--text-secondary);">最近错误: ${escapeHtml(it.lastWrongTime || '')}</span>
                     </div>
                 </div>`;
-            });
-        }
+        const emptyHtml = items.length === 0
+            ? '<div class="wrong-modal-empty">错题本还是空的<br>刷题中答错的题目会自动累积到这里</div>' : '';
 
         const modalHtml = `<div class="wrong-modal-overlay" onclick="closeWrongModal(event)">
             <div class="wrong-modal" onclick="event.stopPropagation()">
@@ -6107,9 +6344,7 @@
                     <h2>${icon('bookOpen')} 错题本 <span style="font-size:0.85rem;font-weight:400;color:var(--text-secondary);">（跨题库累积 ${items.length} 题）</span></h2>
                     <button class="btn btn-sm btn-outline" onclick="closeWrongModal()" style="padding:4px 10px;font-size:0.85rem;">${icon('x')}</button>
                 </div>
-                <div class="wrong-modal-body">
-                    ${cardsHtml}
-                </div>
+                <div class="wrong-modal-body">${emptyHtml}</div>
                 <div class="wrong-modal-footer">
                     <div class="footer-info">${items.length > 0 ? '专项刷题中答对会自动移出错题本' : ''}</div>
                     <div class="footer-actions">
@@ -6120,7 +6355,7 @@
             </div>
         </div>`;
 
-        document.getElementById('wrongModalContainer').innerHTML = modalHtml;
+        renderModalChunked(document.getElementById('wrongModalContainer'), modalHtml, '.wrong-modal-body', items, buildCard);
     }
 
     /** 删除错题本单条 */
@@ -6189,6 +6424,29 @@
             return;
         }
 
+        // 先出弹窗骨架，聚合全部历史的耗时计算放到下一帧，避免点击后主线程卡住
+        const container = document.getElementById('wrongModalContainer');
+        container.innerHTML = `<div class="wrong-modal-overlay" onclick="closeWrongModal(event)">
+            <div class="wrong-modal" onclick="event.stopPropagation()" style="max-width:680px;">
+                <div class="wrong-modal-header">
+                    <h2>${icon('barChart')} 学习统计</h2>
+                    <button class="btn btn-sm btn-outline" onclick="closeWrongModal()" style="padding:4px 10px;font-size:0.85rem;">${icon('x')}</button>
+                </div>
+                <div class="wrong-modal-body"><div class="wrong-modal-empty">正在统计…</div></div>
+                <div class="wrong-modal-footer">
+                    <div class="footer-info">统计范围：本地全部 ${records.length} 条历史记录</div>
+                </div>
+            </div>
+        </div>`;
+        setTimeout(function () {
+            const body = container.querySelector('.wrong-modal-body');
+            if (!body || !body.isConnected) return;   // 弹窗已关闭
+            body.innerHTML = _buildLearningStatsHTML(records);
+        }, 0);
+    }
+
+    /** 学习统计正文（聚合全部历史记录，与骨架分离） */
+    function _buildLearningStatsHTML(records) {
         // ---- 总览 ----
         let totalAnswered = 0, totalCorrect = 0;
         records.forEach(r => {
@@ -6294,25 +6552,7 @@
             topWrongHtml = `<h3 class="stats-section-title">${icon('trendingDown')} 高频错题 Top ${topWrong.length}</h3>${rows}`;
         }
 
-        const modalHtml = `<div class="wrong-modal-overlay" onclick="closeWrongModal(event)">
-            <div class="wrong-modal" onclick="event.stopPropagation()" style="max-width:680px;">
-                <div class="wrong-modal-header">
-                    <h2>${icon('barChart')} 学习统计</h2>
-                    <button class="btn btn-sm btn-outline" onclick="closeWrongModal()" style="padding:4px 10px;font-size:0.85rem;">${icon('x')}</button>
-                </div>
-                <div class="wrong-modal-body">
-                    ${overviewHtml}
-                    ${sourceHtml}
-                    ${trendHtml}
-                    ${topWrongHtml}
-                </div>
-                <div class="wrong-modal-footer">
-                    <div class="footer-info">统计范围：本地全部 ${records.length} 条历史记录</div>
-                </div>
-            </div>
-        </div>`;
-
-        document.getElementById('wrongModalContainer').innerHTML = modalHtml;
+        return overviewHtml + sourceHtml + trendHtml + topWrongHtml;
     }
 
     // ==================== 随机做题 ====================
@@ -6604,7 +6844,7 @@
                 <button class="btn btn-sm btn-outline" onclick="exitWrongRedoMode()" style="padding:4px 12px;font-size:0.8rem;">返回全部题目</button>
             </div>`;
         }
-        html += `<div class="quiz-progress">${progressText} ${typeHint}<label class="quiz-progress-toggle${state.autoNextEnabled ? '' : ' off'}" title="答对后自动跳转到下一题"><input type="checkbox" ${state.autoNextEnabled ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" onclick="event.stopPropagation()">答对时自动下一题</label><span style="margin-left:auto;display:inline-flex;align-items:center;gap:2px;"><button class="quiz-search-trigger" onclick="toggleQuizSearch(true)" title="搜索题目 (Ctrl+F)" aria-label="搜索题目">${icon('search')}</button><span id="quizTimer" style="display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:600;font-size:0.8125rem;">${_getQuizElapsedMs() > 0 ? icon('clock') + ' ' + _formatDuration(_getQuizElapsedMs()) : ''}</span></span></div>`;
+        html += `<div class="quiz-progress">${progressText} ${typeHint}<label class="quiz-progress-toggle${state.autoNextEnabled ? '' : ' off'}" title="答对后自动跳转到下一题"><input type="checkbox" ${state.autoNextEnabled ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" onclick="event.stopPropagation()">答对时自动下一题</label><span class="quiz-progress-tools" style="margin-left:auto;display:inline-flex;align-items:center;gap:2px;"><button class="quiz-search-trigger" onclick="toggleQuizSearch(true)" title="搜索题目 (Ctrl+F)" aria-label="搜索题目">${icon('search')}</button><span id="quizTimer" style="display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:600;font-size:0.8125rem;">${_getQuizElapsedMs() > 0 ? icon('clock') + ' ' + _formatDuration(_getQuizElapsedMs()) : ''}</span></span></div>`;
         html += `<div class="quiz-stem">${_hl(formatStem(escapeHtml(q.text)))}</div>`;
 
         // 选项区域 - 使用 shuffledOptions
@@ -6680,6 +6920,17 @@
         // 切题方向动画：先移除再强制重排重新挂类，400ms 后清理（与 CSS 动画时长对齐）
         contentArea.classList.remove('nav-out-next', 'nav-out-prev');
         if (_navDir) {
+            // 连按切题：入场走更短时长 + 更陡缓动（与滑动手势同一套变量），入场开始后再撤回
+            if (_navFast) {
+                _navFast = false;
+                contentArea.style.setProperty('--nav-dur', '0.2s');
+                contentArea.style.setProperty('--nav-ease', 'var(--ease-spring-press)');
+                clearTimeout(contentArea._navVarTimer);
+                contentArea._navVarTimer = setTimeout(() => {
+                    contentArea.style.removeProperty('--nav-dur');
+                    contentArea.style.removeProperty('--nav-ease');
+                }, 450);
+            }
             contentArea.classList.remove('nav-next', 'nav-prev');
             void contentArea.offsetWidth;
             contentArea.classList.add(_navDir === 'prev' ? 'nav-prev' : 'nav-next');
@@ -6704,14 +6955,20 @@
     }
 
     /** 单个题格的类名：全量渲染与增量更新共用，避免两处逻辑漂移 */
-    function _sheetItemClass(realIdx) {
+    /** 当前筛选下该题格是否淡显（不匹配仍可点击跳转） */
+    function _isSheetDimmed(realIdx) {
         const s = state.quizStatus[realIdx];
         const filter = state.sheetFilter || 'all';
+        if (filter === 'unanswered') return s !== 'unanswered';
+        if (filter === 'incorrect') return s !== 'incorrect';
+        return false;
+    }
+
+    function _sheetItemClass(realIdx) {
+        const s = state.quizStatus[realIdx];
         let cls = s === 'correct' ? 'correct' : (s === 'incorrect' ? 'incorrect' : '');
         if (realIdx === getRealIndex(state.quizIndex)) cls += ' active';
-        // 筛选模式下，不匹配的题格淡显（仍可点击跳转）
-        if (filter === 'unanswered' && s !== 'unanswered') cls += ' dimmed';
-        if (filter === 'incorrect' && s !== 'incorrect') cls += ' dimmed';
+        if (_isSheetDimmed(realIdx)) cls += ' dimmed';
         return cls;
     }
 
@@ -7008,8 +7265,12 @@
     setInterval(function updateQuizTimerDisplay() {
         const el = document.getElementById('quizTimer');
         if (!el || state.currentMode !== 'quiz') return;
+        if (document.hidden) return;   // 页面不可见时不刷 DOM
         const ms = _getQuizElapsedMs();
-        el.innerHTML = ms > 0 ? icon('clock') + ' ' + _formatDuration(ms) : '';
+        const next = ms > 0 ? icon('clock') + ' ' + _formatDuration(ms) : '';
+        if (el._lastHtml === next) return;   // 文本没变就不写 DOM
+        el._lastHtml = next;
+        el.innerHTML = next;
     }, 1000);
 
     /** 搜索关键词高亮（输入必须已过 escapeHtml 的安全文本；termOverride 用于解析预览搜索） */
@@ -7081,7 +7342,17 @@
         _searchCursor = pos >= 0 ? pos : 0;
     }
 
+    let _quizSearchTimer = null;
+
     function onQuizSearchInput() {
+        // 120ms 去抖：打字时不逐键重算匹配 + 重绘当前题
+        clearTimeout(_quizSearchTimer);
+        _quizSearchTimer = setTimeout(_runQuizSearchInput, 120);
+    }
+
+    function _runQuizSearchInput() {
+        clearTimeout(_quizSearchTimer);
+        _quizSearchTimer = null;
         const term = document.getElementById('quizSearchInput').value.trim();
         state._searchTerm = term;
         _rebuildSearchMatches();
@@ -7191,7 +7462,18 @@
     function setSheetFilter(filter) {
         if (state.sheetFilter === filter) return;
         state.sheetFilter = filter;
-        renderAnswerSheet();
+        // 只切 chip 选中态与题格 dimmed 类，不重建整张答题卡（题格靠 opacity 过渡淡入淡出）
+        const sheet = document.getElementById('answerSheet');
+        if (!sheet) { renderAnswerSheet(); return; }
+        sheet.querySelectorAll('.sheet-chip').forEach(chip => {
+            const m = /setSheetFilter\('(\w+)'\)/.exec(chip.getAttribute('onclick') || '');
+            chip.classList.toggle('active', !!m && m[1] === filter);
+        });
+        const items = sheet.querySelectorAll('.sheet-item[data-real]');
+        if (items.length === 0) { renderAnswerSheet(); return; }
+        items.forEach(el => {
+            el.classList.toggle('dimmed', _isSheetDimmed(parseInt(el.getAttribute('data-real'))));
+        });
     }
 
     function selectOption(label) {
@@ -7244,6 +7526,56 @@
         selectOption(opt.dataset.label);
     });
 
+    /** 提交后增量更新当前题（不整题重绘）：选项判分态 + 提交按钮换成结果提示 */
+    function _patchSubmittedQuiz(extraTip) {
+        const area = document.getElementById('quizContentArea');
+        const realIdx = getRealIndex(state.quizIndex);
+        const q = state.questions[realIdx];
+        const status = state.quizStatus[realIdx];
+        if (!area || !q || status === 'unanswered') { renderQuizView(); return; }
+
+        const myAns = state.userAnswers[realIdx] || [];
+        const shuffledAnswer = getShuffledAnswer(realIdx);
+        const optEls = area.querySelectorAll('.quiz-option[data-label]');
+        if (optEls.length === 0) { renderQuizView(); return; }
+
+        optEls.forEach(el => {
+            const label = el.dataset.label;
+            const isCorrectOpt = !!shuffledAnswer && shuffledAnswer.includes(label);
+            const isSelected = myAns.includes(label);
+            el.classList.remove('selected', 'multi-selected', 'multi-hover', 'is-correct', 'is-missed', 'is-wrong');
+            if (isCorrectOpt && isSelected) el.classList.add('is-correct');
+            else if (isCorrectOpt) el.classList.add('is-missed');
+            else if (isSelected) el.classList.add('is-wrong');
+            // 提交后不可再选：摘掉点击与键盘可达属性（全局数字键另有 !isSubmitted 守卫）
+            el.removeAttribute('onclick');
+            el.removeAttribute('role');
+            el.removeAttribute('tabindex');
+            const oldCheck = el.querySelector('.opt-check');
+            if (oldCheck) oldCheck.remove();
+            if (isCorrectOpt) {
+                el.insertAdjacentHTML('beforeend', '<span class="opt-check" style="margin-left:auto;color:var(--success);">✓</span>');
+            } else if (isSelected) {
+                el.insertAdjacentHTML('beforeend', '<span class="opt-check" style="margin-left:auto;color:var(--error);">✗</span>');
+            }
+        });
+
+        // 提交按钮 → 判分提示（结构与 buildQuizHTML 一致，tipEnter 动画照常播放）
+        const submitBtn = area.querySelector('.quiz-actions button.btn-primary');
+        if (submitBtn) {
+            const isCorrect = status === 'correct';
+            const tip = document.createElement('div');
+            tip.className = 'quiz-result-tip';
+            tip.setAttribute('role', 'status');
+            tip.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+            tip.style.background = isCorrect ? 'var(--success-bg)' : 'var(--error-bg)';
+            tip.textContent = (isCorrect ? '回答正确' : `回答错误，正确答案: ${shuffledAnswer}`) + (extraTip || '');
+            submitBtn.replaceWith(tip);
+        }
+        const hint = area.querySelector('.quiz-type-hint');
+        if (hint) hint.classList.add('confirmed');
+    }
+
     function submitAnswer() {
         const realIdx = getRealIndex(state.quizIndex);
         const q = state.questions[realIdx];
@@ -7282,18 +7614,17 @@
             addWrongBookEntry(realIdx);
         }
         saveCurrentProgress();
-        renderQuizView();
+        // 增量更新当前题：选项判分态 + 提交按钮换成结果提示，不整题重绘（避免题干区闪一下）
+        _patchSubmittedQuiz(wrongBookRemoved ? '（已从错题本移除）' : '');
         patchAnswerSheetItem(realIdx);
         updateAIQuestionInfo();
 
         // 答对且开启自动下一题且有下一题时，合并提示文案，避免两个通知并列
         const willAutoNext = isCorrect && state.autoNextEnabled && state.quizIndex < state.quizOrder.length - 1;
-        let successMsg = willAutoNext ? '回答正确！即将跳转下一题…' : '回答正确！';
-        if (wrongBookRemoved) successMsg = '回答正确！已从错题本移除' + (willAutoNext ? '，即将跳转下一题…' : '');
-        showToast(
-            isCorrect ? successMsg : `回答错误，正确答案: ${shuffledAnswer}`,
-            isCorrect ? 'success' : 'error'
-        );
+        // 答对不再弹 toast：判分提示已就地显示，连续答题时右下角不再堆叠
+        if (!isCorrect) {
+            showToast(`回答错误，正确答案: ${shuffledAnswer}`, 'error');
+        }
 
         // 答对时自动跳转下一题
         if (willAutoNext) {
@@ -7318,14 +7649,14 @@
                     renderQuizView();
                     moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
                     onAIQuestionChange();
-                    scrollQuizToTop();
+                    scrollQuizToTop(false, true);
                 } else if (state.quizIndex !== targetIdx) {
                     // 用户手动切题且不在目标位置：
                     // - 连点≥2次下一题（已越过目标）或点了上一题 → 提示
                     // - 恰好点1次下一题到达目标位置 → 静默取消（与自动跳转效果一致）
                     showToast('已取消自动跳转', 'info');
                 }
-            }, 600);
+            }, 380);
         }
 
         // 全部客观题答完时（非错题重做模式），弹出成绩总结面板（每次题库只弹一次）
@@ -7433,12 +7764,11 @@
     }
 
     /** 将 quizContentArea 滚到视口顶部（补偿 main 的 padding），.quiz-stem 可见→瞬间；完全看不到→平滑 */
-    function scrollQuizToTop(forceSmooth) {
+    function scrollQuizToTop(forceSmooth, sync) {
         // 仅在刷题模式下执行滚动，避免解析模式下 quizContentArea(display:none) 导致 getBoundingClientRect 返回全0、
         // target 计算为错误负值，进而触发异常滚动（刷新重进解析模式时会出现莫名滚动）
         if (state.currentMode !== 'quiz') return;
-        if (_modeSwitching) return;   // 模式拖拽期间两视图被平移，布局测量无意义（提交后由手势补调）
-        requestAnimationFrame(() => {
+        const run = function () {
             const contentArea = document.getElementById('quizContentArea');
             if (!contentArea) return;
             const stem = contentArea.querySelector('.quiz-stem');
@@ -7473,13 +7803,18 @@
             const outOfView = rect.bottom <= 0 || rect.top >= vh;
             const behavior = forceSmooth ? 'smooth' : (outOfView ? 'smooth' : 'auto');
             (scroller || window).scrollTo({ top: target, behavior });
-        });
+        };
+        // sync=true：紧跟内容替换调用，同帧完成滚动复位，避免"先按旧位置画一帧再跳顶"
+        if (sync) run(); else requestAnimationFrame(run);
     }
 
     // 切题两阶段编排：先让旧题滑出（140ms），再渲染新题。
     // 上一次滑出未完成时**立即执行**挂起的变更（不排队、不吞键）；滑动提交自带滑出，跳过本阶段。
     let _navPending = null;
     let _navOutTimer = null;
+    let _navFast = false;          // 连按切题：跳过滑出阶段并走更短入场
+    let _lastNavAt = 0;
+    const NAV_FAST_WINDOW = 260;   // 距上次切题不足 260ms 视为连按
     const _navReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function _navTo(applyChange, dir, fromSwipe) {
@@ -7492,7 +7827,10 @@
             pending();
             if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
         }
-        if (!fromSwipe && !_navReduceMotion && area && dir) {
+        const now = performance.now();
+        const rapid = now - _lastNavAt < NAV_FAST_WINDOW;
+        _lastNavAt = now;
+        if (!fromSwipe && !_navReduceMotion && area && dir && !rapid) {
             _navPending = applyChange;
             area.classList.remove('nav-out-next', 'nav-out-prev');
             void area.offsetWidth;
@@ -7503,9 +7841,10 @@
                 // 同上：先让 renderQuizView 换掉内容（它内部会摘 nav-out-*），旧题不回到可见态
                 if (fn) fn();
                 area.classList.remove('nav-out-next', 'nav-out-prev');
-            }, 140);
+            }, 100);
             return;
         }
+        if (rapid) _navFast = true;
         if (area) area.classList.remove('nav-out-next', 'nav-out-prev');
         applyChange();
     }
@@ -7522,7 +7861,7 @@
                 renderQuizView();
                 moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
                 onAIQuestionChange();
-                scrollQuizToTop();
+                scrollQuizToTop(false, true);
             }, 'prev', fromSwipe);
         }
     }
@@ -7539,7 +7878,7 @@
                 renderQuizView();
                 moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
                 onAIQuestionChange();
-                scrollQuizToTop();
+                scrollQuizToTop(false, true);
             }, 'next', fromSwipe);
         }
     }
@@ -7555,7 +7894,7 @@
             renderQuizView();
             moveSheetActive(prevRealIdx, getRealIndex(state.quizIndex));
             onAIQuestionChange();
-            scrollQuizToTop();
+            scrollQuizToTop(false, true);
         }, dir, false);
     }
 
@@ -8533,22 +8872,59 @@
     }
 
     // ==================== Toast 通知 ====================
+    const TOAST_MAX = 3;
+
+    /** 停留时长按字数给：短提示 1.8s，长提示最多 3.2s */
+    function _toastDuration(message) {
+        return 1800 + Math.min(1400, String(message).length * 60);
+    }
+
+    function _dismissToast(toast) {
+        if (!toast || toast._leaving) return;
+        toast._leaving = true;
+        clearTimeout(toast._toastTimer);
+        toast.classList.add('leaving');
+        // 收掉占位高度，让其余 toast 平滑上移
+        toast.style.marginBottom = (-(toast.offsetHeight + 8)) + 'px';
+        setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 300);
+    }
+
     function showToast(message, type = 'info') {
         const container = document.getElementById('toastContainer');
         if (!container) return;  // 容器不存在时直接返回，避免错误处理链被中断
+
+        // 同文案同类型去重：只累加计数并续命，不再叠一条
+        const dup = Array.from(container.children).find(el => !el._leaving && el._toastMsg === message && el._toastType === type);
+        if (dup) {
+            dup._toastCount = (dup._toastCount || 1) + 1;
+            let badge = dup.querySelector('.toast-count');
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'toast-count';
+                dup.appendChild(badge);
+            }
+            badge.textContent = '×' + dup._toastCount;
+            clearTimeout(dup._toastTimer);
+            dup._toastTimer = setTimeout(() => _dismissToast(dup), _toastDuration(message));
+            return;
+        }
+
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
         toast.textContent = message;
         toast.setAttribute('role', 'alert');
+        toast._toastMsg = message;
+        toast._toastType = type;
         container.appendChild(toast);
         if (type === 'warning') haptic('tick');
 
-        setTimeout(() => {
-            toast.style.animation = 'toastSlideDown 0.3s ease forwards';
-            setTimeout(() => {
-                if (toast.parentNode) toast.parentNode.removeChild(toast);
-            }, 300);
-        }, 2500);
+        // 超过上限：最旧的一条立刻让位
+        const live = Array.from(container.children).filter(el => !el._leaving);
+        while (live.length > TOAST_MAX) _dismissToast(live.shift());
+
+        toast._toastTimer = setTimeout(() => _dismissToast(toast), _toastDuration(message));
     }
 
     // ==================== 工具函数 ====================
@@ -9211,6 +9587,98 @@ ${listText}
                 container._blockCount = children.length;
             }
 
+            // ====== 流式正文按块缓存：已闭合的块只渲染一次并保留 DOM，尾部未闭合块每 tick 重跑 ======
+            // 切点必须落在空行处，且两侧都不是"会跨空行延续"的块（松散列表 / 表格 / 引用 / 缩进代码 / HTML 块），
+            // 同时围栏 ``` 与公式定界符（$$ \[ \] \( \)）必须已配平，否则分段渲染会与整段渲染不一致。
+            function lastNonEmptyLine(text, end) {
+                let i = end - 1;
+                while (i >= 0 && (text[i] === '\n' || text[i] === ' ' || text[i] === '\t')) i--;
+                if (i < 0) return '';
+                return text.slice(text.lastIndexOf('\n', i) + 1, i + 1);
+            }
+            function firstNonEmptyLine(text, start) {
+                let i = start;
+                const n = text.length;
+                while (i < n && (text[i] === '\n' || text[i] === ' ' || text[i] === '\t')) i++;
+                if (i >= n) return '';
+                const e = text.indexOf('\n', i);
+                return text.slice(i, e === -1 ? n : e);
+            }
+            function blockContinues(prev, next) {
+                if (!prev || !next) return false;
+                const listRe = /^\s{0,3}(?:[-*+]|\d{1,9}[.)])\s/;
+                const quoteRe = /^\s{0,3}>/;
+                if (/^(?: {4,}|\t)/.test(next)) return true;                    // 缩进续行 / 缩进代码块
+                if (listRe.test(prev) && listRe.test(next)) return true;        // 松散列表
+                if (quoteRe.test(prev) && quoteRe.test(next)) return true;      // 引用延续
+                if (prev.indexOf('|') !== -1 && next.indexOf('|') !== -1) return true;   // 表格延续
+                if (prev.trimStart().charAt(0) === '<' || next.trimStart().charAt(0) === '<') return true;   // HTML 块
+                return false;
+            }
+            function streamSafeCut(text, from) {
+                const RE = /\n[ \t]*\n|```|\$\$|\\\[|\\\]|\\\(|\\\)/g;
+                let fence = 0, dollar = 0, brO = 0, brC = 0, parO = 0, parC = 0;
+                let cut = from;
+                let m;
+                while ((m = RE.exec(text))) {
+                    const tok = m[0];
+                    if (tok.charAt(0) === '\n') {
+                        const pos = m.index + tok.length;
+                        if (pos > from && fence % 2 === 0 && dollar % 2 === 0 && brO === brC && parO === parC &&
+                            !blockContinues(lastNonEmptyLine(text, m.index), firstNonEmptyLine(text, pos))) {
+                            cut = pos;
+                        }
+                    } else if (tok === '```') fence++;
+                    else if (tok === '$$') dollar++;
+                    else if (tok === '\\[') brO++;
+                    else if (tok === '\\]') brC++;
+                    else if (tok === '\\(') parO++;
+                    else parC++;
+                }
+                return cut;
+            }
+
+            // 稳定块只进 DOM 一次（节点保留，不重跑 marked / KaTeX）；尾部每 tick 重建
+            function renderStreamBody(contentDiv, text) {
+                const from = contentDiv._stableLen || 0;
+                const cut = streamSafeCut(text, from);
+                const stableBefore = contentDiv._stableCount || 0;
+                let promoted = 0;
+                if (cut > from) {
+                    const seg = document.createElement('div');
+                    seg.innerHTML = renderAIMarkdown(text.slice(from, cut), true);
+                    while (contentDiv.children.length > stableBefore) contentDiv.removeChild(contentDiv.lastElementChild);
+                    const frag = document.createDocumentFragment();
+                    while (seg.firstChild) frag.appendChild(seg.firstChild);
+                    contentDiv.appendChild(frag);
+                    contentDiv._stableCount = contentDiv.children.length;
+                    contentDiv._stableLen = cut;
+                    promoted = contentDiv._stableCount - stableBefore;
+                }
+                const tailFrom = contentDiv._stableLen || 0;
+                const tail = document.createElement('div');
+                tail.innerHTML = renderAIMarkdown(text.slice(tailFrom), true);
+                const stableCount = contentDiv._stableCount || 0;
+                while (contentDiv.children.length > stableCount) contentDiv.removeChild(contentDiv.lastElementChild);
+                // 尾部块数基线：扣掉本轮升级为稳定块的数量，只给真正新出现的块挂入场动画
+                const prevTailCount = Math.max(0, (contentDiv._tailCount || 0) - promoted);
+                const frag2 = document.createDocumentFragment();
+                let idx = 0;
+                while (tail.firstChild) {
+                    const node = tail.firstChild;
+                    frag2.appendChild(node);
+                    if (node.nodeType === 1) {
+                        if (idx >= prevTailCount) {
+                            node.style.setProperty('--bi', Math.min(idx - prevTailCount, 6));
+                            node.classList.add('ai-block-in');
+                        }
+                        idx++;
+                    }
+                }
+                contentDiv.appendChild(frag2);
+                contentDiv._tailCount = idx;
+            }
+
             // 语义分块：在 [from, from+max) 内优先断在标点/换行/词边界，
             // 避免把 **粗体**、$公式$、代码块切在中间导致频繁重排；
             // 只接受推进量 ≥ 60% 窗口的断点，避免刚过标点就停一下造成的顿挫
@@ -9325,7 +9793,7 @@ ${listText}
                     }
                 }
 
-                // 2. 正文内容：增量更新
+                // 2. 正文内容：按块增量更新（稳定块只渲染一次并保留 DOM，尾部每 tick 重跑）
                 if (firstContentArrived) {
                     // 正文开始到达，移除思考阶段的 loading 提示
                     if (loadingDiv) { loadingDiv.remove(); loadingDiv = null; }
@@ -9335,9 +9803,12 @@ ${listText}
                         contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
                         msgEl.appendChild(contentDiv);
                         markNewBlocks(contentDiv, 0);
+                        // 初始全部按尾部处理：首块通常尚未闭合，下一 tick 起才会被切成稳定块
+                        contentDiv._stableLen = 0;
+                        contentDiv._stableCount = 0;
+                        contentDiv._tailCount = contentDiv.children.length;
                     } else {
-                        contentDiv.innerHTML = renderAIMarkdown(displayedContent, true);
-                        markNewBlocks(contentDiv, contentDiv._blockCount || 0);
+                        renderStreamBody(contentDiv, displayedContent);
                     }
                 } else if (displayedReasoning && !loadingDiv) {
                     // 有思考内容但正文未到达：补上 loading 提示
@@ -9805,17 +10276,37 @@ ${listText}
 
         const bubble = document.createElement('div');
         bubble.className = 'ai-msg-bubble';
-        bubble.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">' + (aiState.webSearchEnabled ? 'Miku联网检索中…' : 'Miku思考中…') + '</span></div>';
+        bubble.innerHTML = '<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><span class="ai-loading-text">' + (aiState.webSearchEnabled ? 'Miku联网检索中…' : 'Miku思考中…') + '</span></div>' +
+            '<div class="ai-loading-wait"><span class="ai-loading-elapsed"></span>' +
+            '<button type="button" class="ai-loading-cancel">取消</button></div>';
 
         loadingDiv.appendChild(avatar);
         loadingDiv.appendChild(bubble);
         chat.appendChild(loadingDiv);
         scrollToAIBottom(true);
+
+        // 首包等待：秒数计时 + 显式取消（45s 首包超时期间不再只有三个点）
+        const t0 = Date.now();
+        const elapsedEl = bubble.querySelector('.ai-loading-elapsed');
+        const cancelBtn = bubble.querySelector('.ai-loading-cancel');
+        loadingDiv._waitTimer = setInterval(function () {
+            const s = Math.floor((Date.now() - t0) / 1000);
+            if (s >= 1 && elapsedEl) elapsedEl.textContent = '已等待 ' + s + 's';
+        }, 1000);
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+                if (!aiState.abortCtrl) return;
+                aiState.userAborted = true;
+                try { aiState.abortCtrl.abort(); } catch (_) { /* 忽略 */ }
+                showToast('已取消本次请求', 'info');
+            });
+        }
         return loadingDiv;
     }
 
     /** 移除加载动画 */
     function removeAILoading(el) {
+        if (el && el._waitTimer) { clearInterval(el._waitTimer); el._waitTimer = null; }
         if (el && el.parentNode) el.parentNode.removeChild(el);
     }
 
@@ -10451,8 +10942,7 @@ ${listText}
         const wrongCount = wrongList.length;
         const correctCount = totalCount - wrongCount;
 
-        let cardsHtml = '';
-        wrongList.forEach((item) => {
+        const buildCard = (item) => {
             const q = item.question;
             let optsHtml = '';
             if (q.options && q.options.length > 0) {
@@ -10469,7 +10959,7 @@ ${listText}
                 });
             }
 
-            cardsHtml += `<div class="wrong-q-card">
+            return `<div class="wrong-q-card">
                 <div class="wrong-q-header">
                     <span class="wrong-q-num">${icon('clipboardCheck')} 第 ${q.number} 题</span>
                     <span class="wrong-q-type">${q.type === 'multi' ? '多选' : '单选'}</span>
@@ -10484,7 +10974,7 @@ ${listText}
                     <button class="btn btn-sm btn-outline" onclick="copyWrongItem(${item.realIdx})" style="padding:3px 10px;font-size:0.78rem;">复制此题</button>
                 </div>
             </div>`;
-        });
+        };
 
         // 底部操作按钮根据来源不同
         const redoAction = isHistory
@@ -10497,9 +10987,7 @@ ${listText}
                     <h2>错题回顾 <span style="font-size:0.85rem;font-weight:400;color:var(--text-secondary);">（${wrongCount} 道错题 / 共 ${totalCount} 题）</span></h2>
                     <button class="btn btn-sm btn-outline" onclick="closeWrongModal()" style="padding:4px 10px;font-size:0.85rem;">${icon('x')}</button>
                 </div>
-                <div class="wrong-modal-body">
-                    ${cardsHtml}
-                </div>
+                <div class="wrong-modal-body"></div>
                 <div class="wrong-modal-footer">
                     <div class="footer-info">正确 ${correctCount} 题 / 错误 ${wrongCount} 题 / 正确率 ${totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0}%</div>
                     <div class="footer-actions">
@@ -10512,7 +11000,26 @@ ${listText}
             </div>
         </div>`;
 
-        document.getElementById('wrongModalContainer').innerHTML = modalHtml;
+        renderModalChunked(document.getElementById('wrongModalContainer'), modalHtml, '.wrong-modal-body', wrongList, buildCard);
+    }
+
+    /** 弹窗正文分片渲染：先挂骨架，再按块追加，避免一次性 innerHTML 卡住主线程 */
+    function renderModalChunked(container, skeletonHtml, bodySelector, items, buildItem) {
+        if (!container) return;
+        container.innerHTML = skeletonHtml;
+        if (!items || items.length === 0) return;
+        const body = container.querySelector(bodySelector);
+        if (!body) return;
+        const CHUNK = 12;
+        let i = 0;
+        (function step() {
+            if (!body.isConnected) return;   // 弹窗已关闭，停止追加
+            const end = Math.min(i + CHUNK, items.length);
+            let html = '';
+            for (; i < end; i++) html += buildItem(items[i], i);
+            if (html) body.insertAdjacentHTML('beforeend', html);
+            if (i < items.length) setTimeout(step, 0);
+        })();
     }
 
     /** 关闭错题弹窗（带关闭淡出动画，动画结束才清空容器） */
@@ -10671,12 +11178,12 @@ ${listText}
     })();
 
     // ==================== 按压与触觉反馈 ====================
-    // 1) haptic()：按动作分档的震动；2) 按压追光 + 水波；3) 刷题区左右滑动切题；4) 模式长按拖动切换。
+    // 1) haptic()：按动作分档的震动；2) 按压追光 + 水波；3) 刷题区左右滑动切题。
     // 触觉依赖 navigator.vibrate（iOS Safari 不支持），不可用时静默降级为纯视觉反馈。
     // 触感恒定开启，不再提供开关（历史遗留的 zhixue_haptic 键在启动时清理一次）。
 
     const HAPTIC_PATTERNS = {
-        tick: 8,          // 提示性（Toast warning / 长按进入拖拽态）
+        tick: 8,          // 提示性（Toast warning）
         tap: 12,
         select: 14,       // 选项点选
         swipe: 6,         // 切题（极轻，连续切题不震手）
@@ -10989,7 +11496,6 @@ ${listText}
 
         area.addEventListener('pointermove', function (e) {
             if (!st || e.pointerId !== st.id) return;
-            if (_modeArmed) { st = null; return; }   // 模式长按已成立 → 切题滑动让位
             const dx = e.clientX - st.x0;
             const dy = e.clientY - st.y0;
             if (!st.dragging) {
@@ -11090,218 +11596,6 @@ ${listText}
         area.addEventListener('pointercancel', function (e) { finish(e, true); });
 
         // 拖动结束后拦截紧随其后的 click，避免误触选项/按钮
-        document.addEventListener('click', function (e) {
-            if (performance.now() < suppressClickUntil) {
-                suppressClickUntil = 0;
-                e.stopPropagation();
-                e.preventDefault();
-            }
-        }, true);
-    })();
-
-    // ---------- 模式长按拖动切换（解析 ↔ 刷题） ----------
-    // 长按 350ms 进入拖拽态 → 两个视图跟手平移 → 松手弹簧补完或回弹。
-    // 拖拽期间只渲染目标视图（prepareModeView），不改 state；提交时才调用 switchMode。
-    // 用 var 声明：更早定义的 scrollQuizToTop / setupQuizSwipe 会读取，避免 TDZ。
-    var _modeSwitching = false;   // 两视图同时可见并被平移
-    var _modeArmed = false;       // 长按已成立（此时切题滑动必须让位）
-
-    function prepareModeView(mode) {
-        if (mode === 'quiz') {
-            if (state.quizOrder.length === 0) state.quizOrder = generateQuizOrder(state.shuffleEnabled);
-            if (state.shuffledOptions.length === 0) state.shuffledOptions = generateShuffledOptions(state.shuffleEnabled);
-            renderQuizView();
-            renderAnswerSheet();
-        } else {
-            renderParsePreview();
-        }
-    }
-
-    (function setupModeSwipe() {
-        const mainEl = document.querySelector('main');
-        const parseView = document.getElementById('parseModeView');
-        const quizView = document.getElementById('quizModeView');
-        if (!mainEl || !parseView || !quizView) return;
-
-        const MODE_SWIPE_ALLOW_MOUSE = false;   // 鼠标长按会与文本选择冲突，默认关闭
-        const LONG_PRESS_MS = 350;
-        const MOVE_TOLERANCE = 8;
-        const START_DX = 10;
-        const COMMIT_RATIO = 0.22;
-        const COMMIT_VELOCITY = 0.45;
-        const EDGE_RESIST = 0.28;
-        const ANIM_MS = 430;
-        const EXCLUDE = 'input, textarea, select, a, button, [contenteditable], .quiz-option, ' +
-            '.sheet-item, .katex-display, pre, table, .quiz-search-bar, .wrong-modal-overlay';
-
-        const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        let st = null;
-        let suppressClickUntil = 0;
-
-        function targetFor(dx) {
-            // 左拖 = 解析 → 刷题；右拖 = 刷题 → 解析（与页头标签顺序一致）
-            if (dx < 0) return state.currentMode === 'parse' ? 'quiz' : null;
-            if (dx > 0) return state.currentMode === 'quiz' ? 'parse' : null;
-            return null;
-        }
-
-        function canSwitchTo(mode) {
-            if (mode !== 'quiz') return true;
-            if (state.questions.length === 0) return false;
-            return state.questions.some(function (q) { return q.type !== 'subjective'; });
-        }
-
-        function place(dx, animate) {
-            const W = mainEl.clientWidth || 1;
-            const t = animate ? 'transform 0.42s var(--ease-spring-soft)' : 'none';
-            st.curView.style.transition = t;
-            st.curView.style.transform = 'translate3d(' + dx + 'px,0,0)';
-            if (st.nextView) {
-                st.nextView.style.transition = t;
-                st.nextView.style.transform = 'translate3d(' + (dx + (st.sign < 0 ? W : -W)) + 'px,0,0)';
-            }
-        }
-
-        function cleanup() {
-            mainEl.classList.remove('mode-switching', 'mode-dragging');
-            [parseView, quizView].forEach(function (v) {
-                v.classList.remove('mode-incoming');
-                v.style.transition = '';
-                v.style.transform = '';
-            });
-            _modeSwitching = false;
-            _modeArmed = false;
-        }
-
-        mainEl.addEventListener('pointerdown', function (e) {
-            if (!e.isPrimary) return;
-            if (!MODE_SWIPE_ALLOW_MOUSE && e.pointerType === 'mouse') return;
-            const t = e.target;
-            if (!t || !t.closest || t.closest(EXCLUDE)) return;
-            if (aiState.panelOpen) return;
-            const modal = document.getElementById('wrongModalContainer');
-            if (modal && modal.innerHTML.trim()) return;
-            if (st) { clearTimeout(st.timer); st = null; }
-            st = {
-                id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(),
-                armed: false, dragging: false, dx: 0, raf: 0, timer: 0,
-                target: null, sign: 0, curView: null, nextView: null
-            };
-            st.timer = setTimeout(function () {
-                if (!st || st.dragging) return;
-                st.armed = true;
-                _modeArmed = true;
-                mainEl.classList.add('mode-dragging');
-                try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (_) { /* 忽略 */ }
-                haptic('tick');
-            }, LONG_PRESS_MS);
-        });
-
-        // 长按期间拦截系统菜单
-        mainEl.addEventListener('contextmenu', function (e) {
-            if (st && (st.armed || performance.now() - st.t0 > 250)) e.preventDefault();
-        });
-
-        document.addEventListener('pointermove', function (e) {
-            if (!st || e.pointerId !== st.id) return;
-            const dx = e.clientX - st.x0;
-            const dy = e.clientY - st.y0;
-            if (!st.armed) {
-                if (Math.abs(dx) > MOVE_TOLERANCE || Math.abs(dy) > MOVE_TOLERANCE) {
-                    clearTimeout(st.timer);   // 长按未成立前发生移动 → 交给滚动 / 切题滑动
-                    st = null;
-                }
-                return;
-            }
-            if (!st.dragging) {
-                if (Math.abs(dx) <= START_DX) return;
-                st.dragging = true;
-                st.sign = dx < 0 ? -1 : 1;
-                st.target = targetFor(dx);
-                st.curView = state.currentMode === 'parse' ? parseView : quizView;
-                st.nextView = st.target === 'quiz' ? quizView : (st.target === 'parse' ? parseView : null);
-                if (st.target && !canSwitchTo(st.target)) {
-                    switchMode(st.target);   // 复用原有校验与提示（题库为空 / 无客观题）
-                    st.target = null;
-                    st.nextView = null;
-                }
-                mainEl.classList.add('mode-switching');
-                _modeSwitching = true;
-                if (st.nextView) st.nextView.classList.add('mode-incoming');   // 绝对定位，不撑高页面
-                if (st.target) prepareModeView(st.target);
-                place(0, false);
-                try { mainEl.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
-                return;
-            }
-            st.dx = dx;
-            if (st.raf) return;
-            st.raf = requestAnimationFrame(function () {
-                if (!st) return;
-                st.raf = 0;
-                place(st.target ? st.dx : st.dx * EDGE_RESIST, false);
-            });
-        });
-
-        function finish(e, cancelled) {
-            if (!st || (e && e.pointerId !== st.id)) return;
-            const cur = st;
-            st = null;
-            clearTimeout(cur.timer);
-            if (cur.raf) cancelAnimationFrame(cur.raf);
-            if (!cur.armed || !cur.dragging) {
-                mainEl.classList.remove('mode-dragging');
-                _modeArmed = false;
-                return;
-            }
-            try { mainEl.releasePointerCapture(cur.id); } catch (_) { /* 忽略 */ }
-            suppressClickUntil = performance.now() + 80;
-
-            const W = mainEl.clientWidth || 1;
-            const dt = Math.max(performance.now() - cur.t0, 1);
-            const v = cur.dx / dt;
-            const far = Math.abs(cur.dx) > COMMIT_RATIO * W;
-            const fast = cur.sign < 0 ? v < -COMMIT_VELOCITY : v > COMMIT_VELOCITY;
-            const commit = !cancelled && !!cur.target && (far || fast);
-
-            if (reduceMotion) {
-                if (commit) {
-                    switchMode(cur.target);
-                    parseView.classList.remove('view-enter');
-                    quizView.classList.remove('view-enter');
-                }
-                cleanup();
-                if (commit && cur.target === 'quiz') scrollQuizToTop(true);
-                return;
-            }
-
-            // 弹簧补完或回弹
-            const t = 'transform 0.42s var(--ease-spring-soft)';
-            cur.curView.style.transition = t;
-            if (commit) {
-                cur.curView.style.transform = 'translate3d(' + (cur.sign * W) + 'px,0,0)';
-                if (cur.nextView) { cur.nextView.style.transition = t; cur.nextView.style.transform = 'translate3d(0,0,0)'; }
-                haptic('swipe');
-            } else {
-                cur.curView.style.transform = 'translate3d(0,0,0)';
-                if (cur.nextView) { cur.nextView.style.transition = t; cur.nextView.style.transform = 'translate3d(' + (-cur.sign * W) + 'px,0,0)'; }
-            }
-            setTimeout(function () {
-                if (commit) {
-                    switchMode(cur.target);
-                    parseView.classList.remove('view-enter');
-                    quizView.classList.remove('view-enter');
-                    cleanup();
-                    if (cur.target === 'quiz') scrollQuizToTop(true);
-                } else {
-                    cleanup();
-                }
-            }, ANIM_MS);
-        }
-
-        document.addEventListener('pointerup', function (e) { finish(e, false); });
-        document.addEventListener('pointercancel', function (e) { finish(e, true); });
-
-        // 拖动结束后拦截紧随其后的 click
         document.addEventListener('click', function (e) {
             if (performance.now() < suppressClickUntil) {
                 suppressClickUntil = 0;

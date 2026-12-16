@@ -491,6 +491,70 @@
             padding: 12px 16px;
         }
 
+        /* 历史面板设置行（震动反馈）：单行左右分布，省略号兜底，窄屏也不会换行溢出 */
+        .history-dropdown .hd-settings {
+            padding: 9px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .hd-set-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .hd-set-label .icon-svg {
+            width: 1.05em;
+            height: 1.05em;
+            color: var(--primary);
+            margin-right: 1px;
+        }
+
+        .hd-set-switch {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+        }
+
+        .hd-set-switch input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .hd-set-switch input[type="checkbox"]:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .hd-set-hint {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        /* 当前浏览器不支持 Vibration API 时，提示文字跟随开关一起变灰 */
+        .hd-set-switch.is-unsupported .hd-set-hint {
+            color: var(--chip-off-text);
+        }
+
         .history-dropdown .hd-empty {
             text-align: center;
             color: var(--text-secondary);
@@ -4395,6 +4459,16 @@
                 <button class="btn-manage" id="btnBatchManage" onclick="toggleBatchMode()"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="5" rx="1"/><rect width="7" height="7" x="3" y="12" rx="1"/><path d="m9 6 1 0"/><path d="m9 13 1 0"/><path d="m14 6 7 0"/><path d="m14 13 7 0"/></svg></span><span id="btnBatchManageLabel">管理</span></button>
                 <button class="btn btn-sm btn-danger" onclick="clearAllHistory()" style="padding:3px 10px;font-size:0.75rem;">清空全部</button>
             </div>
+        </div>
+        <!-- 设置：震动反馈开关（贴在历史列表上方；不支持 Vibration API 的浏览器置灰并提示） -->
+        <div class="hd-settings">
+            <label class="hd-set-label" for="hapticToggle" title="答题、提交、切题时的触觉反馈">
+                <span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect width="8" height="14" x="8" y="5" rx="1"/></svg></span>震动反馈
+            </label>
+            <span class="hd-set-switch" id="hapticSwitch">
+                <span class="hd-set-hint" id="hapticHint" hidden>本浏览器不支持</span>
+                <input type="checkbox" id="hapticToggle" checked onchange="toggleHaptic(this.checked)" aria-label="震动反馈">
+            </span>
         </div>
         <div class="batch-toolbar" id="batchToolbar">
             <label style="display:flex;align-items:center;gap:4px;font-size:0.8125rem;cursor:pointer;user-select:none;">
@@ -11178,9 +11252,8 @@ ${listText}
     })();
 
     // ==================== 按压与触觉反馈 ====================
-    // 1) haptic()：按动作分档的震动；2) 按压追光 + 水波；3) 刷题区左右滑动切题。
+    // 1) haptic()：按动作分档的震动，可在页头「震动」按钮里随时开关；2) 按压追光 + 水波；3) 刷题区左右滑动切题。
     // 触觉依赖 navigator.vibrate（iOS Safari 不支持），不可用时静默降级为纯视觉反馈。
-    // 触感恒定开启，不再提供开关（历史遗留的 zhixue_haptic 键在启动时清理一次）。
 
     const HAPTIC_PATTERNS = {
         tick: 8,          // 提示性（Toast warning）
@@ -11193,18 +11266,48 @@ ${listText}
     };
     let _hapticLastTs = 0;
 
-    /** 触发一次分档震动；恒定开启，设备不支持/页面不可见/节流期内一律静默返回 */
+    // ---------- 震动开关（历史记录面板内 #hapticToggle） ----------
+    const HAPTIC_KEY = 'zhixue_haptic_enabled';
+    // Vibration API 支持面：Chrome 32+/Edge 79+/Opera/三星/Android 浏览器支持；
+    // Safari（iOS/macOS）从未支持，Firefox 129 起移除，故必须做特性检测而不是只看 UA。
+    const HAPTIC_SUPPORTED = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+    // 默认开启：只有显式存过 'false' 才算关闭，老用户升级后保持原有体感
+    let _hapticEnabled = true;
+    try { _hapticEnabled = localStorage.getItem(HAPTIC_KEY) !== 'false'; } catch (_) { /* 隐私模式静默 */ }
+
+    /** 把震动偏好同步到面板开关：不支持时置灰 + 显示「本浏览器不支持」，避免用户点了没反应 */
+    function _applyHapticUI() {
+        const box = document.getElementById('hapticToggle');
+        if (box) {
+            box.checked = _hapticEnabled;
+            box.disabled = !HAPTIC_SUPPORTED;
+        }
+        const hint = document.getElementById('hapticHint');
+        if (hint) hint.hidden = HAPTIC_SUPPORTED;
+        const wrap = document.getElementById('hapticSwitch');
+        if (wrap) wrap.classList.toggle('is-unsupported', !HAPTIC_SUPPORTED);
+    }
+
+    /** 历史面板「震动反馈」开关：持久化偏好；关闭后 haptic() 全部静默（含答对/答错震动） */
+    function toggleHaptic(enabled) {
+        _hapticEnabled = !!enabled;
+        try { localStorage.setItem(HAPTIC_KEY, _hapticEnabled ? 'true' : 'false'); } catch (_) { /* 隐私模式静默 */ }
+        if (_hapticEnabled) haptic('toggle');   // 开启瞬间给一次确认震动；关闭时 haptic 已短路
+        showToast(_hapticEnabled ? '已开启震动反馈' : '已关闭震动反馈', 'info');
+    }
+
+    // 启动时按持久化偏好 + 浏览器能力还原开关外观
+    _applyHapticUI();
+
+    /** 触发一次分档震动；开关关闭 / 浏览器不支持 / 页面不可见 / 节流期内一律静默返回 */
     function haptic(kind) {
-        if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+        if (!_hapticEnabled || !HAPTIC_SUPPORTED) return;
         if (document.visibilityState !== 'visible') return;
         const now = Date.now();
         if (now - _hapticLastTs < 60) return;   // 节流：避免同一动作叠加多次
         _hapticLastTs = now;
         try { navigator.vibrate(HAPTIC_PATTERNS[kind] || 10); } catch (_) { /* 静默 */ }
     }
-
-    // 清理历史遗留的触感开关键
-    try { localStorage.removeItem('zhixue_haptic'); } catch (_) { /* 隐私模式静默 */ }
 
     // ---------- 按压追光 + 水波 ----------
     // 光效放在元素自身 ::before（CSS 分区 `按压与触觉反馈`），按压全程跟随指尖，

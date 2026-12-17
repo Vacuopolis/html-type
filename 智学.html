@@ -2829,11 +2829,18 @@
         }
 
         /* 弹窗打开时锁定背景滚动（由 _syncModalScrollLock 给 <html> 加 .modal-scroll-lock）：
-           桌面端滚动容器是 main，≤900px 时是 html/body，全部锁住防止滚动穿透 */
+           ≤900px 时滚动容器是文档本身，只锁 html/body；桌面端主滚动容器是 main，
+           仅在 >900px 锁它（main 在移动端是 overflow:visible，若也锁成 hidden 会因
+           scrollbar-gutter:stable 预留 4px 槽导致卡片变窄） */
         html.modal-scroll-lock,
-        html.modal-scroll-lock body,
-        html.modal-scroll-lock main {
+        html.modal-scroll-lock body {
             overflow: hidden;
+        }
+
+        @media (min-width: 901px) {
+            html.modal-scroll-lock main {
+                overflow: hidden;
+            }
         }
 
         .wrong-modal {
@@ -3797,7 +3804,7 @@
         @media (max-width: 900px) {
             body {
                 height: auto;
-                overflow-y: scroll;
+                overflow-y: auto;
                 overflow-x: hidden;
                 display: block;
             }
@@ -3840,7 +3847,7 @@
         @media (max-width: 600px) {
             body {
                 height: auto;
-                overflow-y: scroll;
+                overflow-y: auto;
                 overflow-x: hidden;
                 display: block;
                 max-width: 100vw;
@@ -9064,8 +9071,12 @@
             const dt = Math.max(1, performance.now() - startT);
             const v = curY / dt;
             if (curY > 90 || v > 0.6) {
-                panel.style.transition = '';
-                panel.style.transform = '';
+                // 从当前拖到的位置继续滑出：不能先清空 transform 再走 CSS exSheetOut，
+                // 否则面板会先瞬移回原位再滑下去（观感就是“抽一下”）。
+                // 用纯 px 终点（offsetHeight + 24）保证与当前 px 位移可平滑插值。
+                panel.style.animation = 'none';   // 压过 .closing 的 exSheetOut 关键帧
+                panel.style.transition = 'transform 0.16s ease';
+                panel.style.transform = 'translate3d(0,' + (panel.offsetHeight + 24) + 'px,0)';
                 onClose();
             } else {
                 panel.style.transition = 'transform 0.28s var(--ease-spring-release)';
@@ -11866,10 +11877,11 @@ ${listText}
         }, 180);
     }
 
-    /** 弹窗滚动锁：#wrongModalContainer 内有弹窗时锁定背景（html/body/main）滚动，
-     *  并按滚动条宽度做 padding 补偿，避免锁滚动时背景内容横向跳动。
-     *  用 MutationObserver 统一接管，所有复用该容器的弹窗
-     *  （错题本/统计/错题回顾/成绩总结/批量补答案/题目编辑器）自动生效 */
+    /** 弹窗滚动锁：#wrongModalContainer 内有弹窗时锁定背景滚动。
+     *  用 MutationObserver 统一接管，所有复用该容器的弹窗自动生效。
+     *  宽度不变由 CSS 保证（桌面 main 有 scrollbar-gutter: stable，锁 overflow 不改变内容宽度；
+     *  移动端不锁 main 的 overflow），不再用 JS 写 body/main paddingRight——
+     *  否则会与 scrollbar-gutter 叠加：桌面卡片整体变窄 4px，移动端页头右侧露白边。 */
     let _modalScrollLocked = false;
     function _syncModalScrollLock() {
         const locked = !!document.getElementById('wrongModalContainer').firstElementChild;
@@ -11877,30 +11889,15 @@ ${listText}
         _modalScrollLocked = locked;
         const root = document.documentElement;
         const main = document.querySelector('main');
+        // 清理任何残留的内联补偿值，保证打开/关闭前后正文区域宽度完全一致
+        document.body.style.paddingRight = '';
+        if (main) main.style.paddingRight = '';
         if (locked) {
-            // 桌面端主滚动容器是 main：按滚动条宽度补偿，避免锁滚动时背景横向跳动。
-            // ≤900px 时滚动在文档/body 上，给 body 加 padding-right 会在页头右侧留出一条
-            // 背景色缝隙（浅色主题下就是右上角一条白线），移动端不补偿。
-            if (window.innerWidth > 900) {
-                // 补偿宽度须在加锁（滚动条消失）之前测量
-                const sw = window.innerWidth - root.clientWidth;
-                document.body.style.paddingRight = sw > 0 ? sw + 'px' : '';
-                if (main) {
-                    const msw = main.offsetWidth - main.clientWidth;
-                    const base = parseFloat(getComputedStyle(main).paddingRight) || 0;
-                    main.style.paddingRight = msw > 0 ? (base + msw) + 'px' : '';
-                }
-            } else {
-                document.body.style.paddingRight = '';
-                if (main) main.style.paddingRight = '';
-            }
             root.classList.add('modal-scroll-lock');
             // 焦点可能残留在背景输入框（如解析模式 textarea），移走避免弹窗打开时还能输入背景内容
             if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
         } else {
             root.classList.remove('modal-scroll-lock');
-            document.body.style.paddingRight = '';
-            if (main) main.style.paddingRight = '';
         }
     }
     new MutationObserver(_syncModalScrollLock)

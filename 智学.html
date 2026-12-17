@@ -3650,22 +3650,22 @@
                 height: auto;
                 max-height: 82vh;
                 max-height: 82dvh;
+                border: none;
                 border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-                border-left: none;
-                border-right: none;
-                border-bottom: none;
                 padding-bottom: env(safe-area-inset-bottom, 0px);
-                animation: exSheetIn 0.34s var(--ease-spring-soft);
+                /* 显式贝塞尔：不用 --ease-spring-soft（被 @supports 覆盖成带过冲的 linear()，
+                   692px 的位移会过冲约 5px 再回落，手机上看起来像抽一下） */
+                animation: exSheetIn 0.34s cubic-bezier(0.16, 1, 0.3, 1);
             }
 
             @keyframes exSheetIn {
-                from { opacity: 0.7; transform: translate3d(0, 100%, 0); }
-                to { opacity: 1; transform: none; }
+                from { transform: translate3d(0, 100%, 0); }
+                to { transform: none; }
             }
 
             @keyframes exSheetOut {
-                from { opacity: 1; transform: none; }
-                to { opacity: 0; transform: translate3d(0, 100%, 0); }
+                from { transform: none; }
+                to { transform: translate3d(0, 100%, 0); }
             }
 
             .example-picker-overlay.closing .example-picker-panel {
@@ -3740,6 +3740,11 @@
 
             .ex-content {
                 padding: 12px;
+                scrollbar-width: none;
+            }
+
+            .ex-content::-webkit-scrollbar {
+                display: none;
             }
 
             .ex-chapters {
@@ -8844,8 +8849,10 @@
             </div>
         </div>`;
 
+        // 注意：不能直接传 closeExamplePicker（会把 click 事件透传给 closeWrongModal，
+        // 点击图标内部 path 时 event.target !== event.currentTarget 被误判为点遮罩而返回）
         const closeBtn = container.querySelector('#exCloseBtn');
-        if (closeBtn) closeBtn.addEventListener('click', closeExamplePicker);
+        if (closeBtn) closeBtn.addEventListener('click', function () { closeExamplePicker(); });
         const refreshBtn = container.querySelector('#exRefreshBtn');
         if (refreshBtn) refreshBtn.addEventListener('click', _refreshExamplePicker);
         const loadBtn = container.querySelector('#exLoadBtn');
@@ -11871,13 +11878,21 @@ ${listText}
         const root = document.documentElement;
         const main = document.querySelector('main');
         if (locked) {
-            // 补偿宽度须在加锁（滚动条消失）之前测量
-            const sw = window.innerWidth - root.clientWidth;
-            document.body.style.paddingRight = sw > 0 ? sw + 'px' : '';
-            if (main) {
-                const msw = main.offsetWidth - main.clientWidth;
-                const base = parseFloat(getComputedStyle(main).paddingRight) || 0;
-                main.style.paddingRight = msw > 0 ? (base + msw) + 'px' : '';
+            // 桌面端主滚动容器是 main：按滚动条宽度补偿，避免锁滚动时背景横向跳动。
+            // ≤900px 时滚动在文档/body 上，给 body 加 padding-right 会在页头右侧留出一条
+            // 背景色缝隙（浅色主题下就是右上角一条白线），移动端不补偿。
+            if (window.innerWidth > 900) {
+                // 补偿宽度须在加锁（滚动条消失）之前测量
+                const sw = window.innerWidth - root.clientWidth;
+                document.body.style.paddingRight = sw > 0 ? sw + 'px' : '';
+                if (main) {
+                    const msw = main.offsetWidth - main.clientWidth;
+                    const base = parseFloat(getComputedStyle(main).paddingRight) || 0;
+                    main.style.paddingRight = msw > 0 ? (base + msw) + 'px' : '';
+                }
+            } else {
+                document.body.style.paddingRight = '';
+                if (main) main.style.paddingRight = '';
             }
             root.classList.add('modal-scroll-lock');
             // 焦点可能残留在背景输入框（如解析模式 textarea），移走避免弹窗打开时还能输入背景内容

@@ -571,12 +571,52 @@
             flex-shrink: 0;
         }
 
+        /* 学科组：标签 + 固定「全部」+ 学科列表单行横向滚动（学科很多时也只占一行，不换行堆高） */
+        .hd-subject-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
         .hd-subject-chips {
             display: flex;
             align-items: center;
             gap: 6px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
             min-width: 0;
+            flex: 1 1 auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .hd-subject-chips::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hd-subject-chips.is-dragging {
+            cursor: grabbing;
+        }
+
+        /* 横向可滚动时的边缘渐隐提示（由 JS 按 scrollLeft 切换 fade-left / fade-right） */
+        .hd-subject-chips.fade-left {
+            -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px);
+            mask-image: linear-gradient(to right, transparent 0, #000 14px);
+        }
+
+        .hd-subject-chips.fade-right {
+            -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px);
+            mask-image: linear-gradient(to left, transparent 0, #000 14px);
+        }
+
+        .hd-subject-chips.fade-left.fade-right {
+            -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
         }
 
         .hd-source-row .hd-chip {
@@ -611,6 +651,17 @@
             border-color: var(--primary);
             color: var(--primary);
             font-weight: 600;
+        }
+
+        /* facet 计数为 0 且未选中：淡显且不可点，避免选中后得到空结果；数字本身已明示为 0，不会出现“看着有却不能点” */
+        .hd-chip.is-empty {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .hd-chip.is-empty:hover {
+            border-color: var(--border);
+            color: var(--text-secondary);
         }
 
         .hd-chip-count {
@@ -652,6 +703,105 @@
         @keyframes hdItemIn {
             from { opacity: 0; transform: translateY(10px) scale(0.985); }
             to { opacity: 1; transform: none; }
+        }
+
+        /* 本地题库重命名按钮（来源标签旁） */
+        .history-item .h-rename-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .history-item .h-rename-btn:hover {
+            color: var(--primary);
+            border-color: var(--primary);
+            background: var(--primary-bg);
+        }
+
+        .history-item .h-rename-btn .icon-svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        /* 重命名弹窗（独立挂到 body，层级高于 #wrongModalContainer 的弹窗） */
+        .zx-rename-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--modal-overlay);
+            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(3px);
+            animation: wrongModalFadeIn 0.18s ease;
+        }
+
+        .zx-rename-panel {
+            width: min(360px, 90vw);
+            padding: 18px 18px 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.24);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: wrongModalSlideIn 0.2s ease;
+        }
+
+        .zx-rename-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .zx-rename-title .icon-svg {
+            width: 1em;
+            height: 1em;
+            color: var(--primary);
+        }
+
+        .zx-rename-input {
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--card-bg);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .zx-rename-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+        }
+
+        /* 聚焦高亮走容器边框+光晕，压掉全局 input:focus-visible 的错位 outline */
+        .zx-rename-input:focus-visible {
+            outline: none;
+        }
+
+        .zx-rename-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
         }
 
         /* 卡片状态标签：未开始 / 进行中 / 已完成 / 重做中 */
@@ -3367,13 +3517,15 @@
         }
 
         /* ================= 示例题库选择弹窗（科目 → 章节） ================= */
-        /* 触发按钮：嵌在「示例选择 + 加载 + 刷新」按钮组里 */
+        /* 触发按钮：独占输入卡按钮区一行（「解析试题 + 清空」在第一行，此按钮在下一行全宽） */
         .example-picker-trigger {
-            display: inline-flex;
+            display: flex;
             align-items: center;
             gap: 6px;
-            min-width: 140px;
-            max-width: 260px;
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            max-width: none;
             padding: 8px 10px 8px 12px;
             border: none;
             background: transparent;
@@ -3415,10 +3567,12 @@
         }
 
         .example-picker-label {
+            flex: 1 1 auto;
             min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            text-align: center;
         }
 
         /* 遮罩沿用 .wrong-modal-overlay（淡入淡出 + 毛玻璃 + 滚动锁），这里只补面板动画 */
@@ -4153,15 +4307,13 @@
                 padding: 10px 12px 8px;
             }
 
-            .hd-subject-chips {
-                flex: 1 1 100%;
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
+            /* 手机端：来源占一行，学科组整组换到下一行（「学科」标签与 chips 同行不落单），隐藏分隔符 */
+            .hd-source-row .hd-group-sep {
+                display: none;
             }
 
-            .hd-subject-chips::-webkit-scrollbar {
-                display: none;
+            .hd-subject-group {
+                flex: 1 1 100%;
             }
 
             .history-panel .hd-body {
@@ -5102,17 +5254,15 @@
                     placeholder="请在此粘贴包含题目、选项和答案的文本内容...&#10;&#10;支持格式示例：&#10;1.新时代，是（ D ），在新的历史条件下...&#10;  A.选项一    B.选项二&#10;  C.选项三    D.选项四&#10;&#10;也支持更多选项：&#10;  A.选项一  B.选项二  C.选项三  D.选项四  E.选项五  F.选项六...&#10;&#10;也支持答案独立标注：&#10;正确答案：D&#10;答案：BC&#10;&#10;支持题型：单选、多选"
                     aria-label="试题文本输入"></textarea>
                 <div class="controls" style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                    <button class="btn btn-primary" onclick="parseQuestions()">解析试题<span class="shortcut-hint"> Ctrl+Enter</span></button>
-                    <div style="display: inline-flex; gap: 0; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; background: var(--card-bg);">
+                    <button class="btn btn-primary" onclick="parseQuestions()" style="flex: 1 1 auto;">解析试题<span class="shortcut-hint"> Ctrl+Enter</span></button>
+                    <button class="btn btn-danger" onclick="clearAll()"><span class="icon-svg icon-btn" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span>清空</button>
+                    <div style="flex: 1 1 100%; display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; background: var(--card-bg);">
                         <button type="button" class="example-picker-trigger" id="examplePickerTrigger" onclick="openExamplePicker()" aria-haspopup="dialog" aria-label="选择示例题库" title="点击按科目与章节选择示例题库">
                             <span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
                             <span class="example-picker-label" id="examplePickerLabel">加载中...</span>
                             <span class="icon-svg ep-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
                         </button>
-                        <button class="btn btn-outline" onclick="loadExample()" style="border: none; border-left: 1px solid var(--border); border-radius: 0; margin: 0;"><span class="icon-svg icon-btn" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></span>加载</button>
-                        <button class="btn btn-outline" onclick="fetchExampleList()" title="重新获取示例列表" style="border: none; border-left: 1px solid var(--border); border-radius: 0; margin: 0; padding: 8px 10px;"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span></button>
                     </div>
-                    <button class="btn btn-danger" onclick="clearAll()"><span class="icon-svg icon-btn" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span>清空</button>
                 </div>
             </div>
         </article>
@@ -9154,10 +9304,6 @@
         }
         const idx = exampleSelectedIndex;
         const name = exampleListData[idx].name;
-        const btn = document.querySelector('[onclick="loadExample()"]');
-        // 使用 innerHTML 保存完整内容（含 SVG 图标），避免恢复时丢失图标
-        const originalHTML = btn ? btn.innerHTML : '';
-        if (btn) { btn.disabled = true; btn.textContent = '加载中...'; }
         try {
             const resp = await smartFetch(`https://vacuopolis.qzz.io/api/example?index=${idx}`);
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -9186,8 +9332,6 @@
             showToast('已加载本地示例（完整示例需在线访问）', 'info');
             const reason = e.name === 'AbortError' ? '请求超时' : (e.message || '网络错误');
             console.warn('加载示例失败:', reason);
-        } finally {
-            if (btn) { btn.disabled = false; btn.innerHTML = originalHTML; }
         }
     }
 
@@ -9407,7 +9551,8 @@
         return (r && r.source && r.source.type === 'online') ? 'online' : 'local';
     }
 
-    /** 从来源名提取学科：'毛概-[第六章 ...]' / '毛概 · 第六章' → '毛概'；无学科返回 '' */
+    /** 从来源名提取学科：'毛概-[第六章 ...]' / '毛概 · 第六章' → '毛概'；
+     *  无章节结构的来源（本地题库N / 错题本专项等）直接用来源名本身作为学科项；无来源返回 '' */
     function _historySubjectOf(r) {
         const s = r && r.source;
         if (!s) return '';
@@ -9417,7 +9562,7 @@
         if (m) return m[1].trim();
         m = name.match(/^(.+?)\s*·\s*.+$/);
         if (m) return m[1].trim();
-        return '';
+        return name;
     }
 
     function _historyMatchesSource(r) {
@@ -9426,14 +9571,41 @@
         return true;
     }
 
+    /** 组合筛选判断：传入要应用的条件（省略某维度即“不含该维度”），供各维度 facet 互斥联动计数 */
+    function _historyPasses(r, cond) {
+        if (cond.kw && !_historyMatchesQuery(r, cond.kw)) return false;
+        if (cond.filter && cond.filter !== 'all' && !_historyMatchesFilter(r, cond.filter)) return false;
+        if (cond.kind && cond.kind !== 'all' && _historySourceKindOf(r) !== cond.kind) return false;
+        if (cond.subject && cond.subject !== 'all' && _historySubjectOf(r) !== cond.subject) return false;
+        return true;
+    }
+
+    /** 学科 facet 计数：排除学科维度自身（受状态/来源/搜索约束）。map 始终登记数据中出现的全部学科（计数可为 0） */
     function _historySubjectCounts() {
+        const kw = _historyQuery.trim();
         const map = new Map();
+        let all = 0;
         state.historyRecords.forEach(r => {
             const subj = _historySubjectOf(r);
-            if (!subj) return;
-            map.set(subj, (map.get(subj) || 0) + 1);
+            if (subj && !map.has(subj)) map.set(subj, 0);
+            if (!_historyPasses(r, { kw, filter: _historyFilter, kind: _historySourceKind })) return;
+            all++;
+            if (subj) map.set(subj, map.get(subj) + 1);
         });
-        return map;
+        return { all, map };
+    }
+
+    /** 来源 facet 计数：只看状态+搜索（切换来源时会自动取消不兼容学科，故不受学科约束） */
+    function _historyKindCounts() {
+        const kw = _historyQuery.trim();
+        const c = { all: 0, online: 0, local: 0 };
+        state.historyRecords.forEach(r => {
+            if (!_historyPasses(r, { kw, filter: _historyFilter })) return;
+            c.all++;
+            if (_historySourceKindOf(r) === 'online') c.online++;
+            else c.local++;
+        });
+        return c;
     }
 
     /** 搜索范围：时间、题库来源、题干、选项内容（大小写不敏感） */
@@ -9486,9 +9658,14 @@
         return _highlightHistoryText(frag, kw);
     }
 
+    /** 状态 facet 计数：只看来源+搜索（切换状态时会自动取消不兼容学科，故不受学科约束），
+     *  数字 = 点下去（可能自动取消学科后）实际会出现的条数 */
     function _historyFilterCounts() {
-        const counts = { all: state.historyRecords.length, todo: 0, progress: 0, done: 0, wrong: 0, redo: 0 };
+        const kw = _historyQuery.trim();
+        const counts = { all: 0, todo: 0, progress: 0, done: 0, wrong: 0, redo: 0 };
         state.historyRecords.forEach(r => {
+            if (!_historyPasses(r, { kw, kind: _historySourceKind })) return;
+            counts.all++;
             const s = _historyRecordStats(r);
             if (s.notStarted) counts.todo++;
             else if (!s.isComplete) counts.progress++;
@@ -9499,7 +9676,15 @@
         return counts;
     }
 
-    /** 更新筛选 chip 的计数与激活态（不重建 DOM，避免点击后丢焦点） */
+    /** facet 计数为 0 且未选中 → 淡显不可点（数字明示 0）；>0 的选项一定可点，点下去必有结果 */
+    function _applyHistoryChipState(chip, active, n) {
+        const empty = !active && n === 0;
+        chip.classList.toggle('is-empty', empty);
+        chip.setAttribute('aria-disabled', empty ? 'true' : 'false');
+        chip.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+
+    /** 更新筛选 chip 的计数与激活态（全部选项常显、计数随当前条件动态变化；不重建 DOM 避免丢焦点） */
     function _updateHistoryFilterChips() {
         const row = document.getElementById('historyFilterRow');
         if (!row) return;
@@ -9507,46 +9692,60 @@
         row.querySelectorAll('.hd-chip').forEach(chip => {
             const key = chip.getAttribute('data-filter');
             const active = key === _historyFilter;
+            const n = counts[key] != null ? counts[key] : 0;
             chip.classList.toggle('active', active);
-            chip.setAttribute('aria-selected', active ? 'true' : 'false');
+            _applyHistoryChipState(chip, active, n);
             const c = chip.querySelector('.hd-chip-count');
-            if (c) c.textContent = counts[key] != null ? counts[key] : '';
+            if (c) c.textContent = n;
         });
     }
 
-    /** 更新来源（云端/本地）与学科 chips：数据未变时只改激活态，不重建 DOM（保焦点与横向滚动位置） */
+    /** 更新来源（云端/本地）与学科 chips：全部选项常显、facet 计数随其它条件联动；数据/计数未变时只改激活态不重建 DOM */
     function _updateHistorySourceChips() {
         const row = document.getElementById('historySourceRow');
         if (!row) return;
-        let online = 0, local = 0;
-        state.historyRecords.forEach(r => { if (_historySourceKindOf(r) === 'online') online++; else local++; });
+        const kinds = _historyKindCounts();
         row.querySelectorAll('.hd-source-kind').forEach(chip => {
             const kind = chip.getAttribute('data-kind');
             const active = kind === _historySourceKind;
+            const n = kind === 'all' ? kinds.all : kind === 'online' ? kinds.online : kinds.local;
             chip.classList.toggle('active', active);
-            chip.setAttribute('aria-selected', active ? 'true' : 'false');
+            _applyHistoryChipState(chip, active, n);
             const c = chip.querySelector('.hd-chip-count');
-            if (c) c.textContent = kind === 'online' ? online : kind === 'local' ? local : '';
+            if (c) c.textContent = n;
         });
+        const allChip = document.getElementById('historySubjectAll');
         const holder = document.getElementById('historySubjectChips');
         if (!holder) return;
-        const counts = _historySubjectCounts();
-        if (_historySubject !== 'all' && !counts.has(_historySubject)) _historySubject = 'all';
-        const sig = Array.from(counts.entries()).map(([s, n]) => s + ':' + n).join('\u0001');
+        const subjCounts = _historySubjectCounts();
+        const counts = subjCounts.map;
+        // 当前筛选（来源/状态/搜索）下没有对应学科时：自动取消学科筛选并隐藏该学科
+        if (_historySubject !== 'all' && !(counts.get(_historySubject) > 0)) _historySubject = 'all';
+        if (allChip) {
+            const activeAll = _historySubject === 'all';
+            allChip.classList.toggle('active', activeAll);
+            _applyHistoryChipState(allChip, activeAll, subjCounts.all);
+            const c = allChip.querySelector('.hd-chip-count');
+            if (c) c.textContent = subjCounts.all;
+        }
+        const visible = [];
+        counts.forEach((n, subj) => { if (n > 0) visible.push([subj, n]); });
+        const sig = subjCounts.all + '\u0002' + visible.map(([s, n]) => s + ':' + n).join('\u0001');
         if (sig !== _historySubjectSig) {
             _historySubjectSig = sig;
-            const chips = [`<button type="button" class="hd-chip hd-subject-chip" data-subject="all" role="tab">全部<span class="hd-chip-count">${state.historyRecords.length}</span></button>`];
-            counts.forEach((n, subj) => {
-                chips.push(`<button type="button" class="hd-chip hd-subject-chip" data-subject="${escapeHtml(subj)}" role="tab">${escapeHtml(subj)}<span class="hd-chip-count">${n}</span></button>`);
-            });
-            holder.innerHTML = chips.join('');
+            holder.innerHTML = visible.map(([subj, n]) =>
+                `<button type="button" class="hd-chip hd-subject-chip" data-subject="${escapeHtml(subj)}" role="tab" aria-selected="false">${escapeHtml(subj)}<span class="hd-chip-count">${n}</span></button>`
+            ).join('');
         }
         holder.querySelectorAll('.hd-subject-chip').forEach(chip => {
             const subj = chip.getAttribute('data-subject');
             const active = subj === _historySubject;
+            const cntEl = chip.querySelector('.hd-chip-count');
+            const n = parseInt(cntEl ? cntEl.textContent : '0', 10) || 0;
             chip.classList.toggle('active', active);
-            chip.setAttribute('aria-selected', active ? 'true' : 'false');
+            _applyHistoryChipState(chip, active, n);
         });
+        if (typeof holder._updateOverflow === 'function') holder._updateOverflow();
     }
 
     /** 渲染历史列表。animate=true 时播放卡片入场动画（仅打开弹窗时用） */
@@ -9561,8 +9760,8 @@
 
         const headBadge = document.getElementById('historyHeadBadge');
         if (headBadge) headBadge.textContent = `${state.historyRecords.length} 条`;
-        _updateHistoryFilterChips();
         _updateHistorySourceChips();
+        _updateHistoryFilterChips();
         const clearBtn = document.getElementById('historySearchClear');
         if (clearBtn) clearBtn.hidden = !_historyQuery;
 
@@ -9611,7 +9810,11 @@
                 if (r.source.type === 'online') {
                     sourceTag = `<span style="display:inline-flex;align-items:center;gap:3px;background:var(--tag-single-bg);color:var(--tag-single-text);padding:1px 8px;border-radius:10px;font-size:0.75rem;font-weight:500;border:1px solid var(--tag-single-border);word-break:break-word;" title="${escapeHtml(r.source.name)}">${icon('cloud')}${escapeHtml(r.source.name)}</span>`;
                 } else {
-                    sourceTag = `<span style="display:inline-flex;align-items:center;gap:3px;background:var(--bg-secondary);color:var(--text-secondary);padding:1px 8px;border-radius:10px;font-size:0.75rem;font-weight:500;border:1px solid var(--border);word-break:break-word;" title="${escapeHtml(r.source.name)}">${icon('folder')}${escapeHtml(r.source.name)}</span>`;
+                    const canRename = !!(r.source.name && String(r.source.name).trim());
+                    const renameBtn = canRename
+                        ? `<button type="button" class="h-rename-btn" title="重命名本地题库" aria-label="重命名本地题库" onclick="event.stopPropagation(); openHistoryRename(${i})">${icon('pencil')}</button>`
+                        : '';
+                    sourceTag = `<span style="display:inline-flex;align-items:center;gap:3px;background:var(--bg-secondary);color:var(--text-secondary);padding:1px 8px;border-radius:10px;font-size:0.75rem;font-weight:500;border:1px solid var(--border);word-break:break-word;" title="${escapeHtml(r.source.name)}">${icon('folder')}${escapeHtml(r.source.name)}</span>${renameBtn}`;
                 }
             }
 
@@ -9901,12 +10104,15 @@
                     </div>
                     <div class="hd-filter-row hd-source-row" id="historySourceRow" role="group" aria-label="按来源与学科筛选">
                         <span class="hd-group-label">来源</span>
-                        <button type="button" class="hd-chip hd-source-kind" data-kind="all" aria-selected="false">全部</button>
+                        <button type="button" class="hd-chip hd-source-kind" data-kind="all" aria-selected="false">全部<span class="hd-chip-count"></span></button>
                         <button type="button" class="hd-chip hd-source-kind" data-kind="online" aria-selected="false">${icon('cloud')}云端<span class="hd-chip-count"></span></button>
                         <button type="button" class="hd-chip hd-source-kind" data-kind="local" aria-selected="false">${icon('folder')}本地<span class="hd-chip-count"></span></button>
                         <span class="hd-group-sep" aria-hidden="true"></span>
-                        <span class="hd-group-label">学科</span>
-                        <span class="hd-subject-chips" id="historySubjectChips" role="tablist" aria-label="按学科筛选"></span>
+                        <span class="hd-subject-group">
+                            <span class="hd-group-label">学科</span>
+                            <button type="button" class="hd-chip hd-subject-all" id="historySubjectAll" data-subject="all" role="tab">全部<span class="hd-chip-count"></span></button>
+                            <span class="hd-subject-chips" id="historySubjectChips" role="tablist" aria-label="按学科筛选"></span>
+                        </span>
                     </div>
                 </div>
                 <div class="batch-toolbar" id="batchToolbar">
@@ -9958,7 +10164,7 @@
         const filterRow = container.querySelector('#historyFilterRow');
         if (filterRow) filterRow.addEventListener('click', function (e) {
             const chip = e.target.closest('.hd-chip');
-            if (!chip) return;
+            if (!chip || chip.classList.contains('is-empty')) return;
             const key = chip.getAttribute('data-filter');
             if (!key || key === _historyFilter) return;
             _historyFilter = key;
@@ -9971,6 +10177,7 @@
         if (sourceRow) sourceRow.addEventListener('click', function (e) {
             const kindChip = e.target.closest('.hd-source-kind');
             if (kindChip) {
+                if (kindChip.classList.contains('is-empty')) return;
                 const kind = kindChip.getAttribute('data-kind');
                 if (!kind || kind === _historySourceKind) return;
                 _historySourceKind = kind;
@@ -9980,8 +10187,9 @@
                 if (body) body.scrollTop = 0;
                 return;
             }
-            const subjChip = e.target.closest('.hd-subject-chip');
+            const subjChip = e.target.closest('.hd-subject-chip, .hd-subject-all');
             if (!subjChip) return;
+            if (subjChip.classList.contains('is-empty')) return;
             const subj = subjChip.getAttribute('data-subject');
             if (!subj || subj === _historySubject) return;
             _historySubject = subj;
@@ -9990,8 +10198,66 @@
             const body = document.getElementById('historyBody');
             if (body) body.scrollTop = 0;
         });
+        _bindHistorySubjectScroll(container.querySelector('#historySubjectChips'));
         _bindExampleSheetDrag(container.querySelector('#historyPanel'), closeHistoryModal);
         _bindExamplePickerKeys(container);
+    }
+
+    /** 学科横向滚动：边缘渐隐提示 + 桌面鼠标拖拽滚动（触屏走原生横向滑动）；学科再多也只占一行 */
+    function _bindHistorySubjectScroll(holder) {
+        if (!holder) return;
+        const updateOverflow = function () {
+            const overflow = holder.scrollWidth > holder.clientWidth + 1;
+            const atStart = holder.scrollLeft <= 1;
+            const atEnd = holder.scrollLeft + holder.clientWidth >= holder.scrollWidth - 1;
+            holder.classList.toggle('fade-left', overflow && !atStart);
+            holder.classList.toggle('fade-right', overflow && !atEnd);
+        };
+        holder._updateOverflow = updateOverflow;
+        holder.addEventListener('scroll', updateOverflow, { passive: true });
+        let startX = 0, startLeft = 0, dragging = false, dragged = false;
+        holder.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            if (holder.scrollWidth <= holder.clientWidth + 1) return;   // 未溢出无需拖拽
+            dragging = true;
+            dragged = false;
+            startX = e.clientX;
+            startLeft = holder.scrollLeft;
+            // 不能在 pointerdown 就 setPointerCapture：会把随后的 click.target 变成容器本身，
+            // 普通点击学科 chip 会失效；只在越过拖动阈值后才捕获
+        });
+        holder.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            if (e.pointerType !== 'mouse' || !(e.buttons & 1)) { dragging = false; return; }   // 已松手/移出
+            const dx = e.clientX - startX;
+            if (!dragged && Math.abs(dx) > 5) {
+                dragged = true;
+                holder.classList.add('is-dragging');
+                try { holder.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+            }
+            if (dragged) holder.scrollLeft = startLeft - dx;
+        });
+        const endDrag = function () {
+            if (!dragging) return;
+            dragging = false;
+            holder.classList.remove('is-dragging');
+            if (dragged) {
+                holder._suppressClick = true;
+                setTimeout(function () { holder._suppressClick = false; }, 80);
+            }
+        };
+        holder.addEventListener('pointerup', endDrag);
+        holder.addEventListener('pointercancel', endDrag);
+        holder.addEventListener('lostpointercapture', endDrag);
+        // 拖拽后抑制误触发的学科点击（capture 阶段拦截，早于 #historySourceRow 委托）
+        holder.addEventListener('click', function (e) {
+            if (holder._suppressClick) {
+                e.preventDefault();
+                e.stopPropagation();
+                holder._suppressClick = false;
+            }
+        }, true);
+        requestAnimationFrame(updateOverflow);
     }
 
     function _clearHistorySearch() {
@@ -10075,6 +10341,74 @@
         }
         const btn = document.querySelector('.history-tab');
         if (btn) btn.classList.remove('active');
+    }
+
+    // ==================== 本地题库重命名 ====================
+    let _historyRenameIndex = null;
+
+    /** 打开重命名弹窗（独立挂到 body，不替换历史弹窗；仅本地来源记录可用） */
+    function openHistoryRename(index) {
+        const record = state.historyRecords[index];
+        if (!record || !record.source || record.source.type !== 'local') return;
+        _historyRenameIndex = index;
+        const old = document.getElementById('historyRenameOverlay');
+        if (old) old.parentNode.removeChild(old);
+        const overlay = document.createElement('div');
+        overlay.className = 'zx-rename-overlay';
+        overlay.id = 'historyRenameOverlay';
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) closeHistoryRename(); });
+        overlay.innerHTML = `<div class="zx-rename-panel" role="dialog" aria-modal="true" aria-label="重命名本地题库" onclick="event.stopPropagation()">
+            <div class="zx-rename-title">${icon('pencil')} 重命名本地题库</div>
+            <input type="text" class="zx-rename-input" id="historyRenameInput" maxlength="40" autocomplete="off" aria-label="题库名称">
+            <div class="zx-rename-actions">
+                <button type="button" class="btn btn-sm btn-outline" id="historyRenameCancel">取消</button>
+                <button type="button" class="btn btn-sm btn-primary" id="historyRenameSave">${icon('check')} 保存</button>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const input = overlay.querySelector('#historyRenameInput');
+        input.value = record.source.name || '';
+        overlay.querySelector('#historyRenameCancel').addEventListener('click', closeHistoryRename);
+        overlay.querySelector('#historyRenameSave').addEventListener('click', _confirmHistoryRename);
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                _confirmHistoryRename();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeHistoryRename();
+            }
+        });
+        requestAnimationFrame(function () {
+            try { input.focus({ preventScroll: true }); input.select(); } catch (_) { input.focus(); }
+        });
+    }
+
+    function closeHistoryRename() {
+        const el = document.getElementById('historyRenameOverlay');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        _historyRenameIndex = null;
+    }
+
+    /** 保存新名称：更新 record.source.name、持久化并从学科/搜索/卡片刷新 */
+    function _confirmHistoryRename() {
+        const idx = _historyRenameIndex;
+        const record = idx != null ? state.historyRecords[idx] : null;
+        const input = document.getElementById('historyRenameInput');
+        if (!record || !record.source || !input) { closeHistoryRename(); return; }
+        const newName = input.value.trim();
+        if (!newName) {
+            showToast('题库名称不能为空', 'error');
+            try { input.focus(); } catch (_) { /* 忽略 */ }
+            return;
+        }
+        if (newName === record.source.name) { closeHistoryRename(); return; }
+        record.source.name = newName;
+        scheduleHistorySave(record.id);
+        closeHistoryRename();
+        if (document.getElementById('historyPanel')) renderHistory(false);
+        showToast(`已重命名为「${newName}」`, 'success');
     }
 
     function clearAllHistory() {
@@ -11953,8 +12287,13 @@ ${listText}
 
     // ==================== 键盘快捷键 ====================
     document.addEventListener('keydown', function(e) {
-        // Escape: 关闭弹窗（示例题库选择弹窗需要额外恢复焦点）
+        // Escape: 关闭弹窗（示例题库选择弹窗需要额外恢复焦点；重命名弹窗最优先）
         if (e.key === 'Escape') {
+            if (document.getElementById('historyRenameOverlay')) {
+                closeHistoryRename();
+                e.preventDefault();
+                return;
+            }
             const wrongModal = document.getElementById('wrongModalContainer');
             if (wrongModal && wrongModal.innerHTML.trim()) {
                 if (document.getElementById('examplePickerPanel')) closeExamplePicker();

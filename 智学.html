@@ -3292,6 +3292,590 @@
             min-width: 0;               /* 允许收缩到内容宽度以下，否则会把右侧按钮挤出弹窗 */
         }
 
+        /* ================= 示例题库选择弹窗（科目 → 章节） ================= */
+        /* 触发按钮：嵌在「示例选择 + 加载 + 刷新」按钮组里，替代原扁平下拉 */
+        .example-picker-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 140px;
+            max-width: 260px;
+            padding: 8px 10px 8px 12px;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.875rem;
+            line-height: 1.35;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .example-picker-trigger:hover {
+            background: var(--primary-bg);
+        }
+
+        .example-picker-trigger:active {
+            background: var(--primary-light);
+        }
+
+        .example-picker-trigger > .icon-svg {
+            width: 0.95em;
+            height: 0.95em;
+            flex-shrink: 0;
+            color: var(--primary);
+        }
+
+        .example-picker-trigger .ep-chevron {
+            width: 0.8em;
+            height: 0.8em;
+            color: var(--text-secondary);
+            transition: transform 0.2s var(--ease-spring-soft), color 0.15s ease;
+        }
+
+        .example-picker-trigger:hover .ep-chevron {
+            color: var(--primary);
+            transform: translateY(1px);
+        }
+
+        .example-picker-label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 遮罩沿用 .wrong-modal-overlay（淡入淡出 + 毛玻璃 + 滚动锁），这里只补面板动画 */
+        .example-picker-panel {
+            width: min(680px, 92vw);
+            height: min(540px, 84vh);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: exPanelIn 0.28s var(--ease-spring-soft);
+            will-change: transform, opacity;
+        }
+
+        @keyframes exPanelIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @keyframes exPanelOut {
+            from { opacity: 1; transform: none; }
+            to { opacity: 0; transform: translateY(8px) scale(0.98); }
+        }
+
+        .example-picker-overlay.closing .example-picker-panel {
+            animation: exPanelOut 0.16s ease forwards;
+        }
+
+        /* 头部 */
+        .ex-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .ex-head-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .ex-head-title h2 {
+            font-size: 1.02rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .ex-head-title h2 .icon-svg {
+            width: 1.05em;
+            height: 1.05em;
+            color: var(--primary);
+        }
+
+        .ex-head-badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--primary-bg);
+            color: var(--primary);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .ex-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .ex-icon-btn {
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, scale 0.12s ease;
+        }
+
+        .ex-icon-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .ex-icon-btn:active {
+            scale: 0.92;
+        }
+
+        .ex-icon-btn .icon-svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .ex-icon-btn.is-spinning .icon-svg {
+            animation: exSpin 0.8s linear infinite;
+        }
+
+        @keyframes exSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 主体：左科目栏 + 右章节区 */
+        .ex-body {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .ex-sidebar {
+            width: 176px;
+            flex-shrink: 0;
+            padding: 12px 10px;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            background: color-mix(in srgb, var(--primary) 3%, var(--card-bg));
+        }
+
+        .ex-subject {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 12px;
+            border: none;
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-align: left;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .ex-subject:hover {
+            background: var(--bg-secondary);
+            color: var(--text);
+        }
+
+        .ex-subject.active {
+            background: var(--primary-bg);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .ex-subject.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 22%;
+            bottom: 22%;
+            width: 2.5px;
+            border-radius: 2px;
+            background: var(--primary);
+        }
+
+        .ex-subject-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ex-subject-count {
+            flex-shrink: 0;
+            font-size: 0.68rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+            opacity: 0.8;
+        }
+
+        .ex-subject.active .ex-subject-count {
+            color: var(--primary);
+        }
+
+        .ex-content {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            padding: 14px 16px 16px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .ex-content-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 0 2px;
+        }
+
+        .ex-content-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .ex-content-sub {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .ex-chapters {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .ex-chapter {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 7px;
+            padding: 12px 13px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--card-bg);
+            color: var(--text);
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, scale 0.12s ease;
+            animation: exCardIn 0.26s var(--ease-spring-soft) backwards;
+            animation-delay: calc(var(--i, 0) * 22ms);
+        }
+
+        .ex-chapter:hover {
+            border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+            background: color-mix(in srgb, var(--primary) 5%, var(--card-bg));
+        }
+
+        .ex-chapter:active {
+            scale: 0.975;
+        }
+
+        .ex-chapter.selected {
+            border-color: var(--primary);
+            background: var(--primary-bg);
+            box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.12);
+        }
+
+        .ex-chapter-name {
+            font-size: 0.84rem;
+            font-weight: 600;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+            padding-right: 16px;
+            width: 100%;
+        }
+
+        .ex-chapter-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .ex-pill {
+            font-size: 0.67rem;
+            font-weight: 600;
+            padding: 1px 7px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .ex-pill.single {
+            background: var(--tag-single-bg);
+            color: var(--tag-single-text);
+            border-color: var(--tag-single-border);
+        }
+
+        .ex-pill.multi {
+            background: var(--tag-multi-bg);
+            color: var(--tag-multi-text);
+            border-color: var(--tag-multi-border);
+        }
+
+        .ex-chapter-check {
+            position: absolute;
+            top: 9px;
+            right: 9px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.6);
+            transition: opacity 0.16s ease, transform 0.2s var(--ease-spring-soft);
+        }
+
+        .ex-chapter.selected .ex-chapter-check {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .ex-chapter-check svg {
+            width: 11px;
+            height: 11px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        @keyframes exCardIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.985); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .ex-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 34px 12px;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+        }
+
+        /* 底部：已选摘要 + 加载按钮 */
+        .ex-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 18px;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+            background: color-mix(in srgb, var(--bg-secondary) 45%, var(--card-bg));
+        }
+
+        .ex-selected {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            font-size: 0.78rem;
+            overflow: hidden;
+        }
+
+        .ex-selected-label {
+            flex-shrink: 0;
+            color: var(--text-secondary);
+            font-size: 0.72rem;
+        }
+
+        .ex-selected-name {
+            color: var(--text);
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ex-load-btn {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            font-size: 0.84rem;
+            gap: 6px;
+        }
+
+        .ex-load-btn .icon-svg {
+            width: 0.95em;
+            height: 0.95em;
+        }
+
+        /* 手机端：Bottom Sheet 上滑面板 + 顶部横向科目 chips + 单列章节 */
+        .ex-sheet-handle {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .example-picker-overlay {
+                align-items: flex-end;
+            }
+
+            .example-picker-panel {
+                width: 100%;
+                max-width: 100%;
+                height: auto;
+                max-height: 82dvh;
+                border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+                animation: exSheetIn 0.34s var(--ease-spring-soft);
+            }
+
+            @keyframes exSheetIn {
+                from { opacity: 0.7; transform: translate3d(0, 100%, 0); }
+                to { opacity: 1; transform: none; }
+            }
+
+            @keyframes exSheetOut {
+                from { opacity: 1; transform: none; }
+                to { opacity: 0; transform: translate3d(0, 100%, 0); }
+            }
+
+            .example-picker-overlay.closing .example-picker-panel {
+                animation: exSheetOut 0.16s ease forwards;
+            }
+
+            .ex-sheet-handle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 8px 0 2px;
+                flex-shrink: 0;
+                cursor: grab;
+                touch-action: none;
+            }
+
+            .ex-sheet-handle::before {
+                content: '';
+                width: 40px;
+                height: 4px;
+                border-radius: 999px;
+                background: var(--border);
+            }
+
+            .ex-sheet-handle:active {
+                cursor: grabbing;
+            }
+
+            .ex-head {
+                padding: 10px 14px;
+            }
+
+            .ex-body {
+                flex-direction: column;
+            }
+
+            .ex-sidebar {
+                width: auto;
+                flex-direction: row;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 12px;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                overflow-x: auto;
+                overflow-y: hidden;
+                scrollbar-width: none;
+            }
+
+            .ex-sidebar::-webkit-scrollbar {
+                display: none;
+            }
+
+            .ex-subject {
+                flex: 0 0 auto;
+                width: auto;
+                padding: 6px 12px;
+                border-radius: 999px;
+                background: var(--bg-secondary);
+                font-size: 0.8rem;
+            }
+
+            .ex-subject.active {
+                background: var(--primary-bg);
+                color: var(--primary);
+                box-shadow: inset 0 0 0 1px var(--primary);
+            }
+
+            .ex-subject.active::before {
+                display: none;
+            }
+
+            .ex-content {
+                padding: 12px;
+            }
+
+            .ex-chapters {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .ex-chapter {
+                padding: 11px 12px;
+            }
+
+            .ex-footer {
+                padding: 10px 14px;
+            }
+
+            .ex-selected-name {
+                max-width: 52vw;
+            }
+        }
+
         /* ================= 响应式 ================= */
         @media (max-width: 1024px) {
             .quiz-layout {
@@ -4502,9 +5086,11 @@
                 <div class="controls" style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
                     <button class="btn btn-primary" onclick="parseQuestions()">解析试题<span class="shortcut-hint"> Ctrl+Enter</span></button>
                     <div style="display: inline-flex; gap: 0; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); overflow: visible; background: var(--card-bg);">
-                        <div class="custom-select" id="exampleSelect">
-                            <div class="custom-select-trigger" onclick="toggleExampleDropdown()">加载中...</div>
-                        </div>
+                        <button type="button" class="example-picker-trigger" id="examplePickerTrigger" onclick="openExamplePicker()" aria-haspopup="dialog" aria-label="选择示例题库" title="点击按科目与章节选择示例题库">
+                            <span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                            <span class="example-picker-label" id="examplePickerLabel">加载中...</span>
+                            <span class="icon-svg ep-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+                        </button>
                         <button class="btn btn-outline" onclick="loadExample()" style="border: none; border-left: 1px solid var(--border); border-radius: 0; margin: 0;"><span class="icon-svg icon-btn" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></span>加载</button>
                         <button class="btn btn-outline" onclick="fetchExampleList()" title="重新获取示例列表" style="border: none; border-left: 1px solid var(--border); border-radius: 0; margin: 0; padding: 8px 10px;"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span></button>
                     </div>
@@ -4599,14 +5185,7 @@
     </section>
 </main>
 
-<!-- 示例题库下拉：必须挂在 body 下。它是 position:fixed + 视口坐标定位，若留在解析视图内部，
-     父级一旦带上 transform，它就会变成相对父级定位并被算进 main 的可滚动溢出，
-     表现为滚动条闪现。 -->
-<div class="custom-select-dropdown" id="exampleDropdown">
-    <div class="custom-select-list" id="exampleSelectList"></div>
-</div>
-
-<!-- 错题回顾弹窗容器 -->
+<!-- 错题回顾弹窗容器（示例题库选择弹窗也复用此容器，自动获得滚动锁与 Esc 关闭） -->
 <div id="wrongModalContainer"></div>
 
 <!-- Toast 容器 -->
@@ -8177,8 +8756,13 @@
     }
 
     // ==================== 加载示例 ====================
-    let exampleListData = [];          // 示例题库列表 [{name, file}]
+    let exampleListData = [];          // 示例题库列表 [{index, name, subject, chapter, singleCount, multiCount, count}]
     let exampleSelectedIndex = -1;     // 当前选中项索引
+    let _exGroups = [];                // 按科目分组 [{ subject, items: [{index, name, chapter, singleCount, multiCount, count}] }]
+    let _exActiveSubject = null;       // 弹窗内当前激活的科目名
+
+    const EXAMPLES_API = 'https://vacuopolis.qzz.io/api/examples';
+    const EXAMPLE_LAST_KEY = 'zhixue_example_last';
 
     // 检测当前页面是否被 CSP 限制（great-site.net 等免费主机会阻止对外请求）
     function isRestrictedHost() {
@@ -8202,136 +8786,411 @@
         }
     }
 
-    // 页面加载时拉取示例列表
-    async function fetchExampleList() {
-        const trigger = document.querySelector('#exampleSelect .custom-select-trigger');
-        const list = document.getElementById('exampleSelectList');
-        if (trigger) trigger.textContent = '加载中...';
-        exampleSelectedIndex = -1;
+    /** 按科目分组；优先用接口返回的 subject/chapter，缺失时按 "科目-[章节]" 名称模式兜底解析 */
+    function _buildExampleGroups() {
+        const map = new Map();
+        exampleListData.forEach((ex, i) => {
+            const idx = typeof ex.index === 'number' ? ex.index : i;
+            let subject = ex.subject || '';
+            let chapter = ex.chapter || '';
+            if (!subject || !chapter) {
+                const m = String(ex.name || '').match(/^(.+?)-\[(.+)\]$/);
+                if (m) {
+                    if (!subject) subject = m[1].trim();
+                    if (!chapter) chapter = m[2].trim();
+                } else {
+                    if (!subject) subject = '其他';
+                    if (!chapter) chapter = ex.name || '';
+                }
+            }
+            if (!map.has(subject)) map.set(subject, { subject, items: [] });
+            map.get(subject).items.push({
+                index: idx,
+                name: ex.name || chapter,
+                chapter,
+                singleCount: typeof ex.singleCount === 'number' ? ex.singleCount : null,
+                multiCount: typeof ex.multiCount === 'number' ? ex.multiCount : null,
+                count: typeof ex.count === 'number' ? ex.count : null,
+            });
+        });
+        _exGroups = Array.from(map.values());
+    }
+
+    function _findExampleGroup(index) {
+        for (let i = 0; i < _exGroups.length; i++) {
+            if (_exGroups[i].items.some(it => it.index === index)) return _exGroups[i];
+        }
+        return null;
+    }
+
+    function _readExampleLastIndex() {
         try {
-            const resp = await smartFetch('https://vacuopolis.qzz.io/api/examples');
+            const v = parseInt(localStorage.getItem(EXAMPLE_LAST_KEY) || '', 10);
+            return Number.isFinite(v) ? v : -1;
+        } catch (_) { return -1; }
+    }
+
+    function _saveExampleLastIndex(idx) {
+        try { localStorage.setItem(EXAMPLE_LAST_KEY, String(idx)); } catch (_) { /* 隐私模式静默 */ }
+    }
+
+    /** 触发按钮/底部摘要显示「科目 · 章节」，过窄时由 CSS ellipsis 截断 */
+    function _exampleDisplayName(idx) {
+        const ex = exampleListData[idx];
+        if (!ex) return '';
+        let subject = ex.subject || '';
+        let chapter = ex.chapter || '';
+        if (!subject || !chapter) {
+            const m = String(ex.name || '').match(/^(.+?)-\[(.+)\]$/);
+            if (m) {
+                if (!subject) subject = m[1].trim();
+                if (!chapter) chapter = m[2].trim();
+            }
+        }
+        return subject && chapter ? `${subject} · ${chapter}` : (ex.name || chapter || '示例题库');
+    }
+
+    function _updateExampleTrigger() {
+        const label = document.getElementById('examplePickerLabel');
+        if (!label) return;
+        if (exampleSelectedIndex >= 0 && exampleListData[exampleSelectedIndex]) {
+            label.textContent = _exampleDisplayName(exampleSelectedIndex);
+        } else {
+            label.textContent = exampleListData.length ? '请选择示例题库' : '暂无示例';
+        }
+    }
+
+    // 页面加载时拉取示例列表；返回是否成功（弹窗刷新按钮据此提示）
+    async function fetchExampleList(options) {
+        const opts = options || {};
+        const label = document.getElementById('examplePickerLabel');
+        if (label && !opts.silent) label.textContent = '加载中...';
+        const prevSelected = exampleSelectedIndex;
+        let ok = true;
+        try {
+            const resp = await smartFetch(EXAMPLES_API);
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const data = await resp.json();
-            if (data.examples && data.examples.length > 0) {
-                exampleListData = data.examples;
-                renderExampleOptions();
-                exampleSelectedIndex = 0;
-                if (trigger) trigger.textContent = exampleListData[0].name;
-                showToast(`已获取 ${data.examples.length} 个示例题库`, 'info');
-            } else {
-                exampleListData = [];
-                if (list) list.innerHTML = '<div class="custom-select-option" style="color:var(--text-secondary);cursor:default;">暂无示例</div>';
-                if (trigger) trigger.textContent = '暂无示例';
-            }
+            exampleListData = (data.examples && data.examples.length > 0) ? data.examples : [];
         } catch (e) {
-            // 本地 fallback
-            exampleListData = [{ name: '思想道德与法治', file: '0.txt' }];
-            renderExampleOptions();
-            exampleSelectedIndex = 0;
-            if (trigger) trigger.textContent = '思想道德与法治';
+            ok = false;
             const reason = e.name === 'AbortError' ? '请求超时' : (e.message || '网络错误');
+            if (opts.silent && exampleListData.length) {
+                // 刷新失败：保留现有列表，仅提示错误
+                showToast(`刷新失败(${reason})，保留当前列表`, 'error');
+                return false;
+            }
+            // 首次加载失败：使用本地 fallback
+            exampleListData = [{ name: '思想道德与法治', file: '0.txt' }];
             showToast(`获取失败(${reason})，仅本地示例`, 'error');
-            if (isRestrictedHost()) {
-                showNetworkWarning();
-            }
+            if (isRestrictedHost()) showNetworkWarning();
         }
+        _buildExampleGroups();
+        // 优先恢复上次选择（localStorage）→ 当前选中 → 第一项
+        let nextIdx = -1;
+        if (ok) {
+            const saved = _readExampleLastIndex();
+            if (saved >= 0 && saved < exampleListData.length) nextIdx = saved;
+        }
+        if (nextIdx < 0 && prevSelected >= 0 && prevSelected < exampleListData.length) nextIdx = prevSelected;
+        if (nextIdx < 0 && exampleListData.length > 0) nextIdx = 0;
+        exampleSelectedIndex = nextIdx;
+        _updateExampleTrigger();
+        // 弹窗开着时（刷新场景）同步更新内部列表
+        if (document.getElementById('examplePickerPanel')) _renderExamplePicker();
+        if (ok && !opts.silent) showToast(`已获取 ${exampleListData.length} 个示例题库`, 'info');
+        return ok;
     }
 
-    function renderExampleOptions() {
-        const list = document.getElementById('exampleSelectList');
-        list.innerHTML = '';
-        exampleListData.forEach((ex, i) => {
-            const div = document.createElement('div');
-            div.className = 'custom-select-option' + (i === exampleSelectedIndex ? ' selected' : '');
-            div.textContent = ex.name;
-            div.title = ex.name;
-            div.onclick = () => selectExample(i);
-            list.appendChild(div);
+    /** 打开「科目 → 章节」示例题库选择弹窗 */
+    function openExamplePicker() {
+        if (!exampleListData.length) {
+            showToast('示例题库尚未加载，正在重新获取…', 'info');
+            fetchExampleList();
+            return;
+        }
+        const curGroup = exampleSelectedIndex >= 0 ? _findExampleGroup(exampleSelectedIndex) : null;
+        if (curGroup) _exActiveSubject = curGroup.subject;
+        if (!_exActiveSubject || !_exGroups.some(g => g.subject === _exActiveSubject)) {
+            _exActiveSubject = _exGroups.length ? _exGroups[0].subject : null;
+        }
+        _renderExamplePicker();
+        // 键盘/焦点：把焦点放到当前选中的章节卡上
+        requestAnimationFrame(function () {
+            const panel = document.getElementById('examplePickerPanel');
+            if (!panel) return;
+            const target = panel.querySelector('.ex-chapter.selected') || panel.querySelector('.ex-chapter') || panel.querySelector('#exCloseBtn');
+            if (target) { try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); } }
         });
     }
 
-    function selectExample(index) {
-        exampleSelectedIndex = index;
-        const trigger = document.querySelector('#exampleSelect .custom-select-trigger');
-        trigger.textContent = exampleListData[index].name;
-        document.getElementById('exampleDropdown').classList.remove('open');
-        document.getElementById('exampleSelect').classList.remove('open');
-        renderExampleOptions();
+    /** 创建弹窗外壳（只在首次打开/弹窗已关闭时重建），内部区域由 render 系列函数刷新 */
+    function _buildExamplePickerShell() {
+        const container = document.getElementById('wrongModalContainer');
+        if (!container) return;
+        container.innerHTML = `<div class="wrong-modal-overlay example-picker-overlay" id="examplePickerOverlay" onclick="closeExamplePicker(event)">
+            <div class="example-picker-panel" id="examplePickerPanel" role="dialog" aria-modal="true" aria-label="选择示例题库" onclick="event.stopPropagation()">
+                <div class="ex-sheet-handle" id="exSheetHandle" aria-hidden="true"></div>
+                <div class="ex-head">
+                    <div class="ex-head-title">
+                        <h2>${icon('bookOpen')} 选择示例题库</h2>
+                        <span class="ex-head-badge" id="exHeadBadge"></span>
+                    </div>
+                    <div class="ex-head-actions">
+                        <button type="button" class="ex-icon-btn" id="exRefreshBtn" title="刷新示例列表" aria-label="刷新示例列表">${icon('refresh')}</button>
+                        <button type="button" class="ex-icon-btn" id="exCloseBtn" title="关闭 (Esc)" aria-label="关闭">${icon('x')}</button>
+                    </div>
+                </div>
+                <div class="ex-body">
+                    <div class="ex-sidebar" id="exSidebar" role="tablist" aria-label="科目"></div>
+                    <div class="ex-content" id="exContent">
+                        <div class="ex-content-head">
+                            <span class="ex-content-title" id="exContentTitle"></span>
+                            <span class="ex-content-sub" id="exContentSub"></span>
+                        </div>
+                        <div class="ex-chapters" id="exChapters"></div>
+                    </div>
+                </div>
+                <div class="ex-footer">
+                    <div class="ex-selected">
+                        <span class="ex-selected-label">当前已选</span>
+                        <span class="ex-selected-name" id="exSelectedName"></span>
+                    </div>
+                    <button type="button" class="btn btn-primary ex-load-btn" id="exLoadBtn">${icon('download')} 加载此题库</button>
+                </div>
+            </div>
+        </div>`;
+
+        const closeBtn = container.querySelector('#exCloseBtn');
+        if (closeBtn) closeBtn.addEventListener('click', closeExamplePicker);
+        const refreshBtn = container.querySelector('#exRefreshBtn');
+        if (refreshBtn) refreshBtn.addEventListener('click', _refreshExamplePicker);
+        const loadBtn = container.querySelector('#exLoadBtn');
+        if (loadBtn) loadBtn.addEventListener('click', _confirmExamplePickerLoad);
+
+        const sidebar = container.querySelector('#exSidebar');
+        if (sidebar) {
+            sidebar.addEventListener('click', function (e) {
+                const btn = e.target.closest('.ex-subject');
+                if (!btn) return;
+                const subject = btn.getAttribute('data-subject');
+                if (!subject || subject === _exActiveSubject) return;
+                _exActiveSubject = subject;
+                _renderExampleSidebar();
+                _renderExampleContent();
+                const contentEl = document.getElementById('exContent');
+                if (contentEl) contentEl.scrollTop = 0;
+                const activeBtn = document.querySelector('#exSidebar .ex-subject.active');
+                if (activeBtn) { try { activeBtn.focus({ preventScroll: true }); } catch (_) { /* 忽略 */ } }
+            });
+        }
+        const chapters = container.querySelector('#exChapters');
+        if (chapters) {
+            chapters.addEventListener('click', function (e) {
+                const card = e.target.closest('.ex-chapter');
+                if (!card) return;
+                const idx = parseInt(card.getAttribute('data-index'), 10);
+                if (Number.isFinite(idx)) _selectExampleInPicker(idx);
+            });
+        }
+        _bindExampleSheetDrag(container.querySelector('#examplePickerPanel'), closeExamplePicker);
+        _bindExamplePickerKeys(container);
     }
 
-    function positionExampleDropdown() {
-        const dropdown = document.getElementById('exampleDropdown');
-        const select = document.getElementById('exampleSelect');
-        const trigger = document.querySelector('#exampleSelect .custom-select-trigger');
-        if (!dropdown || !trigger) return false;
+    /** 渲染弹窗（内容/列表数据变化时调用，保留已存在的面板壳避免整层重播入场动画） */
+    function _renderExamplePicker() {
+        if (!document.getElementById('examplePickerPanel')) _buildExamplePickerShell();
+        const panel = document.getElementById('examplePickerPanel');
+        if (!panel) return;
 
-        const rect = trigger.getBoundingClientRect();
-        // trigger 滚出视口则关闭
-        if (rect.bottom < 0 || rect.top > window.innerHeight) {
-            dropdown.classList.remove('open');
-            if (select) select.classList.remove('open');
-            return false;
-        }
+        const totalCount = exampleListData.reduce((n, ex) => n + (typeof ex.count === 'number' ? ex.count : 0), 0);
+        const badge = document.getElementById('exHeadBadge');
+        if (badge) badge.textContent = totalCount > 0
+            ? `${exampleListData.length} 套 · ${totalCount} 题`
+            : `${exampleListData.length} 套`;
 
-        dropdown.style.left = rect.left + 'px';
-        dropdown.style.top = rect.bottom + 'px';
-        dropdown.style.minWidth = Math.max(180, rect.width) + 'px';
-        // 如果下方空间不足，则向上弹出
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const spaceAbove = rect.top;
-        if (spaceBelow < 250 && spaceAbove > spaceBelow) {
-            dropdown.style.top = 'auto';
-            dropdown.style.bottom = (window.innerHeight - rect.top) + 'px';
-            dropdown.classList.add('dropup');
-        } else {
-            dropdown.style.bottom = 'auto';
-            dropdown.classList.remove('dropup');
+        if (!_exGroups.length) {
+            _exActiveSubject = null;
+        } else if (!_exGroups.some(g => g.subject === _exActiveSubject)) {
+            _exActiveSubject = _exGroups[0].subject;
         }
-        return true;
+        _renderExampleSidebar();
+        _renderExampleContent();
+        _updateExampleFooter();
     }
 
-    function toggleExampleDropdown() {
-        const dropdown = document.getElementById('exampleDropdown');
-        const select = document.getElementById('exampleSelect');
-        if (!dropdown || !select) return;  // 防御性 null 检查，与 positionExampleDropdown 保持一致
-        if (dropdown.classList.contains('open')) {
-            dropdown.classList.remove('open');
-            select.classList.remove('open');
-        } else {
-            if (positionExampleDropdown()) {
-                dropdown.classList.add('open');
-                select.classList.add('open');
+    function _renderExampleSidebar() {
+        const el = document.getElementById('exSidebar');
+        if (!el) return;
+        el.innerHTML = _exGroups.map(g => {
+            const active = g.subject === _exActiveSubject;
+            const qCount = g.items.reduce((n, it) => n + (it.count || 0), 0);
+            const meta = qCount > 0 ? `${g.items.length}章·${qCount}题` : `${g.items.length}章`;
+            return `<button type="button" class="ex-subject${active ? ' active' : ''}" data-subject="${escapeHtml(g.subject)}" role="tab" aria-selected="${active ? 'true' : 'false'}">
+                <span class="ex-subject-name">${escapeHtml(g.subject)}</span>
+                <span class="ex-subject-count">${meta}</span>
+            </button>`;
+        }).join('');
+    }
+
+    function _renderExampleContent() {
+        const titleEl = document.getElementById('exContentTitle');
+        const subEl = document.getElementById('exContentSub');
+        const listEl = document.getElementById('exChapters');
+        const group = _exGroups.find(g => g.subject === _exActiveSubject) || _exGroups[0];
+        if (!group) {
+            if (titleEl) titleEl.textContent = '';
+            if (subEl) subEl.textContent = '';
+            if (listEl) listEl.innerHTML = '<div class="ex-empty">暂无示例题库，请点击右上角刷新重试</div>';
+            return;
+        }
+        _exActiveSubject = group.subject;
+        const groupTotal = group.items.reduce((n, it) => n + (it.count || 0), 0);
+        if (titleEl) titleEl.textContent = group.subject;
+        if (subEl) subEl.textContent = `${group.items.length} 个章节` + (groupTotal > 0 ? ` · 共 ${groupTotal} 题` : '');
+        if (!listEl) return;
+        listEl.innerHTML = group.items.map((it, i) => {
+            const selected = it.index === exampleSelectedIndex;
+            const pills = [];
+            if (it.singleCount > 0) pills.push(`<span class="ex-pill single">单选 ${it.singleCount}</span>`);
+            if (it.multiCount > 0) pills.push(`<span class="ex-pill multi">多选 ${it.multiCount}</span>`);
+            if (!pills.length && it.count > 0) pills.push(`<span class="ex-pill single">${it.count} 题</span>`);
+            return `<button type="button" class="ex-chapter${selected ? ' selected' : ''}" data-index="${it.index}" style="--i:${Math.min(i, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
+                <span class="ex-chapter-name">${escapeHtml(it.chapter)}</span>
+                <span class="ex-chapter-meta">${pills.join('')}</span>
+                <span class="ex-chapter-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </button>`;
+        }).join('');
+    }
+
+    function _updateExampleFooter() {
+        const el = document.getElementById('exSelectedName');
+        if (!el) return;
+        el.textContent = exampleSelectedIndex >= 0 ? _exampleDisplayName(exampleSelectedIndex) : '未选择';
+    }
+
+    /** 弹窗内点选章节：只更新选中态与摘要，不重建列表（避免重新播放入场动画） */
+    function _selectExampleInPicker(idx) {
+        if (idx < 0 || idx >= exampleListData.length) return;
+        exampleSelectedIndex = idx;
+        _saveExampleLastIndex(idx);
+        const g = _findExampleGroup(idx);
+        if (g) _exActiveSubject = g.subject;
+        _updateExampleTrigger();
+        const listEl = document.getElementById('exChapters');
+        if (listEl) {
+            listEl.querySelectorAll('.ex-chapter').forEach(card => {
+                const sel = parseInt(card.getAttribute('data-index'), 10) === idx;
+                card.classList.toggle('selected', sel);
+                card.setAttribute('aria-pressed', sel ? 'true' : 'false');
+            });
+        }
+        _updateExampleFooter();
+    }
+
+    /** 底部「加载此题库」：关闭弹窗并复用 loadExample() 拉取文本 */
+    function _confirmExamplePickerLoad() {
+        if (exampleSelectedIndex < 0 || !exampleListData[exampleSelectedIndex]) {
+            showToast('请先选择一个章节', 'error');
+            return;
+        }
+        closeExamplePicker();
+        loadExample();
+    }
+
+    function closeExamplePicker(event) {
+        closeWrongModal(event);
+        const trigger = document.getElementById('examplePickerTrigger');
+        if (trigger) {
+            try { trigger.focus({ preventScroll: true }); } catch (_) { /* 忽略 */ }
+        }
+    }
+
+    async function _refreshExamplePicker() {
+        const btn = document.getElementById('exRefreshBtn');
+        if (btn) {
+            if (btn.classList.contains('is-spinning')) return;
+            btn.classList.add('is-spinning');
+            btn.disabled = true;
+        }
+        let ok = false;
+        try {
+            ok = await fetchExampleList({ silent: true });
+        } finally {
+            const cur = document.getElementById('exRefreshBtn');
+            if (cur) {
+                cur.classList.remove('is-spinning');
+                cur.disabled = false;
             }
         }
+        if (ok && document.getElementById('examplePickerPanel')) {
+            showToast(`已刷新示例题库（${exampleListData.length} 套）`, 'info');
+        }
     }
 
-    // 滚动/窗口变化时，让示例下拉跟随 trigger 移动；超出视口则关闭
-    let _exampleDropdownRafPending = false;
-    function _onExampleDropdownScrollOrResize() {
-        const dropdown = document.getElementById('exampleDropdown');
-        if (!dropdown || !dropdown.classList.contains('open')) return;
-        if (_exampleDropdownRafPending) return;
-        _exampleDropdownRafPending = true;
-        requestAnimationFrame(() => {
-            _exampleDropdownRafPending = false;
-            positionExampleDropdown();
+    /** 弹窗内 Tab 焦点循环（Esc 由全局键盘处理，点遮罩由 closeWrongModal 处理） */
+    function _bindExamplePickerKeys(container) {
+        const overlay = container.firstElementChild;
+        if (!overlay) return;
+        overlay.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab') return;
+            const focusables = overlay.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         });
     }
 
-    // 点击外部关闭示例下拉
-    document.addEventListener('click', (e) => {
-        const select = document.getElementById('exampleSelect');
-        const dropdown = document.getElementById('exampleDropdown');
-        if (dropdown && !dropdown.contains(e.target) && select && !select.contains(e.target)) {
-            dropdown.classList.remove('open');
-            select.classList.remove('open');
+    /** 手机端 Bottom Sheet：顶部横条向下拖拽关闭（跟手 + 松手判定速度/位移） */
+    function _bindExampleSheetDrag(panel, onClose) {
+        if (!panel) return;
+        const handle = panel.querySelector('#exSheetHandle');
+        if (!handle) return;
+        let startY = 0, startT = 0, curY = 0, dragging = false;
+        handle.addEventListener('pointerdown', function (e) {
+            if (!e.isPrimary || window.innerWidth > 600) return;
+            dragging = true;
+            startY = e.clientY;
+            startT = performance.now();
+            curY = 0;
+            panel.style.transition = 'none';
+            try { handle.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+        });
+        handle.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            curY = Math.max(0, e.clientY - startY);
+            panel.style.transform = 'translate3d(0,' + curY + 'px,0)';
+        });
+        function endDrag() {
+            if (!dragging) return;
+            dragging = false;
+            const dt = Math.max(1, performance.now() - startT);
+            const v = curY / dt;
+            if (curY > 90 || v > 0.6) {
+                panel.style.transition = '';
+                panel.style.transform = '';
+                onClose();
+            } else {
+                panel.style.transition = 'transform 0.28s var(--ease-spring-release)';
+                panel.style.transform = 'translate3d(0,0,0)';
+                setTimeout(function () {
+                    if (!panel.isConnected) return;
+                    panel.style.transition = '';
+                    panel.style.transform = '';
+                }, 300);
+            }
         }
-    });
-
-    // 滚动时让示例下拉跟随 trigger；窗口变化时同样处理
-    // 使用 capture 阶段以监听 main 内部等所有滚动容器
-    window.addEventListener('scroll', _onExampleDropdownScrollOrResize, true);
-    window.addEventListener('resize', _onExampleDropdownScrollOrResize);
+        handle.addEventListener('pointerup', endDrag);
+        handle.addEventListener('pointercancel', endDrag);
+        handle.addEventListener('lostpointercapture', endDrag);
+    }
 
     // 显示网络受限警告（针对 great-site.net 等）
     function showNetworkWarning() {
@@ -8341,7 +9200,8 @@
         banner.id = 'networkWarning';
         banner.style.cssText = 'margin-top:10px;padding:12px 16px;background:var(--danger);color:#fff;border-radius:var(--radius);font-size:0.875rem;line-height:1.6;';
         banner.innerHTML = '当前站点限制了对外请求，示例题库和AI功能不可用。<br>请换用以下地址访问：<br><a href="https://vacuopolis.github.io/%E6%99%BA%E5%AD%A6.html" target="_blank" style="color:#fff;font-weight:700;text-decoration:underline;">GitHub Pages 版</a>　<a href="https://vacuopolis.netlify.app/%E6%99%BA%E5%AD%A6.html" target="_blank" style="color:#fff;font-weight:700;text-decoration:underline;">Netlify 版</a>';
-        document.getElementById('exampleSelect').closest('.controls').appendChild(banner);
+        const trigger = document.getElementById('examplePickerTrigger');
+        if (trigger) trigger.closest('.controls').appendChild(banner);
     }
 
     async function loadExample() {
@@ -10717,11 +11577,12 @@ ${listText}
 
     // ==================== 键盘快捷键 ====================
     document.addEventListener('keydown', function(e) {
-        // Escape: 关闭错题弹窗
+        // Escape: 关闭弹窗（示例题库选择弹窗需要额外恢复焦点）
         if (e.key === 'Escape') {
             const wrongModal = document.getElementById('wrongModalContainer');
             if (wrongModal && wrongModal.innerHTML.trim()) {
-                closeWrongModal();
+                if (document.getElementById('examplePickerPanel')) closeExamplePicker();
+                else closeWrongModal();
                 e.preventDefault();
                 return;
             }
@@ -11252,7 +12113,7 @@ ${listText}
     })();
 
     // ==================== 按压与触觉反馈 ====================
-    // 1) haptic()：按动作分档的震动，可在页头「震动」按钮里随时开关；2) 按压追光 + 水波；3) 刷题区左右滑动切题。
+    // 1) haptic()：按动作分档的震动，可在历史记录面板的「震动反馈」开关里关闭；2) 按压追光 + 水波；3) 刷题区左右滑动切题。
     // 触觉依赖 navigator.vibrate（iOS Safari 不支持），不可用时静默降级为纯视觉反馈。
 
     const HAPTIC_PATTERNS = {

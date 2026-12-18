@@ -678,6 +678,7 @@
         }
 
         .history-panel .hd-body {
+            overflow-x: hidden;
             overflow-y: auto;
             flex: 1;
             min-height: 0;
@@ -2210,6 +2211,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            min-width: 0;
             padding: 12px 14px;
             background: var(--sheet-item-bg);
             border-radius: var(--radius);
@@ -2222,11 +2224,26 @@
             box-shadow: var(--shadow);
         }
 
+        /* 卡片内容列允许收缩：flex 子项默认 min-width:auto 会被长来源名撑宽并溢出卡片 */
+        .history-item > div {
+            min-width: 0;
+        }
+
         .history-item .h-info {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        /* 来源标签长名称（如 核医学-[第一章 核医学物理基础]）在卡片内换行，不撑破卡片 */
+        .history-item .h-info > span[title] {
+            min-width: 0;
+            max-width: 100%;
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
 
         .history-item .h-time {
@@ -10199,8 +10216,96 @@
             if (body) body.scrollTop = 0;
         });
         _bindHistorySubjectScroll(container.querySelector('#historySubjectChips'));
+        _bindHistoryBodySwipe(container.querySelector('#historyBody'));
         _bindExampleSheetDrag(container.querySelector('#historyPanel'), closeHistoryModal);
         _bindExamplePickerKeys(container);
+    }
+
+    /** 卡片区横向 touch 橡皮筋反馈：仅触屏，位移只作用于 #historyList，不产生真实横向滚动 */
+    function _bindHistoryBodySwipe(body) {
+        if (!body) return;
+        const list = body.querySelector('#historyList');
+        if (!list) return;
+        const DAMP = 0.25;
+        const MAX_TX = 14;
+        const THRESHOLD = 6;
+        const REBOUND_MS = 260;
+        let startX = 0, startY = 0, tracking = false, horizontal = false, touchId = null, curTx = 0, clearTimer = null;
+        const clearInline = function () {
+            if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
+            list.style.transition = '';
+            list.style.transform = '';
+            curTx = 0;
+        };
+        const onTransitionEnd = function (ev) {
+            if (ev.target !== list || ev.propertyName !== 'transform') return;
+            list.removeEventListener('transitionend', onTransitionEnd);
+            clearInline();
+        };
+        body.addEventListener('touchstart', function (e) {
+            if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
+            list.removeEventListener('transitionend', onTransitionEnd);
+            if (curTx !== 0 || list.style.transform) clearInline();
+            if (e.touches.length !== 1) { tracking = false; horizontal = false; return; }
+            if (e.target && e.target.closest && e.target.closest('.hd-subject-chips')) { tracking = false; horizontal = false; return; }
+            const t = e.touches[0];
+            tracking = true;
+            horizontal = false;
+            touchId = t.identifier;
+            startX = t.clientX;
+            startY = t.clientY;
+        }, { passive: true });
+        body.addEventListener('touchmove', function (e) {
+            if (!tracking) return;
+            let t = null;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === touchId) { t = e.touches[i]; break; }
+            }
+            if (!t) return;
+            const dx = t.clientX - startX;
+            const dy = t.clientY - startY;
+            if (!horizontal) {
+                if (Math.abs(dx) > THRESHOLD && Math.abs(dx) > Math.abs(dy)) {
+                    horizontal = true;
+                } else if (Math.abs(dy) > THRESHOLD) {
+                    tracking = false;   // 判定为纵向滚动，交回原生
+                    return;
+                } else {
+                    return;
+                }
+            }
+            if (e.cancelable) e.preventDefault();
+            let tx = dx * DAMP;
+            if (tx > MAX_TX) tx = MAX_TX;
+            else if (tx < -MAX_TX) tx = -MAX_TX;
+            curTx = tx;
+            list.style.transition = 'none';
+            list.style.transform = `translate3d(${tx.toFixed(2)}px,0,0)`;
+        }, { passive: false });
+        const release = function () {
+            if (!tracking) return;
+            const wasHorizontal = horizontal;
+            tracking = false;
+            horizontal = false;
+            touchId = null;
+            if (!wasHorizontal) return;
+            list.style.transition = 'transform 0.22s cubic-bezier(0.16,1,0.3,1)';
+            list.style.transform = 'translate3d(0,0,0)';
+            list.addEventListener('transitionend', onTransitionEnd);
+            if (clearTimer) clearTimeout(clearTimer);
+            clearTimer = setTimeout(function () { clearTimer = null; list.removeEventListener('transitionend', onTransitionEnd); clearInline(); }, REBOUND_MS);
+        };
+        body.addEventListener('touchend', function (e) {
+            if (touchId != null) {
+                let ended = false;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === touchId) { ended = true; break; }
+                }
+                if (!ended) return;
+            }
+            release();
+        }, { passive: true });
+        body.addEventListener('touchcancel', release, { passive: true });
     }
 
     /** 学科横向滚动：边缘渐隐提示 + 桌面鼠标拖拽滚动（触屏走原生横向滑动）；学科再多也只占一行 */

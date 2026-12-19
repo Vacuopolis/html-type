@@ -3904,6 +3904,12 @@
             border-color: var(--tag-multi-border);
         }
 
+        .ex-pill.total {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border-color: var(--border);
+        }
+
         .ex-chapter-check {
             position: absolute;
             top: 9px;
@@ -4067,6 +4073,7 @@
             .ex-sidebar {
                 width: auto;
                 flex-direction: row;
+                flex-wrap: wrap;
                 align-items: center;
                 gap: 6px;
                 padding: 8px 12px;
@@ -8863,10 +8870,16 @@
     let exampleListData = [];          // 示例题库列表 [{index, name, subject, chapter, singleCount, multiCount, count}]
     let exampleSelectedIndex = -1;     // 当前选中项索引
     let _exGroups = [];                // 按科目分组 [{ subject, items: [{index, name, chapter, singleCount, multiCount, count}] }]
-    let _exActiveSubject = null;       // 弹窗内当前激活的科目名
+    let _exActiveSubject = null;       // 弹窗内当前激活的科目名（真实科目名或 EX_ALL_SUBJECT）
+    let _exVirtualSel = null;          // 虚拟「总题库」选中态：null | { type:'subject', subject } | { type:'all' }（与 exampleSelectedIndex 互斥）
 
     const EXAMPLES_API = 'https://vacuopolis.qzz.io/api/examples';
     const EXAMPLE_LAST_KEY = 'zhixue_example_last';
+    const EX_ALL_SUBJECT = '__all__';  // 侧栏「全部科目」虚拟分组值，避免与真实科目名冲突
+    // 合并总题库时丢弃的分节标题行（如「一、单项选择题」「二、多项选择题」）
+    const EX_MERGE_SECTION_RE = /^\s*[一二三四五六七八九十]+\s*[、.．]\s*(?:单项?选择|多项?选择)/;
+    // 合并总题库时识别的题号行（12. / 12． / 12、），用于连续重编号
+    const EX_MERGE_QNUM_RE = /^\s*\d{1,3}\s*[.．、]\s*(.*)$/;
 
     // 已知受限主机（great-site.net）兜底判断，用于请求失败时提示换备用地址
     function isRestrictedHost() {
@@ -8929,13 +8942,78 @@
 
     function _readExampleLastIndex() {
         try {
-            const v = parseInt(localStorage.getItem(EXAMPLE_LAST_KEY) || '', 10);
+            const raw = localStorage.getItem(EXAMPLE_LAST_KEY) || '';
+            if (!/^\d+$/.test(raw)) return -1;   // 虚拟值（'a' / 's|科目'）不走数字索引
+            const v = parseInt(raw, 10);
             return Number.isFinite(v) ? v : -1;
         } catch (_) { return -1; }
     }
 
     function _saveExampleLastIndex(idx) {
         try { localStorage.setItem(EXAMPLE_LAST_KEY, String(idx)); } catch (_) { /* 隐私模式静默 */ }
+    }
+
+    /** 读取上次的虚拟「总题库」选择：'a' → 全部科目；'s|科目' → 该科目；其余返回 null */
+    function _readExampleLastVirtual() {
+        try {
+            const raw = localStorage.getItem(EXAMPLE_LAST_KEY) || '';
+            if (raw === 'a') return { type: 'all' };
+            if (raw.indexOf('s|') === 0 && raw.length > 2) return { type: 'subject', subject: raw.slice(2) };
+        } catch (_) { /* 隐私模式静默 */ }
+        return null;
+    }
+
+    function _saveExampleLastVirtual(sel) {
+        try {
+            if (!sel) return;
+            if (sel.type === 'all') localStorage.setItem(EXAMPLE_LAST_KEY, 'a');
+            else if (sel.type === 'subject' && sel.subject) localStorage.setItem(EXAMPLE_LAST_KEY, 's|' + sel.subject);
+        } catch (_) { /* 隐私模式静默 */ }
+    }
+
+    /** 虚拟「总题库」显示名：科目 → 「核医学 · 总题库」；全部 → 「全部科目 · 总题库」 */
+    function _exVirtualDisplayName(sel) {
+        if (!sel) return '';
+        if (sel.type === 'all') return '全部科目 · 总题库';
+        if (sel.type === 'subject') return `${sel.subject} · 总题库`;
+        return '';
+    }
+
+    /** 汇总一组章节的 单选/多选/总数（singleCount/multiCount 缺失时回退 count） */
+    function _exSumCounts(items) {
+        let single = 0, multi = 0, total = 0;
+        (items || []).forEach(it => {
+            const c = typeof it.count === 'number' ? it.count : 0;
+            const s = typeof it.singleCount === 'number' ? it.singleCount : null;
+            const m = typeof it.multiCount === 'number' ? it.multiCount : null;
+            if (s === null && m === null) {
+                single += c;
+            } else {
+                single += s || 0;
+                multi += m || 0;
+            }
+            total += c > 0 ? c : ((s || 0) + (m || 0));
+        });
+        return { single, multi, total };
+    }
+
+    /** 题型 pills HTML；includeTotal 为真时额外输出「共 N 题」（虚拟总题库卡用） */
+    function _exPillsHtml(sum, includeTotal) {
+        const pills = [];
+        if (sum.single > 0) pills.push(`<span class="ex-pill single">单选 ${sum.single}</span>`);
+        if (sum.multi > 0) pills.push(`<span class="ex-pill multi">多选 ${sum.multi}</span>`);
+        if (!pills.length && sum.total > 0) pills.push(`<span class="ex-pill single">${sum.total} 题</span>`);
+        if (includeTotal && sum.total > 0) pills.push(`<span class="ex-pill total">共 ${sum.total} 题</span>`);
+        return pills.join('');
+    }
+
+    /** 虚拟「总题库」章节卡（复用 .ex-chapter 样式，data-ex-key 标记虚拟条目） */
+    function _exVirtualCardHtml(key, name, sum, selected, i) {
+        return `<button type="button" class="ex-chapter ex-chapter-virtual${selected ? ' selected' : ''}" data-ex-key="${escapeHtml(key)}" style="--i:${Math.min(i, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
+                <span class="ex-chapter-name">${escapeHtml(name)}</span>
+                <span class="ex-chapter-meta">${_exPillsHtml(sum, true)}</span>
+                <span class="ex-chapter-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </button>`;
     }
 
     /** 触发按钮/底部摘要显示「科目 · 章节」，过窄时由 CSS ellipsis 截断 */
@@ -8957,7 +9035,9 @@
     function _updateExampleTrigger() {
         const label = document.getElementById('examplePickerLabel');
         if (!label) return;
-        if (exampleSelectedIndex >= 0 && exampleListData[exampleSelectedIndex]) {
+        if (_exVirtualSel) {
+            label.textContent = _exVirtualDisplayName(_exVirtualSel);
+        } else if (exampleSelectedIndex >= 0 && exampleListData[exampleSelectedIndex]) {
             label.textContent = _exampleDisplayName(exampleSelectedIndex);
         } else {
             label.textContent = exampleListData.length ? '请选择示例题库' : '暂无示例';
@@ -8990,15 +9070,30 @@
             if (isRestrictedHost()) showNetworkWarning();
         }
         _buildExampleGroups();
-        // 优先恢复上次选择（localStorage）→ 当前选中 → 第一项
+        // 优先恢复上次选择（localStorage 虚拟总题库 → 数字索引）→ 当前选中 → 第一项
         let nextIdx = -1;
+        let nextVirtual = null;
         if (ok) {
-            const saved = _readExampleLastIndex();
-            if (saved >= 0 && saved < exampleListData.length) nextIdx = saved;
+            const savedSel = _readExampleLastVirtual();
+            if (savedSel) {
+                if (savedSel.type === 'all' && _exGroups.length > 0) {
+                    nextVirtual = { type: 'all' };
+                } else if (savedSel.type === 'subject' && _exGroups.some(g => g.subject === savedSel.subject)) {
+                    nextVirtual = { type: 'subject', subject: savedSel.subject };
+                }
+                // 科目不存在（列表变化）→ 回退原数字索引逻辑
+            }
+            if (!nextVirtual) {
+                const saved = _readExampleLastIndex();
+                if (saved >= 0 && saved < exampleListData.length) nextIdx = saved;
+            }
         }
-        if (nextIdx < 0 && prevSelected >= 0 && prevSelected < exampleListData.length) nextIdx = prevSelected;
-        if (nextIdx < 0 && exampleListData.length > 0) nextIdx = 0;
-        exampleSelectedIndex = nextIdx;
+        if (!nextVirtual) {
+            if (nextIdx < 0 && prevSelected >= 0 && prevSelected < exampleListData.length) nextIdx = prevSelected;
+            if (nextIdx < 0 && exampleListData.length > 0) nextIdx = 0;
+        }
+        _exVirtualSel = nextVirtual;
+        exampleSelectedIndex = nextVirtual ? -1 : nextIdx;
         _updateExampleTrigger();
         // 弹窗开着时（刷新场景）同步更新内部列表
         if (document.getElementById('examplePickerPanel')) _renderExamplePicker();
@@ -9015,7 +9110,10 @@
         }
         const curGroup = exampleSelectedIndex >= 0 ? _findExampleGroup(exampleSelectedIndex) : null;
         if (curGroup) _exActiveSubject = curGroup.subject;
-        if (!_exActiveSubject || !_exGroups.some(g => g.subject === _exActiveSubject)) {
+        if (_exVirtualSel) {
+            _exActiveSubject = _exVirtualSel.type === 'all' ? EX_ALL_SUBJECT : _exVirtualSel.subject;
+        }
+        if (!_exActiveSubject || (_exActiveSubject !== EX_ALL_SUBJECT && !_exGroups.some(g => g.subject === _exActiveSubject))) {
             _exActiveSubject = _exGroups.length ? _exGroups[0].subject : null;
         }
         _renderExamplePicker();
@@ -9095,6 +9193,13 @@
             chapters.addEventListener('click', function (e) {
                 const card = e.target.closest('.ex-chapter');
                 if (!card) return;
+                // 虚拟「总题库」卡优先：data-ex-key="a"（全部）或 "s|科目名"（单科）
+                const exKey = card.getAttribute('data-ex-key');
+                if (exKey) {
+                    if (exKey === 'a') _selectVirtualInPicker({ type: 'all' });
+                    else if (exKey.indexOf('s|') === 0) _selectVirtualInPicker({ type: 'subject', subject: exKey.slice(2) });
+                    return;
+                }
                 const idx = parseInt(card.getAttribute('data-index'), 10);
                 if (Number.isFinite(idx)) _selectExampleInPicker(idx);
             });
@@ -9117,7 +9222,7 @@
 
         if (!_exGroups.length) {
             _exActiveSubject = null;
-        } else if (!_exGroups.some(g => g.subject === _exActiveSubject)) {
+        } else if (_exActiveSubject !== EX_ALL_SUBJECT && !_exGroups.some(g => g.subject === _exActiveSubject)) {
             _exActiveSubject = _exGroups[0].subject;
         }
         _renderExampleSidebar();
@@ -9128,7 +9233,7 @@
     function _renderExampleSidebar() {
         const el = document.getElementById('exSidebar');
         if (!el) return;
-        el.innerHTML = _exGroups.map(g => {
+        let html = _exGroups.map(g => {
             const active = g.subject === _exActiveSubject;
             const qCount = g.items.reduce((n, it) => n + (it.count || 0), 0);
             const meta = qCount > 0 ? `${g.items.length}章·${qCount}题` : `${g.items.length}章`;
@@ -9137,12 +9242,35 @@
                 <span class="ex-subject-count">${meta}</span>
             </button>`;
         }).join('');
+        if (_exGroups.length) {
+            const allActive = _exActiveSubject === EX_ALL_SUBJECT;
+            const chapterCount = _exGroups.reduce((n, g) => n + g.items.length, 0);
+            const qCount = _exGroups.reduce((n, g) => n + g.items.reduce((m, it) => m + (it.count || 0), 0), 0);
+            const meta = qCount > 0 ? `${chapterCount}章·${qCount}题` : `${chapterCount}章`;
+            html += `<button type="button" class="ex-subject${allActive ? ' active' : ''}" data-subject="${EX_ALL_SUBJECT}" role="tab" aria-selected="${allActive ? 'true' : 'false'}">
+                <span class="ex-subject-name">全部科目</span>
+                <span class="ex-subject-count">${meta}</span>
+            </button>`;
+        }
+        el.innerHTML = html;
     }
 
     function _renderExampleContent() {
         const titleEl = document.getElementById('exContentTitle');
         const subEl = document.getElementById('exContentSub');
         const listEl = document.getElementById('exChapters');
+        // 「全部科目」虚拟分组：仅一张「总题库」卡（全部章节）
+        if (_exActiveSubject === EX_ALL_SUBJECT && _exGroups.length) {
+            const items = [];
+            _exGroups.forEach(g => g.items.forEach(it => items.push(it)));
+            const sum = _exSumCounts(items);
+            const selected = !!(_exVirtualSel && _exVirtualSel.type === 'all');
+            if (titleEl) titleEl.textContent = '全部科目';
+            if (subEl) subEl.textContent = `${items.length} 个章节` + (sum.total > 0 ? ` · 共 ${sum.total} 题` : '');
+            if (!listEl) return;
+            listEl.innerHTML = _exVirtualCardHtml('a', '总题库', sum, selected, 0);
+            return;
+        }
         const group = _exGroups.find(g => g.subject === _exActiveSubject) || _exGroups[0];
         if (!group) {
             if (titleEl) titleEl.textContent = '';
@@ -9155,29 +9283,64 @@
         if (titleEl) titleEl.textContent = group.subject;
         if (subEl) subEl.textContent = `${group.items.length} 个章节` + (groupTotal > 0 ? ` · 共 ${groupTotal} 题` : '');
         if (!listEl) return;
-        listEl.innerHTML = group.items.map((it, i) => {
+        const virtualSelected = !!(_exVirtualSel && _exVirtualSel.type === 'subject' && _exVirtualSel.subject === group.subject);
+        const cards = [_exVirtualCardHtml('s|' + group.subject, '总题库', _exSumCounts(group.items), virtualSelected, 0)];
+        group.items.forEach((it, i) => {
             const selected = it.index === exampleSelectedIndex;
             const pills = [];
             if (it.singleCount > 0) pills.push(`<span class="ex-pill single">单选 ${it.singleCount}</span>`);
             if (it.multiCount > 0) pills.push(`<span class="ex-pill multi">多选 ${it.multiCount}</span>`);
             if (!pills.length && it.count > 0) pills.push(`<span class="ex-pill single">${it.count} 题</span>`);
-            return `<button type="button" class="ex-chapter${selected ? ' selected' : ''}" data-index="${it.index}" style="--i:${Math.min(i, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
+            cards.push(`<button type="button" class="ex-chapter${selected ? ' selected' : ''}" data-index="${it.index}" style="--i:${Math.min(i + 1, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
                 <span class="ex-chapter-name">${escapeHtml(it.chapter)}</span>
                 <span class="ex-chapter-meta">${pills.join('')}</span>
                 <span class="ex-chapter-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
-            </button>`;
-        }).join('');
+            </button>`);
+        });
+        listEl.innerHTML = cards.join('');
     }
 
     function _updateExampleFooter() {
         const el = document.getElementById('exSelectedName');
         if (!el) return;
-        el.textContent = exampleSelectedIndex >= 0 ? _exampleDisplayName(exampleSelectedIndex) : '未选择';
+        if (_exVirtualSel) {
+            el.textContent = _exVirtualDisplayName(_exVirtualSel);
+        } else {
+            el.textContent = exampleSelectedIndex >= 0 ? _exampleDisplayName(exampleSelectedIndex) : '未选择';
+        }
+    }
+
+    /** 弹窗内点选虚拟「总题库」：只更新选中态与摘要，不重建列表；与 exampleSelectedIndex 互斥 */
+    function _selectVirtualInPicker(sel) {
+        if (!sel) return;
+        if (sel.type === 'all') {
+            if (!_exGroups.length) return;
+        } else if (sel.type === 'subject') {
+            if (!_exGroups.some(g => g.subject === sel.subject)) return;
+        } else {
+            return;
+        }
+        _exVirtualSel = sel;
+        exampleSelectedIndex = -1;
+        _saveExampleLastVirtual(sel);
+        _exActiveSubject = sel.type === 'all' ? EX_ALL_SUBJECT : sel.subject;
+        _updateExampleTrigger();
+        const listEl = document.getElementById('exChapters');
+        if (listEl) {
+            const wantKey = sel.type === 'all' ? 'a' : ('s|' + sel.subject);
+            listEl.querySelectorAll('.ex-chapter').forEach(card => {
+                const on = card.getAttribute('data-ex-key') === wantKey;
+                card.classList.toggle('selected', on);
+                card.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        _updateExampleFooter();
     }
 
     /** 弹窗内点选章节：只更新选中态与摘要，不重建列表（避免重新播放入场动画） */
     function _selectExampleInPicker(idx) {
         if (idx < 0 || idx >= exampleListData.length) return;
+        _exVirtualSel = null;
         exampleSelectedIndex = idx;
         _saveExampleLastIndex(idx);
         const g = _findExampleGroup(idx);
@@ -9194,8 +9357,14 @@
         _updateExampleFooter();
     }
 
-    /** 底部「加载此题库」：关闭弹窗并复用 loadExample() 拉取文本 */
+    /** 底部「加载此题库」：真实章节走 loadExample()，虚拟总题库走 loadExampleAll(sel) */
     function _confirmExamplePickerLoad() {
+        if (_exVirtualSel) {
+            const sel = _exVirtualSel;
+            closeExamplePicker();
+            loadExampleAll(sel);
+            return;
+        }
         if (exampleSelectedIndex < 0 || !exampleListData[exampleSelectedIndex]) {
             showToast('请先选择一个章节', 'error');
             return;
@@ -9350,6 +9519,68 @@
             const reason = e.name === 'AbortError' ? '请求超时' : (e.message || '网络错误');
             console.warn('加载示例失败:', reason);
         }
+    }
+
+    /** 合并多章示例文本：丢弃分节标题行，题号行连续重编号 1..N，题块间空行；返回 { text, count } */
+    function _mergeExampleTexts(texts) {
+        const blocks = [];
+        (texts || []).forEach(t => {
+            let cur = null;
+            String(t == null ? '' : t).split(/\r?\n/).forEach(raw => {
+                const line = raw.replace(/[\u00A0\u3000]+/g, ' ').trim();
+                if (!line) return;
+                if (EX_MERGE_SECTION_RE.test(line)) return;
+                const m = line.match(EX_MERGE_QNUM_RE);
+                if (m) {
+                    cur = [m[1]];
+                    blocks.push(cur);
+                    return;
+                }
+                if (cur) cur.push(line);
+            });
+        });
+        const text = blocks.map((b, i) => {
+            const head = `${i + 1}.${b[0]}`;
+            return b.length > 1 ? head + '\n' + b.slice(1).join('\n') : head;
+        }).join('\n\n');
+        return { text: blocks.length ? text + '\n' : '', count: blocks.length };
+    }
+
+    /** 加载虚拟「总题库」：按 data.json 顺序并发拉取范围内全部章节文本 → 合并 → 写入输入框（任一失败不改输入框） */
+    async function loadExampleAll(sel) {
+        const isAll = !!sel && sel.type === 'all';
+        const subject = sel && sel.type === 'subject' ? sel.subject : '';
+        const group = isAll ? null : _exGroups.find(g => g.subject === subject);
+        const chapters = [];
+        if (isAll) {
+            _exGroups.forEach(g => g.items.forEach(it => chapters.push(it)));
+        } else if (group) {
+            group.items.forEach(it => chapters.push(it));
+        }
+        const displayName = isAll ? '全部科目 · 总题库' : `${subject} · 总题库`;
+        if (!chapters.length) {
+            showToast('加载总题库失败(未找到章节)', 'error');
+            return;
+        }
+        let texts;
+        try {
+            texts = await Promise.all(chapters.map(async it => {
+                const resp = await smartFetch(`https://vacuopolis.qzz.io/api/example?index=${it.index}`);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                if (!data || !data.text) throw new Error('返回内容为空');
+                return data.text;
+            }));
+        } catch (e) {
+            const reason = e && e.name === 'AbortError' ? '请求超时' : ((e && e.message) || '网络错误');
+            showToast(`加载总题库失败(${reason})`, 'error');
+            return;
+        }
+        const merged = _mergeExampleTexts(texts);
+        document.getElementById('inputText').value = merged.text;
+        autoResizeTextarea();
+        state.currentBankSource = { type: 'online', name: (isAll ? '全部科目' : subject) + '-[总题库]' };
+        showToast(`已加载总题库「${displayName}」（${merged.count} 题），点击"解析试题"查看效果`, 'info');
     }
 
     // 初始化示例列表

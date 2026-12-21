@@ -4912,7 +4912,8 @@
                     <button type="button" class="dropdown-item" data-mode="expert">高级 16×30 (99雷)</button>
                     <button type="button" class="dropdown-item" data-mode="mega">巨型 30×50 (300雷)</button>
                     <button type="button" class="dropdown-item" data-mode="custom">自定义游戏</button>
-                    <button type="button" class="dropdown-item" data-mode="tutorial"><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg>教学模式</button>       
+                    <button type="button" class="dropdown-item" data-mode="tutorial"><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg>教学模式</button>
+                    <button type="button" class="dropdown-item" data-mode="tutorial-advanced"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>进阶教程</button>
                 </div>
             </div>
             <!-- 个性化设置下拉菜单 -->
@@ -5433,6 +5434,7 @@
                         <li class="help-item">翻开全部安全格就过关；把所有雷都插对旗也会直接判胜。</li>
                         <li class="help-item">数字周围的旗数等于数字本身时，点这个数字能一次翻开周围剩下的安全格。</li>
                         <li class="help-item">想从头学一遍，去「模式选择」开教学模式，24 步带你走完整局。</li>
+                        <li class="help-item">想练推理，开进阶教程：4 关从 1-2 定式讲到 CSP 枚举，每关都是上手题。</li>
                     </ul>
                 </section>
                 <section class="help-section" data-cat="controls">
@@ -7311,7 +7313,10 @@ function createDefaultSurvivalItems() {
                         boardLayout: [],
                         minesLayout: [],
                         justStarted: false,
-                        boardCleared: false
+                        boardCleared: false,
+                        course: 'basic',
+                        lessonIndex: 0,
+                        lessons: []
                     };
 
                     this.difficulties = {
@@ -7461,7 +7466,7 @@ function createDefaultSurvivalItems() {
                 }
                 
                                 // --- 教学模式核心逻辑 ---
-                                startTutorial() {
+                                startTutorial(course = 'basic') {
                     // 若已有教学或待跳转定时器：先彻底清理，避免旧定时器把新教学顶掉
                     if (this.tutorialState.active) this._cleanupTutorial();
                     if (this._tutorialEndTimer) {
@@ -7470,39 +7475,291 @@ function createDefaultSurvivalItems() {
                     }
 
                     this.tutorialState.active = true;
+                    this.tutorialState.course = course === 'advanced' ? 'advanced' : 'basic';
                     this.tutorialState.step = 0;
+                    this.tutorialState.lessonIndex = 0;
+                    this.tutorialState.lessons = [];
                     this.tutorialState.justStarted = true;
                     this.tutorialState.boardCleared = false;
-                    this.defineTutorialSteps();
 
                     document.body.classList.add('tutorial-active');
 
+                    if (this.tutorialState.course === 'advanced') {
+                        this.defineAdvancedLessons();
+                        this._startAdvancedLesson(0);
+                        return;
+                    }
+
+                    this.defineTutorialSteps();
                     const { rows, cols, mines } = this.tutorialState;
                     this.startGame(rows, cols, mines, 'tutorial');
                     this.showTutorialStep(0);
-
-                    // 窄屏上棋盘常在折叠线以下：教学开始后把棋盘滚到卡片上方可用区域
-                    if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
-                        requestAnimationFrame(() => {
-                            const container = document.getElementById('game-board-container');
-                            if (!container || !this.tutorialState.active) return;
-                            const card = document.getElementById('tutorial-message-box');
-                            const cardH = card ? card.getBoundingClientRect().height : 0;
-                            const rect = container.getBoundingClientRect();
-                            const visibleH = Math.max(120, window.innerHeight - cardH - 24);
-                            const top = Math.max(12, (visibleH - rect.height) / 2);
-                            window.scrollTo({
-                                top: window.scrollY + rect.top - top,
-                                behavior: Motion.isReduced() ? 'auto' : 'smooth'
-                            });
-                        });
-                    }
+                    this._scrollTutorialBoardIntoView();
 
                     setTimeout(() => {
                         if (this.tutorialState) {
                            this.tutorialState.justStarted = false;
                         }
                     }, 100);
+                }
+
+                // 窄屏上棋盘常在折叠线以下：把棋盘滚到卡片上方可用区域
+                _scrollTutorialBoardIntoView() {
+                    if (!window.matchMedia || !window.matchMedia('(max-width: 640px)').matches) return;
+                    requestAnimationFrame(() => {
+                        const container = document.getElementById('game-board-container');
+                        if (!container || !this.tutorialState.active) return;
+                        const card = document.getElementById('tutorial-message-box');
+                        const cardH = card ? card.getBoundingClientRect().height : 0;
+                        const rect = container.getBoundingClientRect();
+                        const visibleH = Math.max(120, window.innerHeight - cardH - 24);
+                        const top = Math.max(12, (visibleH - rect.height) / 2);
+                        window.scrollTo({
+                            top: window.scrollY + rect.top - top,
+                            behavior: Motion.isReduced() ? 'auto' : 'smooth'
+                        });
+                    });
+                }
+
+                // 进阶教程：每关一个固定练习盘 + 逐步讲解（题面已翻开，只剩目标格）
+                defineAdvancedLessons() {
+                    const allBut = (rows, cols, keep) => {
+                        const keepSet = new Set(keep.map(([r, c]) => `${r},${c}`));
+                        const out = [];
+                        for (let r = 0; r < rows; r++) {
+                            for (let c = 0; c < cols; c++) {
+                                if (!keepSet.has(`${r},${c}`)) out.push([r, c]);
+                            }
+                        }
+                        return out;
+                    };
+
+                    this.tutorialState.lessons = [
+                        {
+                            name: '1-2 定式',
+                            rows: 6, cols: 6, mines: 2,
+                            layout: [[0, 2], [1, 1]],
+                            flags: [],
+                            revealed: allBut(6, 6, [[0, 2], [1, 0], [1, 1]]),
+                            steps: [
+                                {
+                                    title: '1 和 2 并排',
+                                    text: '看左上角：一个「1」和一个「2」挨着。\n「1」周围只剩两个白键帽：(1,0) 和 (1,1)。\n「2」周围剩三个：(1,0)、(1,1)，再加上 (0,2)。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '多出来的那格是雷',
+                                    text: '「1」的两个格子里有 1 颗雷；「2」的三个格子里有 2 颗雷。\n「2」比「1」多出的正是 (0,2) 这一格，雷数也多 1 颗。\n所以 (0,2) 一定是雷。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '插旗',
+                                    text: '给高亮格插上旗，把多出来的这颗雷标掉。',
+                                    target: '.cell[data-row="0"][data-col="2"]',
+                                    action: 'flag', actionTarget: [0, 2]
+                                },
+                                {
+                                    title: '共享的两格还定不了',
+                                    text: '标完旗，「1」和「2」共享的 (1,0)、(1,1) 里还剩 1 颗雷。\n只靠这两个数字，分不出是哪一格，得等旁边出现新线索。\n差减能做的就到这里。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '下一关',
+                                    text: '下一关：两组数字共享两格，用同样的相减一次定出两个安全格。',
+                                    action: 'continue'
+                                }
+                            ]
+                        },
+                        {
+                            name: '子集差减',
+                            rows: 6, cols: 6, mines: 4,
+                            layout: [[2, 3], [3, 3], [5, 2], [3, 1]],
+                            flags: [[2, 3], [3, 3], [5, 2]],
+                            revealed: allBut(6, 6, [[2, 1], [2, 2], [2, 3], [3, 1], [3, 3], [4, 1], [5, 2]]),
+                            steps: [
+                                {
+                                    title: '上下两个 3',
+                                    text: '中间上下各有一个「3」。\n上面「3」周围有 2 面旗，还剩 4 个白键帽：左上两格和左下那一列。\n下面「3」周围也有 2 面旗，只剩左边竖着的 2 个白键帽。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '相减，多出来的安全',
+                                    text: '上面「3」的 4 格里还有 1 颗雷，下面「3」的 2 格里也有 1 颗雷。\n下面这 2 格正好是上面 4 格的一部分，相减 → 上面多出来的左上两格 0 颗雷。\n所以 (2,1)、(2,2) 都是安全的。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '翻开第一格',
+                                    text: '先翻开左上那个安全格。',
+                                    target: '.cell[data-row="2"][data-col="1"]',
+                                    action: 'open', actionTarget: [2, 1]
+                                },
+                                {
+                                    title: '翻开第二格',
+                                    text: '再翻开它右边那格。',
+                                    target: '.cell[data-row="2"][data-col="2"]',
+                                    action: 'open', actionTarget: [2, 2]
+                                },
+                                {
+                                    title: '共享格留着',
+                                    text: '两个安全格都翻开了。\n剩下的共享两格里还有 1 颗雷，靠这两个「3」分不出来，先留着。',
+                                    action: 'continue'
+                                }
+                            ]
+                        },
+                        {
+                            name: '全局雷数',
+                            rows: 6, cols: 6, mines: 3,
+                            layout: [[5, 3], [5, 4], [5, 5]],
+                            flags: [],
+                            revealed: allBut(6, 6, [[5, 3], [5, 4], [5, 5]]),
+                            steps: [
+                                {
+                                    title: '只剩 3 格',
+                                    text: '先看左上角「剩余地雷」：3。\n再看盘面：只剩右下角 3 个白键帽没翻开。\n3 颗雷、3 个格子，一格一颗，这 3 格全是雷。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '标第一颗',
+                                    text: '给高亮格插旗。',
+                                    target: '.cell[data-row="5"][data-col="3"]',
+                                    action: 'flag', actionTarget: [5, 3]
+                                },
+                                {
+                                    title: '标第二颗',
+                                    text: '中间那格也插上。',
+                                    target: '.cell[data-row="5"][data-col="4"]',
+                                    action: 'flag', actionTarget: [5, 4]
+                                },
+                                {
+                                    title: '标第三颗',
+                                    text: '最后一格插上。',
+                                    target: '.cell[data-row="5"][data-col="5"]',
+                                    action: 'flag', actionTarget: [5, 5]
+                                },
+                                {
+                                    title: '反过来也成立',
+                                    text: '剩余地雷变成 0，三颗雷都标出来了。\n反过来也一样：如果剩余地雷是 0，所有没翻开的格子都是安全的。',
+                                    action: 'continue'
+                                }
+                            ]
+                        },
+                        {
+                            name: 'CSP 枚举',
+                            rows: 6, cols: 6, mines: 2,
+                            layout: [[3, 1], [3, 2]],
+                            flags: [],
+                            revealed: allBut(6, 6, [[3, 0], [3, 1], [3, 2], [3, 3]]),
+                            steps: [
+                                {
+                                    title: '两个 2 并排',
+                                    text: '中间两个「2」挨着。\n左边「2」周围有 3 个白键帽：a、b、c（从左到右）。\n右边「2」周围也有 3 个：b、c、d。\n两组互相不包含，差减推不动。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: 'CSP：枚举所有可能',
+                                    text: '换 CSP 的思路：把 a、b、c、d 当变量，枚举所有满足两个「2」、且全盘总共 2 颗雷的布局。\n左边 2：a + b + c = 2。\n右边 2：b + c + d = 2。\n两式相减：a = d。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '只剩一种布局',
+                                    text: '如果 a = d = 1，光 a、d 就占 2 颗雷；由 a + b + c = 2 还得 b + c = 1，总数变 3，和只剩 2 颗雷矛盾。\n所以 a = d = 0，b + c = 2，b、c 都是雷。\n所有可能布局里只有这一种。',
+                                    action: 'continue'
+                                },
+                                {
+                                    title: '翻开 a',
+                                    text: 'a 在所有布局里都不是雷，翻开它。',
+                                    target: '.cell[data-row="3"][data-col="0"]',
+                                    action: 'open', actionTarget: [3, 0]
+                                },
+                                {
+                                    title: '标记 b',
+                                    text: 'b 在所有布局里都是雷，插旗。',
+                                    target: '.cell[data-row="3"][data-col="1"]',
+                                    action: 'flag', actionTarget: [3, 1]
+                                },
+                                {
+                                    title: '标记 c',
+                                    text: 'c 也一样，插旗。',
+                                    target: '.cell[data-row="3"][data-col="2"]',
+                                    action: 'flag', actionTarget: [3, 2]
+                                },
+                                {
+                                    title: '翻开 d',
+                                    text: 'd 也确定安全，翻开它。',
+                                    target: '.cell[data-row="3"][data-col="3"]',
+                                    action: 'open', actionTarget: [3, 3]
+                                },
+                                {
+                                    title: '进阶教程完成',
+                                    text: 'a、d 安全，b、c 是雷。这是 CSP 在差减推不动时给出的结论。\n四关走完，去实战里试试吧。',
+                                    action: 'continue'
+                                }
+                            ]
+                        }
+                    ];
+                }
+
+                // 进入进阶教程某一关：铺题面 + 预设旗，重建棋盘并显示第一步
+                _startAdvancedLesson(index) {
+                    const lessons = this.tutorialState.lessons || [];
+                    const lesson = lessons[index];
+                    if (!lesson) {
+                        this.endTutorial(true);
+                        return;
+                    }
+
+                    this.tutorialState.lessonIndex = index;
+                    this.tutorialState.rows = lesson.rows;
+                    this.tutorialState.cols = lesson.cols;
+                    this.tutorialState.mines = lesson.mines;
+                    this.tutorialState.minesLayout = lesson.layout;
+                    this.tutorialState.steps = lesson.steps;
+                    this.tutorialState.step = 0;
+                    this.tutorialState.justStarted = true;
+                    this.tutorialState.boardCleared = false;
+
+                    this.startGame(lesson.rows, lesson.cols, lesson.mines, 'tutorial');
+                    // 练习盘直接铺预设题面与已知旗，不走首点生成
+                    this.board = this.createTutorialBoard();
+                    (lesson.revealed || []).forEach(([r, c]) => {
+                        if (this.revealed[r] && this.revealed[r][c] !== undefined) this.revealed[r][c] = true;
+                    });
+                    (lesson.flags || []).forEach(([r, c]) => {
+                        if (this.flags[r] && this.flags[r][c] !== undefined) {
+                            this.flags[r][c] = true;
+                            this.gameState.minesLeft--;
+                        }
+                    });
+                    this.gameState.firstClick = false;
+                    this._invalidateRevealedCount();
+                    this.renderBoard();
+                    this.updateDisplay();
+
+                    this.showTutorialStep(0);
+                    this._scrollTutorialBoardIntoView();
+
+                    if (index > 0) {
+                        this.playSound('stage');
+                        this.showFloatingMessage(`第 ${index} 关通过，进入「${lesson.name}」`);
+                    }
+
+                    setTimeout(() => {
+                        if (this.tutorialState) {
+                            this.tutorialState.justStarted = false;
+                        }
+                    }, 100);
+                }
+
+                // 当前关的步骤走完：进阶模式切下一关，否则结算教学
+                _onTutorialStepsDone() {
+                    if (this.tutorialState.course === 'advanced') {
+                        const next = this.tutorialState.lessonIndex + 1;
+                        if (next < (this.tutorialState.lessons || []).length) {
+                            this._startAdvancedLesson(next);
+                            return;
+                        }
+                    }
+                    this.endTutorial(true);
                 }
 
             createTutorialBoard() {
@@ -7695,7 +7952,7 @@ showTutorialStep(stepIndex) {
 
     const steps = this.tutorialState.steps;
     if (stepIndex >= steps.length) {
-        this.endTutorial(true);
+        this._onTutorialStepsDone();
         return;
     }
 
@@ -7705,10 +7962,25 @@ showTutorialStep(stepIndex) {
 
     const messageBox = this._ensureTutorialCard();
 
+    const isAdvanced = this.tutorialState.course === 'advanced';
+    const lesson = isAdvanced ? (this.tutorialState.lessons || [])[this.tutorialState.lessonIndex] : null;
     const label = messageBox.querySelector('.tutorial-progress-label');
-    if (label) label.textContent = `教学进度 ${stepIndex + 1} / ${steps.length}`;
+    if (label) {
+        label.textContent = isAdvanced && lesson
+            ? `进阶 ${this.tutorialState.lessonIndex + 1}/${this.tutorialState.lessons.length} · ${lesson.name} · ${stepIndex + 1}/${steps.length}`
+            : `教学进度 ${stepIndex + 1} / ${steps.length}`;
+    }
     const bar = messageBox.querySelector('.tutorial-bar > i');
-    if (bar) bar.style.width = `${Math.round(((stepIndex + 1) / steps.length) * 100)}%`;
+    if (bar) {
+        let barPct = Math.round(((stepIndex + 1) / steps.length) * 100);
+        if (isAdvanced && this.tutorialState.lessons.length) {
+            const lessons = this.tutorialState.lessons;
+            const totalSteps = lessons.reduce((n, l) => n + l.steps.length, 0);
+            const before = lessons.slice(0, this.tutorialState.lessonIndex).reduce((n, l) => n + l.steps.length, 0);
+            barPct = Math.round(((before + stepIndex + 1) / totalSteps) * 100);
+        }
+        bar.style.width = `${barPct}%`;
+    }
 
     const badge = messageBox.querySelector('.tutorial-badge');
     if (badge) {
@@ -7734,7 +8006,16 @@ showTutorialStep(stepIndex) {
     if (nextBtn) {
         if (step.action === 'continue') {
             nextBtn.hidden = false;
-            nextBtn.innerText = stepIndex === steps.length - 1 ? '开始挑战 →' : '继续 →';
+            if (stepIndex === steps.length - 1) {
+                if (isAdvanced) {
+                    const isLastLesson = this.tutorialState.lessonIndex >= this.tutorialState.lessons.length - 1;
+                    nextBtn.innerText = isLastLesson ? '完成进阶 →' : '下一关 →';
+                } else {
+                    nextBtn.innerText = '开始挑战 →';
+                }
+            } else {
+                nextBtn.innerText = '继续 →';
+            }
             nextBtn.onclick = (e) => {
                 e.stopPropagation();
                 this.checkTutorialAction('continue', -1, -1);
@@ -7923,6 +8204,9 @@ _cleanupTutorial() {
     if (errorFeedback) errorFeedback.remove();
     this.tutorialState.active = false;
     this.tutorialState.boardCleared = false;
+    this.tutorialState.course = 'basic';
+    this.tutorialState.lessonIndex = 0;
+    this.tutorialState.lessons = [];
     this.clearHighlights();
     this._removeTutorialCard();
     const boardEl = document.getElementById('game-board');
@@ -7931,13 +8215,18 @@ _cleanupTutorial() {
 }
 
                 endTutorial(completed = false) {
+                    const course = this.tutorialState.course;
                     this._cleanupTutorial();
                     // 教学棋盘不进入正式结算：锁住棋盘，避免误触触发胜利弹窗或污染统计
                     if (this.gameState) this.gameState.gameOver = true;
                     if (completed) {
-                        this.showStageCelebration('教学完成', '接下来是 9×9 初级局');
+                        if (course === 'advanced') {
+                            this.showStageCelebration('进阶教程完成', '接下来是 9×9 初级局');
+                        } else {
+                            this.showStageCelebration('教学完成', '想学推理？模式选择里有进阶教程');
+                        }
                     } else {
-                        this.showFloatingMessage('已跳过教学，马上开始初级局');
+                        this.showFloatingMessage(course === 'advanced' ? '已跳过进阶教程，马上开始初级局' : '已跳过教学，马上开始初级局');
                     }
                     this._tutorialEndTimer = setTimeout(() => {
                         this._tutorialEndTimer = null;
@@ -8104,6 +8393,8 @@ clearHighlights() {
                                 } else if (mode === 'tutorial') {
                                     // 处理教学模式
                                     this.startTutorial();
+                                } else if (mode === 'tutorial-advanced') {
+                                    this.startTutorial('advanced');
                                 } else {
                                     this.newGame(mode);
                                 }
@@ -9194,6 +9485,10 @@ decompressBoardData(compressed) {
                     // 如果选择教学模式，则启动它
                     if (difficulty === 'tutorial') {
                         this.startTutorial();
+                        return;
+                    }
+                    if (difficulty === 'tutorial-advanced') {
+                        this.startTutorial('advanced');
                         return;
                     }
 

@@ -8528,7 +8528,7 @@ _tutorialActionLabel(step) {
     switch (step.action) {
         case 'open': return isTouch ? '长按高亮格' : '左键点击高亮格';
         case 'flag': return isTouch ? '轻点高亮格' : '右键点击高亮格';
-        case 'double_click': return isTouch ? '轻点数字' : '双击数字';
+        case 'double_click': return isTouch ? '轻点数字' : '点击数字';
         case 'undo': return isTouch ? '点「撤销」' : '点「撤销」或 Ctrl+Z';
         default: return '';
     }
@@ -8550,7 +8550,7 @@ showTutorialErrorFeedback(expectedAction, actualAction) {
     const actionMap = {
         'open': isTouch ? '长按格子' : '左键点击格子',
         'flag': isTouch ? '轻点格子' : '右键点击格子',
-        'double_click': isTouch ? '轻点数字' : '双击数字',
+        'double_click': isTouch ? '轻点数字' : '点击数字',
         'undo': isTouch ? '点「撤销」' : '点「撤销」或 Ctrl+Z',
         'continue': '点「继续」',
         'wrong_cell': '点高亮的格子'
@@ -8569,7 +8569,7 @@ showTutorialErrorFeedback(expectedAction, actualAction) {
         suggestion = isTouch ? '轻点高亮格。' : '右键点击高亮格。';
     } else if (expectedAction === 'double_click') {
         errorMessage = '这步要快速展开。';
-        suggestion = isTouch ? '轻点高亮的数字。' : '双击高亮的数字。';
+        suggestion = isTouch ? '轻点高亮的数字。' : '点击高亮的数字。';
     } else if (expectedAction === 'undo') {
         errorMessage = '这步要撤销上一步。';
         suggestion = isTouch ? '点高亮的「撤销」按钮。' : '点「撤销」，或按 Ctrl+Z。';
@@ -11784,13 +11784,6 @@ _withGameGuard(callback) {
 }
 
 handleClick = this._withGameGuard(function(row, col, event) {
-    if (this.tutorialState.active) {
-        const step = this.tutorialState.steps[this.tutorialState.step];
-        if (step && step.action === 'double_click' && step.actionTarget && row === step.actionTarget[0] && col === step.actionTarget[1]) {
-            return;
-        }
-    }
-
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     const action = isMobile ? this.controlSettings.mobile.tap : this.controlSettings.pc.left;
     if (action === 'open') {

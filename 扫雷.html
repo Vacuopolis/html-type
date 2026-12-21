@@ -3385,126 +3385,231 @@
         }
         #game-board.tutorial-active .cell:not(.tutorial-highlight):not(.tutorial-focus),
         body.tutorial-active .btn:not(.tutorial-highlight):not(.tutorial-focus) {
+            pointer-events: none;
+        }
+        body.tutorial-dim #game-board .cell:not(.tutorial-highlight):not(.tutorial-focus),
+        body.tutorial-dim .btn:not(.tutorial-highlight):not(.tutorial-focus) {
             opacity: 0.35;
             filter: grayscale(65%);
             transition: opacity 0.4s ease, filter 0.4s ease;
-            pointer-events: none;
         }
         @keyframes tutorialFocusPulse {
             0%, 100% { box-shadow: 0 0 0 3px rgba(79, 216, 255, 0.8), 0 0 16px rgba(79, 216, 255, 0.5) !important; }
             50% { box-shadow: 0 0 0 5px rgba(79, 216, 255, 0.95), 0 0 28px rgba(79, 216, 255, 0.8) !important; }
         }
+        .tutorial-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
         .tutorial-progress {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .tutorial-progress-label {
             font-family: var(--font-num);
             font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.1em;
             color: var(--ink-3);
-            margin-bottom: 5px;
+            line-height: 1;
+        }
+        .tutorial-bar {
+            display: block;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(27, 37, 89, 0.12);
+            overflow: hidden;
+        }
+        .tutorial-bar > i {
+            display: block;
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #4FD8FF 0%, #3B8BFF 55%, #FF5C9E 100%);
+            transition: width 0.32s var(--ease-out);
+        }
+        body.dark .tutorial-bar {
+            background: rgba(120, 150, 255, 0.18);
+        }
+        .tutorial-badge {
+            flex: 0 0 auto;
+            padding: 4px 9px;
+            border: 2px solid var(--outline);
+            border-radius: 999px;
+            background: #FFE77A;
+            color: #1B2559;
+            font-size: 11.5px;
+            font-weight: 800;
+            line-height: 1.1;
+            white-space: nowrap;
+            box-shadow: 2px 2px 0 var(--outline);
+        }
+        .tutorial-badge[hidden] {
+            display: none;
+        }
+        .tutorial-title {
+            font-size: 16px;
+            font-weight: 800;
+            line-height: 1.3;
+            color: var(--ink);
+        }
+        .tutorial-title:empty {
+            display: none;
+        }
+        .tutorial-text {
+            min-height: 0;
+            font-size: 13.5px;
+            font-weight: 600;
+            line-height: 1.6;
+            color: var(--ink-2);
+            white-space: pre-wrap;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            pointer-events: auto;
         }
         .tutorial-actions {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 10px;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 2px;
         }
-        .tutorial-actions .tutorial-skip-btn {
-            margin-left: 0;
-        }
-        .tutorial-next-btn {
-            padding: 6px 14px;
+        .tutorial-next-btn,
+        .tutorial-skip-btn {
+            margin: 0;
+            padding: 8px 16px;
             border: 2px solid var(--outline);
-            border-radius: 9px;
-            background: linear-gradient(180deg, #6FE3FF 0%, #3B8BFF 100%);
-            color: #fff;
-            font-size: 12.5px;
-            font-weight: 700;
-            line-height: 1;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.1;
             cursor: pointer;
             pointer-events: auto;
             box-shadow: 0 2px 0 var(--outline);
-            transition: var(--transition-fast);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
             text-shadow: 0 1px 0 rgba(27, 37, 89, 0.4);
+            white-space: nowrap;
         }
-        .tutorial-next-btn:hover {
+        .tutorial-next-btn {
+            flex: 1 1 auto;
+            background: linear-gradient(180deg, #6FE3FF 0%, #3B8BFF 100%);
+            color: #fff;
+        }
+        .tutorial-next-btn[hidden] {
+            display: none;
+        }
+        .tutorial-skip-btn {
+            flex: 0 0 auto;
+            background: linear-gradient(180deg, #FF8FB3 0%, #FF4D7E 100%);
+            color: #fff;
+        }
+        .tutorial-next-btn:hover,
+        .tutorial-skip-btn:hover {
             transform: translateY(-1px);
             box-shadow: 0 3px 0 var(--outline);
         }
+        .tutorial-next-btn:active,
+        .tutorial-skip-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 var(--outline);
+        }
         #tutorial-message-box {
             position: fixed;
-            bottom: 5%;
-            left: 50%;
-            transform: translateX(-50%);
-            width: fit-content;
-            max-width: min(90vw, 620px);
-            padding: 13px 20px;
+            left: 12px;
+            right: 12px;
+            bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+            margin: 0 auto;
+            width: auto;
+            max-width: 520px;
+            max-height: min(56vh, 460px);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 14px 18px;
             background: var(--surface);
             color: var(--ink);
             border: 2px solid var(--outline);
-            border-radius: 16px;
+            border-radius: 18px;
             font-size: 14px;
-            font-weight: 700;
+            font-weight: 600;
             line-height: 1.55;
-            text-align: center;
-            white-space: pre-wrap;
+            text-align: left;
             z-index: 10002;
             box-shadow: 4px 4px 0 rgba(27, 37, 89, 0.3), 0 16px 36px rgba(59, 139, 255, 0.2);
-            backdrop-filter: none;
-            animation: tooltipShow 0.4s var(--easing);
+            animation: tutorialCardIn 0.32s var(--ease-out);
             pointer-events: none;
         }
         body.dark #tutorial-message-box {
             box-shadow: 4px 4px 0 #060A22, 0 16px 36px rgba(0, 0, 0, 0.5);
         }
-        .tutorial-skip-btn {
-            margin-left: 14px;
-            padding: 6px 12px;
-            border: 2px solid var(--outline);
-            border-radius: 9px;
-            background: linear-gradient(180deg, #FF8FB3 0%, #FF4D7E 100%);
-            color: #fff;
-            font-size: 12.5px;
-            font-weight: 700;
-            line-height: 1;
-            cursor: pointer;
-            pointer-events: auto;
-            box-shadow: 0 2px 0 var(--outline);
-            transition: var(--transition-fast);
-            text-shadow: 0 1px 0 rgba(27, 37, 89, 0.4);
-        }
-        .tutorial-skip-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 3px 0 var(--outline);
-        }
         .tutorial-error-feedback {
             position: fixed;
-            top: 50%;
+            top: 38%;
             left: 50%;
             transform: translate(-50%, -50%);
-            max-width: 400px;
-            padding: 18px 26px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: max-content;
+            max-width: min(calc(100vw - 28px), 380px);
+            padding: 10px 14px;
             background: linear-gradient(180deg, #FF8FAE 0%, #F0456E 100%);
             color: #fff;
-            border: 3px solid var(--outline);
-            border-radius: 18px;
-            font-size: 16px;
-            font-weight: 800;
-            text-align: center;
+            border: 2px solid var(--outline);
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.4;
+            text-align: left;
             z-index: 10003;
             text-shadow: 0 1px 0 rgba(27, 37, 89, 0.45);
-            box-shadow: 0 5px 0 var(--outline), 0 18px 44px rgba(240, 69, 110, 0.4);
-            animation: errorShake 0.5s ease-in-out;
+            box-shadow: 0 3px 0 var(--outline), 0 14px 32px rgba(240, 69, 110, 0.35);
+            animation: errorShake 0.45s ease-in-out;
+            pointer-events: none;
         }
         .tutorial-error-icon {
-            font-size: 42px;
-            margin-bottom: 12px;
-            display: block;
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            margin: 0;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.22);
+        }
+        .tutorial-error-icon .icon {
+            width: 16px;
+            height: 16px;
+        }
+        .tutorial-error-body {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .tutorial-error-title {
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .tutorial-error-sub {
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0.92;
         }
         @keyframes errorShake {
             0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
             10%, 30%, 50%, 70%, 90% { transform: translate(-50%, -50%) rotate(-2deg); }
             20%, 40%, 60%, 80% { transform: translate(-50%, -50%) rotate(2deg); }
+        }
+        @keyframes tutorialCardIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
         @keyframes tutorialPulse {
             0%, 100% {
@@ -4077,8 +4182,49 @@
             .tutorial-highlight {
                 transform: scale(1.05);
             }
+            #tutorial-message-box {
+                left: 10px;
+                right: 10px;
+                bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+                max-width: none;
+                max-height: min(46vh, 320px);
+                padding: 12px 14px;
+                gap: 6px;
+                border-radius: 16px;
+            }
+            .tutorial-title {
+                font-size: 15px;
+            }
+            .tutorial-text {
+                font-size: 13px;
+                line-height: 1.55;
+            }
+            .tutorial-next-btn,
+            .tutorial-skip-btn {
+                min-height: 40px;
+                padding: 9px 14px;
+                font-size: 13px;
+            }
+            .tutorial-badge {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+            .tutorial-error-feedback {
+                top: 34%;
+                padding: 9px 12px;
+                gap: 8px;
+            }
+            body.tutorial-active .container {
+                padding-bottom: calc(48vh + 24px);
+            }
         }
         @media (max-width: 380px) {
+            #tutorial-message-box {
+                padding: 11px 12px;
+            }
+            .tutorial-text {
+                font-size: 12.5px;
+            }
             .container {
                 padding: 12px 10px 26px;
             }
@@ -6934,6 +7080,23 @@ function createDefaultSurvivalItems() {
                     this.startGame(rows, cols, mines, 'tutorial');
                     this.showTutorialStep(0);
 
+                    // 窄屏上棋盘常在折叠线以下：教学开始后把棋盘滚到卡片上方可用区域
+                    if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
+                        requestAnimationFrame(() => {
+                            const container = document.getElementById('game-board-container');
+                            if (!container || !this.tutorialState.active) return;
+                            const card = document.getElementById('tutorial-message-box');
+                            const cardH = card ? card.getBoundingClientRect().height : 0;
+                            const rect = container.getBoundingClientRect();
+                            const visibleH = Math.max(120, window.innerHeight - cardH - 24);
+                            const top = Math.max(12, (visibleH - rect.height) / 2);
+                            window.scrollTo({
+                                top: window.scrollY + rect.top - top,
+                                behavior: Motion.isReduced() ? 'auto' : 'smooth'
+                            });
+                        });
+                    }
+
                     setTimeout(() => {
                         if (this.tutorialState) {
                            this.tutorialState.justStarted = false;
@@ -6982,120 +7145,144 @@ defineTutorialSteps() {
 
     this.tutorialState.steps = [
         {
-            text: "欢迎来到扫雷教学！\n本关是 7×7 固定棋盘，共 4 颗地雷。\n目标：在不踩雷的前提下，揭开全部 45 个安全格。\n\n点击「继续」或任意空白处开始。",
+            title: "欢迎来到教学关",
+            text: "这是 7×7 的固定棋盘，4 颗雷。\n把所有安全格都翻开就过关。\n\n下面从最基础的一步开始。",
             action: 'continue'
         },
         {
-            text: "第一步：翻开安全格。\n请点击高亮的格子（手机端长按）。\n\n小知识：第一下点击永远安全，系统会帮你展开一整片空白区。",
+            title: "先翻一格",
+            text: "点高亮的格子，把它翻开。\n第一下永远不会踩雷，还会带出一片空白区。",
             target: '.cell[data-row="3"][data-col="0"]',
             action: 'open', actionTarget: [3, 0]
         },
         {
-            text: "看懂数字：\n· 空白 = 周围 8 格没有雷\n· 数字 1~8 = 周围 8 格里的雷数\n\n例如高亮的这个「1」，它周围 8 格里恰好有 1 颗雷。",
+            title: "数字在说什么",
+            text: "高亮的「1」周围 8 格里有 1 颗雷。\n没有数字的空白格，说明周围 8 格一颗雷也没有。",
             focus: '.cell[data-row="2"][data-col="2"]',
             action: 'continue'
         },
         {
-            text: "插旗标记地雷。\n这个「1」周围唯一还没揭开的格子就是高亮处，所以它一定是雷。\n请用右键（手机端轻点）给它插上旗帜。",
+            title: "给雷插旗",
+            text: "这个「1」旁边只剩高亮格没翻开，所以它一定是雷。\n给它插上旗。",
             target: '.cell[data-row="1"][data-col="1"]',
             action: 'flag', actionTarget: [1, 1]
         },
         {
-            text: "不确定怎么办？\n对同一格再标记一次，旗帜会变成问号「?」，表示「待定」。\n\n请再点一次高亮格，把它变成问号。",
+            title: "不确定就标问号",
+            text: "拿不准的时候，再点一次，旗子会变成「?」。\n它只是提醒，不算雷。",
             target: '.cell[data-row="1"][data-col="1"]',
             action: 'flag', actionTarget: [1, 1]
         },
         {
-            text: "再点一次，问号会被清除，恢复成未揭开状态。\n\n请再点一次高亮格，取消这个问号。",
+            title: "去掉标记",
+            text: "再点一次，「?」会消失，格子回到未翻开的状态。",
             target: '.cell[data-row="1"][data-col="1"]',
             action: 'flag', actionTarget: [1, 1]
         },
         {
-            text: "确认是雷时，记得把旗帜插回来——后面要用到它。\n请再点一次高亮格，重新插上旗帜。",
+            title: "确认是雷，插回旗子",
+            text: "已经确定是雷了。再点一次，把旗子插回去，下一步要用到它。",
             target: '.cell[data-row="1"][data-col="1"]',
             action: 'flag', actionTarget: [1, 1]
         },
         {
-            text: "【快速展开】\n当一个数字周围已插的旗数 = 数字本身时，\n点击这个数字就能一次翻开它周围其余的安全格。\n\n这个「1」旁边已经插好 1 面旗，请双击（手机端轻点）它试试。",
+            title: "快速展开",
+            text: "数字周围的旗数等于数字本身时，点这个数字，能一次翻开周围剩下的安全格。\n这个「1」旁边正好插了 1 面旗，试试。",
             target: '.cell[data-row="2"][data-col="0"]',
             action: 'double_click', actionTarget: [2, 0]
         },
         {
-            text: "【用数字推理】\n看高亮的这个「1」：它周围只剩 1 个未揭开的格子，\n而那颗雷已经插旗，所以剩下的格子是安全的。\n\n点击「继续」或任意空白处。",
+            title: "用数字推一格",
+            text: "看高亮的「1」：周围只剩一个格子没翻开，雷又已经插了旗。\n那这格就是安全的。",
             focus: '.cell[data-row="0"][data-col="2"]',
             action: 'continue'
         },
         {
-            text: "来亲手验证一下：\n双击（手机端轻点）高亮的「1」，快速展开它旁边唯一没揭开的安全格。",
+            title: "验证一下",
+            text: "点这个「1」，让它自己把旁边那格翻开。",
             target: '.cell[data-row="0"][data-col="2"]',
             action: 'double_click', actionTarget: [0, 2]
         },
         {
-            text: "刚才翻开的格子也是「1」，它周围只剩高亮处这一格未揭开。\n既然旁边的雷已经插旗，这里一定安全。\n\n请直接点击（手机端长按）翻开它。",
+            title: "翻开它",
+            text: "刚翻开的是「1」，它旁边只剩高亮格没翻开。\n雷已经插旗，这格放心翻。",
             target: '.cell[data-row="0"][data-col="0"]',
             action: 'open', actionTarget: [0, 0]
         },
         {
-            text: "手滑点错了？\n点击高亮的「撤销」按钮（或按 Ctrl+Z），可以撤回上一步。\n\n请撤销刚才翻开的格子，我们再来一次。",
+            title: "点错了就撤销",
+            text: "手滑不要紧。点「撤销」能退回上一步，键盘按 Ctrl+Z 也行。\n把刚才翻开的格子收回去，再试一次。",
             target: '#btn-undo',
             action: 'undo'
         },
         {
-            text: "撤销成功！现在再把它翻开一次，加深印象。",
+            title: "再翻一次",
+            text: "退回上一步了。把刚才那格再翻开。",
             target: '.cell[data-row="0"][data-col="0"]',
             action: 'open', actionTarget: [0, 0]
         },
         {
-            text: "【更难的推理】\n看左下角高亮的「2」：它周围只剩两个未揭开的格子，\n而数字 2 表示附近正好有 2 颗雷——所以这两个格子都是雷。\n\n点击「继续」或任意空白处。",
+            title: "两颗雷一起找",
+            text: "看左下角的「2」。它周围只剩两个格子没翻开，而这里正好有 2 颗雷。\n所以这两格都是雷。",
             focus: '.cell[data-row="6"][data-col="2"]',
             action: 'continue'
         },
         {
-            text: "先标记下面那颗雷。\n请用右键（手机端轻点）给高亮格插旗。",
+            title: "标出下面那颗",
+            text: "先给下面那格插旗。",
             target: '.cell[data-row="6"][data-col="1"]',
             action: 'flag', actionTarget: [6, 1]
         },
         {
-            text: "再把上面那颗雷也标上。\n请用右键（手机端轻点）给高亮格插旗。",
+            title: "标出上面那颗",
+            text: "再给上面那格插旗。",
             target: '.cell[data-row="5"][data-col="1"]',
             action: 'flag', actionTarget: [5, 1]
         },
         {
-            text: "现在左下角的两颗雷都插好旗了。\n高亮格紧挨着两面旗，它自己一定是安全的——请直接翻开它（手机端长按）。",
+            title: "插好旗，就能翻了",
+            text: "两颗雷都标好了。高亮格夹在两面旗中间，一定是安全的。",
             target: '.cell[data-row="6"][data-col="0"]',
             action: 'open', actionTarget: [6, 0]
         },
         {
-            text: "它也是数字「2」，周围已插 2 面旗。\n双击（手机端轻点）它，把最后一个邻居也快速展开。",
+            title: "再用一次快速展开",
+            text: "这格是「2」，旁边正好 2 面旗。点它，把最后一位邻居也翻开。",
             target: '.cell[data-row="6"][data-col="0"]',
             action: 'double_click', actionTarget: [6, 0]
         },
         {
-            text: "【最后一颗雷】\n看右侧高亮的「1」：它周围只剩 1 个未揭开的格子，\n所以那里就是最后一颗雷。\n\n点击「继续」或任意空白处。",
+            title: "最后一颗雷",
+            text: "右侧的「1」周围只剩一个格子没翻开。\n那里就是最后一颗雷。",
             focus: '.cell[data-row="3"][data-col="4"]',
             action: 'continue'
         },
         {
-            text: "请给最后一颗雷插上旗帜。\n（右键 / 手机端轻点）\n\n小提示：正式游戏里，所有地雷都插对旗就会直接判胜，不必翻开全部安全格；教学关为了完整演示，还是要把安全格全部揭开。",
+            title: "给最后一颗雷插旗",
+            text: "给高亮格插上旗。\n\n顺便记一条规则：正式游戏里，所有雷都插对旗就直接判胜，不用翻完所有安全格。教学关为了把流程走全，还是要翻完。",
             target: '.cell[data-row="3"][data-col="5"]',
             action: 'flag', actionTarget: [3, 5]
         },
         {
-            text: "只剩最后一个安全格了！\n双击（手机端轻点）高亮的「1」，快速展开它旁边的安全格，完成整盘。",
+            title: "只剩一格",
+            text: "最后一个安全格，就藏在这个「1」旁边。\n点这个「1」，把它翻出来。",
             target: '.cell[data-row="4"][data-col="6"]',
             action: 'double_click', actionTarget: [4, 6]
         },
         {
-            text: "🎉 全盘完成！\n45 个安全格全部揭开，4 颗地雷全部标记正确。\n\n你已经掌握了扫雷的完整流程：\n翻开 → 看数字 → 推理 → 插旗 → 快速展开。",
+            title: "全盘通过",
+            text: "45 个安全格全部翻开，4 颗雷全部标对。\n翻开、看数字、推理、插旗、快速展开，这套流程你已经走了一遍。",
             action: 'continue'
         },
         {
-            text: "最后记住几个小技巧：\n· 旗帜 / 问号 / 取消 可循环切换\n· 点错了随时「撤销」（Ctrl+Z）\n· 卡住时用「提示」（H），按 P 暂停、R 重开\n· 数字周围的旗数 = 数字时，点击数字可快速展开\n· 正式游戏中，只要所有地雷都插对旗，即使还有安全格没翻开也会直接判胜（教学关需全部揭开）",
+            title: "几个常用技巧",
+            text: "旗帜、问号、取消，点同一格就能循环切换。\n点错了按 Ctrl+Z 撤销；卡住就点「提示」，快捷键 H。\nP 暂停，R 重开。\n正式局里，所有雷插对旗就直接获胜，不用翻完安全格。",
             focus: '#btn-hint',
             action: 'continue'
         },
         {
-            text: "教学到此结束，点击下方按钮开始你的第一局正式挑战吧！",
+            title: "该你上场了",
+            text: "教学到这里结束。\n下面开一局 9×9 的初级局。",
             action: 'continue',
             postAction: () => this.endTutorial(true)
         }
@@ -7115,49 +7302,60 @@ showTutorialStep(stepIndex) {
     // 防止同一次点击既完成上一步又误触"继续"
     this._tutorialAdvanceLock = Date.now() + 180;
 
-    const messageBox = document.createElement('div');
-    messageBox.id = 'tutorial-message-box';
-    messageBox.style.whiteSpace = 'pre-wrap';
+    const messageBox = this._ensureTutorialCard();
 
-    const progress = document.createElement('div');
-    progress.className = 'tutorial-progress';
-    progress.textContent = `教学进度 ${stepIndex + 1} / ${steps.length}`;
-    messageBox.appendChild(progress);
+    const label = messageBox.querySelector('.tutorial-progress-label');
+    if (label) label.textContent = `教学进度 ${stepIndex + 1} / ${steps.length}`;
+    const bar = messageBox.querySelector('.tutorial-bar > i');
+    if (bar) bar.style.width = `${Math.round(((stepIndex + 1) / steps.length) * 100)}%`;
 
-    const textNode = document.createElement('div');
-    textNode.className = 'tutorial-text';
-    textNode.innerHTML = formatIcons(step.text);
-    messageBox.appendChild(textNode);
-
-    const actions = document.createElement('div');
-    actions.className = 'tutorial-actions';
-
-    if (step.action === 'continue') {
-        const nextBtn = document.createElement('button');
-        nextBtn.className = 'tutorial-next-btn';
-        nextBtn.innerText = stepIndex === steps.length - 1 ? '开始挑战 →' : '继续 →';
-        nextBtn.onclick = (e) => {
-            e.stopPropagation();
-            this.checkTutorialAction('continue', -1, -1);
-        };
-        actions.appendChild(nextBtn);
+    const badge = messageBox.querySelector('.tutorial-badge');
+    if (badge) {
+        const actionLabel = this._tutorialActionLabel(step);
+        badge.textContent = actionLabel;
+        badge.hidden = !actionLabel;
     }
 
-    // "跳过教程"按钮
-    const skipButton = document.createElement('button');
-    skipButton.innerText = '跳过教程 »';
-    skipButton.className = 'tutorial-skip-btn';
-    skipButton.onclick = (e) => {
-        e.stopPropagation(); // 防止点击事件冒泡
-        this.endTutorial(false);
-    };
-    actions.appendChild(skipButton);
-    messageBox.appendChild(actions);
+    const titleNode = messageBox.querySelector('.tutorial-title');
+    if (titleNode) titleNode.textContent = step.title || '';
 
-    document.body.appendChild(messageBox);
+    const textNode = messageBox.querySelector('.tutorial-text');
+    if (textNode) {
+        textNode.innerHTML = formatIcons(step.text);
+        textNode.scrollTop = 0;
+        Motion.animate(textNode, [
+            { opacity: 0, transform: 'translateY(6px)' },
+            { opacity: 1, transform: 'translateY(0)' }
+        ], { duration: MotionTokens.mid, easing: MotionTokens.out });
+    }
+
+    const nextBtn = messageBox.querySelector('.tutorial-next-btn');
+    if (nextBtn) {
+        if (step.action === 'continue') {
+            nextBtn.hidden = false;
+            nextBtn.innerText = stepIndex === steps.length - 1 ? '开始挑战 →' : '继续 →';
+            nextBtn.onclick = (e) => {
+                e.stopPropagation();
+                this.checkTutorialAction('continue', -1, -1);
+            };
+        } else {
+            nextBtn.hidden = true;
+            nextBtn.onclick = null;
+        }
+    }
+
+    const skipButton = messageBox.querySelector('.tutorial-skip-btn');
+    if (skipButton) {
+        skipButton.onclick = (e) => {
+            e.stopPropagation();
+            this.endTutorial(false);
+        };
+    }
 
     if (step.target) this.highlightElement(step.target, 'interactive');
     if (step.focus) this.highlightElement(step.focus, 'focus');
+    // 只有存在高亮目标时才压暗其余格子/按钮；纯阅读步骤保持棋盘原样
+    document.body.classList.toggle('tutorial-dim', !!(step.target || step.focus));
 
     const boardEl = document.getElementById('game-board');
     if (boardEl) boardEl.classList.add('tutorial-active');
@@ -7167,61 +7365,115 @@ showTutorialStep(stepIndex) {
     }
 }
 
-showTutorialErrorFeedback(expectedAction, actualAction) {
-    // 清除现有的错误反馈
-    const existingFeedback = document.querySelector('.tutorial-error-feedback');
-    if (existingFeedback) {
-        existingFeedback.remove();
+// 教学卡片常驻复用：切步只换内容，宽度和位置保持稳定
+_ensureTutorialCard() {
+    let messageBox = document.getElementById('tutorial-message-box');
+    if (messageBox) return messageBox;
+
+    messageBox = document.createElement('div');
+    messageBox.id = 'tutorial-message-box';
+    messageBox.setAttribute('role', 'dialog');
+    messageBox.setAttribute('aria-live', 'polite');
+    messageBox.innerHTML = `
+        <div class="tutorial-head">
+            <div class="tutorial-progress">
+                <span class="tutorial-progress-label"></span>
+                <span class="tutorial-bar"><i></i></span>
+            </div>
+            <span class="tutorial-badge" hidden></span>
+        </div>
+        <div class="tutorial-title"></div>
+        <div class="tutorial-text"></div>
+        <div class="tutorial-actions">
+            <button type="button" class="tutorial-next-btn">继续 →</button>
+            <button type="button" class="tutorial-skip-btn">跳过教学</button>
+        </div>
+    `;
+    document.body.appendChild(messageBox);
+    return messageBox;
+}
+
+_removeTutorialCard() {
+    const messageBox = document.getElementById('tutorial-message-box');
+    if (!messageBox) return;
+    messageBox.querySelectorAll('button').forEach(btn => { btn.onclick = null; });
+    messageBox.remove();
+}
+
+// 动作标签按设备显示：桌面写鼠标/键盘，手机写触摸手势
+_tutorialActionLabel(step) {
+    if (!step || !step.action || step.action === 'continue') return '';
+    const isTouch = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    switch (step.action) {
+        case 'open': return isTouch ? '长按高亮格' : '左键点击高亮格';
+        case 'flag': return isTouch ? '轻点高亮格' : '右键点击高亮格';
+        case 'double_click': return isTouch ? '轻点数字' : '双击数字';
+        case 'undo': return isTouch ? '点「撤销」' : '点「撤销」或 Ctrl+Z';
+        default: return '';
     }
-    
-    const feedback = document.createElement('div');
-    feedback.className = 'tutorial-error-feedback';
-    
+}
+
+showTutorialErrorFeedback(expectedAction, actualAction) {
+    const now = Date.now();
+    if (now - (this._tutorialErrorAt || 0) < 1200) return;
+    this._tutorialErrorAt = now;
+
+    const existingFeedback = document.querySelector('.tutorial-error-feedback');
+    if (existingFeedback) existingFeedback.remove();
+    if (this._tutorialErrorTimer) {
+        clearTimeout(this._tutorialErrorTimer);
+        this._tutorialErrorTimer = null;
+    }
+
+    const isTouch = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const actionMap = {
+        'open': isTouch ? '长按格子' : '左键点击格子',
+        'flag': isTouch ? '轻点格子' : '右键点击格子',
+        'double_click': isTouch ? '轻点数字' : '双击数字',
+        'undo': isTouch ? '点「撤销」' : '点「撤销」或 Ctrl+Z',
+        'continue': '点「继续」',
+        'wrong_cell': '点高亮的格子'
+    };
+
     let errorMessage = '';
     let suggestion = '';
-    
-    // 动作映射表，用于生成用户友好的提示文本
-    const actionMap = {
-        'open': '揭开格子（左键/长按）',
-        'flag': '标记旗帜（右键/轻点）',
-        'double_click': '点击数字快速展开',
-        'undo': '点击撤销按钮（或 Ctrl+Z）',
-        'continue': '点击继续'
-    };
-    
-    // 根据期望和实际操作生成具体的错误信息
-    if (expectedAction === 'open' && actualAction === 'flag') {
-        errorMessage = '需要揭开格子，而不是标记！';
-        suggestion = '请使用鼠标左键点击（手机端长按）来揭开高亮的格子。';
+    if (actualAction === 'wrong_cell') {
+        errorMessage = '这步只能操作高亮的格子。';
+        suggestion = `试试${actionMap[expectedAction] || '高亮处'}。`;
+    } else if (expectedAction === 'open' && actualAction === 'flag') {
+        errorMessage = '这步要翻开格子，不是插旗。';
+        suggestion = isTouch ? '长按高亮格。' : '左键点击高亮格。';
     } else if (expectedAction === 'flag' && actualAction === 'open') {
-        errorMessage = '需要标记地雷，而不是揭开！';
-        suggestion = '请使用鼠标右键点击（手机端轻点）来标记高亮的格子。';
+        errorMessage = '这步要插旗，不是翻开。';
+        suggestion = isTouch ? '轻点高亮格。' : '右键点击高亮格。';
     } else if (expectedAction === 'double_click') {
-        errorMessage = '需要点击高亮的数字来快速展开！';
-        suggestion = '当数字周围的旗帜数量与数字相等时，点击数字可以快速揭开其余安全格。';
+        errorMessage = '这步要快速展开。';
+        suggestion = isTouch ? '轻点高亮的数字。' : '双击高亮的数字。';
+    } else if (expectedAction === 'undo') {
+        errorMessage = '这步要撤销上一步。';
+        suggestion = isTouch ? '点高亮的「撤销」按钮。' : '点「撤销」，或按 Ctrl+Z。';
     } else {
-        // 通用错误处理
-        errorMessage = `操作错误！这里需要【${actionMap[expectedAction] || expectedAction}】。`;
-        suggestion = `您刚才尝试了【${actionMap[actualAction] || actualAction}】。请仔细阅读提示并重试。`;
+        errorMessage = `这步要用「${actionMap[expectedAction] || expectedAction}」。`;
+        suggestion = `你刚才做的是「${actionMap[actualAction] || actualAction}」。`;
     }
-    
+
+    const feedback = document.createElement('div');
+    feedback.className = 'tutorial-error-feedback';
     feedback.innerHTML = `
-        <span class="tutorial-error-icon">❌</span>
-        <div style="margin-bottom: 10px;">${errorMessage}</div>
-        <div style="font-size: 14px; opacity: 0.9;">${suggestion}</div>
+        <span class="tutorial-error-icon">${svgIcon('close')}</span>
+        <span class="tutorial-error-body">
+            <span class="tutorial-error-title">${errorMessage}</span>
+            <span class="tutorial-error-sub">${suggestion}</span>
+        </span>
     `;
-    
+
     document.body.appendChild(feedback);
-    
-    // 播放错误音效（柔和的不协和低音，不再复用踩雷爆炸）
     this.playSound('error');
-    
-    // 3秒后自动移除
-    setTimeout(() => {
-        if (feedback.parentNode) {
-            feedback.remove();
-        }
-    }, 3000);
+
+    this._tutorialErrorTimer = setTimeout(() => {
+        this._tutorialErrorTimer = null;
+        if (feedback.parentNode) feedback.remove();
+    }, 2600);
 }
 
 checkTutorialAction(action, row, col) {
@@ -7262,12 +7514,19 @@ _cleanupTutorial() {
         clearTimeout(this._tutorialEndTimer);
         this._tutorialEndTimer = null;
     }
+    if (this._tutorialErrorTimer) {
+        clearTimeout(this._tutorialErrorTimer);
+        this._tutorialErrorTimer = null;
+    }
+    const errorFeedback = document.querySelector('.tutorial-error-feedback');
+    if (errorFeedback) errorFeedback.remove();
     this.tutorialState.active = false;
     this.tutorialState.boardCleared = false;
     this.clearHighlights();
+    this._removeTutorialCard();
     const boardEl = document.getElementById('game-board');
     if (boardEl) boardEl.classList.remove('tutorial-active');
-    document.body.classList.remove('tutorial-active');
+    document.body.classList.remove('tutorial-active', 'tutorial-dim');
 }
 
                 endTutorial(completed = false) {
@@ -7275,10 +7534,9 @@ _cleanupTutorial() {
                     // 教学棋盘不进入正式结算：锁住棋盘，避免误触触发胜利弹窗或污染统计
                     if (this.gameState) this.gameState.gameOver = true;
                     if (completed) {
-                        this.playSound('stage');
-                        this.showStageCelebration('教学完成！', '开格 · 插旗 · 推理 · 快速展开');
+                        this.showStageCelebration('教学完成', '接下来是 9×9 初级局');
                     } else {
-                        this.showFloatingMessage("🎓 教学结束！");
+                        this.showFloatingMessage('已跳过教学，马上开始初级局');
                     }
                     this._tutorialEndTimer = setTimeout(() => {
                         this._tutorialEndTimer = null;
@@ -7296,12 +7554,6 @@ clearHighlights() {
     document.querySelectorAll('.tutorial-highlight, .tutorial-focus').forEach(el => {
         el.classList.remove('tutorial-highlight', 'tutorial-focus');
     });
-
-    const messageBox = document.getElementById('tutorial-message-box');
-    if (messageBox) {
-        messageBox.querySelectorAll('button').forEach(btn => { btn.onclick = null; });
-        messageBox.remove();
-    }
 }
 
                                init() {
@@ -8406,10 +8658,17 @@ decompressBoardData(compressed) {
                         const tag = e.target.tagName;
                         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
 
-                        // 教学模式：只放行当前步骤需要的按键（撤销步骤允许 Ctrl+Z），避免快捷键打乱教学流程
+                        // 教学模式：只放行当前步骤需要的按键（撤销步骤允许 Ctrl+Z，继续步骤允许 Enter/空格），避免快捷键打乱教学流程
                         if (this.tutorialState.active) {
                             const tutStep = this.tutorialState.steps[this.tutorialState.step];
                             const isUndoKey = (e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey);
+                            const onButton = e.target && e.target.closest && e.target.closest('button');
+                            const isContinueKey = tutStep && tutStep.action === 'continue' && !onButton && (e.key === 'Enter' || e.key === ' ');
+                            if (isContinueKey && Date.now() >= (this._tutorialAdvanceLock || 0)) {
+                                e.preventDefault();
+                                this.checkTutorialAction('continue', -1, -1);
+                                return;
+                            }
                             if (!(tutStep && tutStep.action === 'undo' && isUndoKey)) return;
                         }
 
@@ -10260,8 +10519,11 @@ _checkTutorialGuard(row, col, expectedAction) {
     const step = this.tutorialState.steps[this.tutorialState.step];
     if (!step || !step.actionTarget) return false;
     const onTarget = row === step.actionTarget[0] && col === step.actionTarget[1];
-    // 教学动作步骤只允许操作高亮目标格；点到其它格直接拦截
-    if (!onTarget) return true;
+    // 教学动作步骤只允许操作高亮目标格；点到其它格拦截并轻提示
+    if (!onTarget) {
+        this.showTutorialErrorFeedback(step.action, 'wrong_cell');
+        return true;
+    }
     if (step.action !== expectedAction) {
         this.showTutorialErrorFeedback(step.action, expectedAction);
         return true;

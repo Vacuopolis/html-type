@@ -108,6 +108,16 @@
             --hover-lift: translateY(-2px);
             --hover-shadow: 5px 5px 0 rgba(27, 37, 89, 0.24);
             --easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+            /* ---- 动效令牌：4 条标准曲线 + 4 档时长（新动效统一取这里，JS 侧对应 MotionTokens） ---- */
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-in: cubic-bezier(0.4, 0, 1, 1);
+            --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+            --ease-bounce: cubic-bezier(0.2, 0.9, 0.25, 1.18);
+            --dur-fast: 120ms;
+            --dur-mid: 240ms;
+            --dur-slow: 480ms;
+            --dur-linger: 1200ms;
             --transition: transform 0.18s var(--easing), box-shadow 0.18s var(--easing), background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
             --transition-fast: transform 0.16s var(--easing), box-shadow 0.16s var(--easing), background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
             /* ---- 字体：站酷快乐体（标题）+ Fredoka（数字/拉丁）+ 系统黑体 ---- */
@@ -272,22 +282,28 @@
             pointer-events: none;
         }
         .hidden { display: none !important; }
+        .sr-only {
+            position: absolute !important;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
 
         /* ========== 主题切换遮罩 ========== */
         body.theme-transitioning {
-            transition: background-color 0.5s ease, color 0.5s ease;
+            transition: background-color 0.35s ease, color 0.35s ease;
         }
         .theme-transition-overlay {
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle at center, transparent 0%, rgba(10, 16, 50, 0.8) 100%);
-            opacity: 0;
             pointer-events: none;
             z-index: 10000;
-            transition: opacity 0.5s ease;
-        }
-        .theme-transition-overlay.active {
-            opacity: 1;
+            will-change: clip-path, opacity;
         }
 
         /* ========== 容器与主布局 ========== */
@@ -461,7 +477,7 @@
             box-shadow: 0 4px 0 var(--outline), 0 7px 14px rgba(59, 139, 255, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.9);
             transition: var(--transition);
             position: relative;
-            overflow: visible;
+            overflow: hidden;
             user-select: none;
             -webkit-user-select: none;
             white-space: nowrap;
@@ -493,6 +509,7 @@
         .btn:focus-visible,
         .dropdown-item:focus-visible,
         .achievement:focus-visible,
+        .survival-item:focus-visible,
         .cell:focus-visible {
             outline: 3px solid var(--cyan);
             outline-offset: 2px;
@@ -563,6 +580,21 @@
             font-size: 13px;
             border-radius: 11px;
         }
+        /* 指针位置涟漪：按钮 / 菜单项 / 道具 / 成就卡共用 */
+        .dropdown-item,
+        .achievement {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: currentColor;
+            pointer-events: none;
+            opacity: 0.28;
+            transform: scale(0);
+            will-change: transform, opacity;
+        }
         .btn[disabled] {
             opacity: 0.45;
             cursor: not-allowed;
@@ -605,6 +637,15 @@
         }
         .dropdown-content.show {
             display: block;
+        }
+        .dropdown-content.closing {
+            display: block;
+            animation: dropdownHide 0.16s var(--ease-in) forwards;
+            pointer-events: none;
+        }
+        @keyframes dropdownHide {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-6px) scale(0.96); }
         }
         .dropdown-item {
             display: flex;
@@ -718,6 +759,26 @@
             text-shadow: none;
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
+        }
+        .stat-box.stat-bump {
+            animation: statBump 0.36s var(--ease-spring);
+        }
+        .stat-value.stat-tick {
+            animation: statTick 0.28s var(--ease-out);
+        }
+        .stat-value.timer-danger {
+            color: #F44336;
+            animation: timerWarning 0.5s ease-in-out infinite;
+        }
+        @keyframes statBump {
+            0% { transform: translateY(0) scale(1); }
+            35% { transform: translateY(-3px) scale(1.045); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        @keyframes statTick {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.08); }
+            100% { transform: scale(1); }
         }
 
         /* ========== 棋盘控制台 ========== */
@@ -846,9 +907,19 @@
             background: linear-gradient(90deg, #4FD8FF 0%, #3B8BFF 55%, #FF5C9E 100%);
             border-radius: 999px;
             box-shadow: none;
-            transition: width 0.5s var(--easing);
+            transition: width 0.5s var(--ease-out);
             position: relative;
             min-width: 0;
+            overflow: hidden;
+        }
+        .progress-fill::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+            transform: translateX(-100%);
+            animation: progressShine 2.4s var(--ease-in-out) infinite;
+            pointer-events: none;
         }
         .progress-fill::after {
             content: '';
@@ -989,7 +1060,7 @@
             line-height: 1;
             cursor: pointer;
             position: relative;
-            transition: transform 0.16s var(--easing), background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+            transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
             transform: translateZ(0);
             contain: layout style paint;
             touch-action: manipulation;
@@ -1029,6 +1100,16 @@
                 box-shadow: none;
             }
         }
+        /* 按下键帽：指针按下时的物理下压反馈 */
+        .cell.cell-press:not(.revealed):not(.flagged):not(.unformed) {
+            transform: translateY(2px) scale(0.94);
+            box-shadow: 0 1px 0 rgba(27, 37, 89, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+            border-color: var(--accent);
+        }
+        body.dark .cell.cell-press:not(.revealed):not(.flagged):not(.unformed) {
+            box-shadow: 0 1px 0 #0A0724, inset 0 1px 0 rgba(214, 194, 255, 0.3);
+            border-color: var(--cyan);
+        }
         .cell.revealed {
             background: linear-gradient(180deg, var(--revealed-bg) 0%, var(--revealed-bg-2) 100%);
             border-color: rgba(15, 22, 56, 0.55);
@@ -1054,7 +1135,7 @@
             color: transparent;
         }
         .cell.just-unlocked {
-            animation: cellUnlock 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            animation: cellUnlock var(--dur-slow) var(--ease-spring) both;
             z-index: 3;
         }
         .cell.mine {
@@ -1115,11 +1196,22 @@
         .cell.special {
             background: linear-gradient(180deg, #FFF3A8 0%, #FFC53D 100%);
             border-color: var(--outline);
-            animation: specialGlow 1.8s ease-in-out infinite;
         }
         body.dark .cell.special {
             background: linear-gradient(180deg, #8A6A1E 0%, #6B4E12 100%);
             border-color: var(--yellow);
+        }
+        /* 特殊格呼吸光改用伪元素 opacity/transform，不再无限动画 box-shadow */
+        .cell.special:not(.victory-ripple)::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 7px;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 64%);
+            opacity: 0.3;
+            pointer-events: none;
+            animation: specialHalo 1.8s var(--ease-in-out) infinite;
+            will-change: opacity, transform;
         }
         .cell.x-ray-visible {
             background: linear-gradient(180deg, #FFC2E2 0%, #FF7AB8 100%);
@@ -1130,13 +1222,22 @@
             background: linear-gradient(180deg, #8A3A6E 0%, #6B2A56 100%);
         }
         .cell.click-feedback {
-            animation: cellClick 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: cellClick 0.3s var(--ease-spring);
         }
         .cell.reveal-stagger {
-            animation: revealStagger 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            animation: revealStagger 0.5s var(--ease-spring) both;
+        }
+        .cell.reveal-bulk {
+            animation: revealBulk 0.26s var(--ease-out) both;
         }
         .cell.revealed.num-pop {
-            animation: numPopIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: numPopIn 0.35s var(--ease-spring);
+        }
+        /* 无效操作：短促抖动 + 红圈提示 */
+        .cell.cell-invalid {
+            animation: cellInvalid 0.3s var(--ease-out);
+            box-shadow: 0 0 0 2px rgba(240, 69, 110, 0.7), 0 0 16px rgba(240, 69, 110, 0.6) !important;
+            z-index: 6;
         }
         .cell.hint-safe, .cell.hint-mine, .cell.hint-error, .cell.hint-double-click {
             z-index: 10;
@@ -1631,6 +1732,11 @@
         }
         .speed-panel.show {
             display: flex;
+            animation: panelDropIn 0.32s var(--ease-spring);
+        }
+        @keyframes panelDropIn {
+            0% { opacity: 0; transform: translateY(-10px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         .speed-panel-item {
             display: flex;
@@ -1688,11 +1794,14 @@
             inset: 0;
             pointer-events: none;
             z-index: 9999;
-            animation: comboEdgeFlash 0.5s ease-out forwards;
+            background: radial-gradient(ellipse at 50% 50%, transparent 44%, rgba(255, 92, 158, 0.44) 100%);
+            animation: comboEdgeFlash 0.55s var(--ease-out) forwards;
+            will-change: opacity;
         }
         @keyframes comboEdgeFlash {
-            0% { box-shadow: inset 0 0 110px rgba(255, 92, 158, 0.55); }
-            100% { box-shadow: inset 0 0 0 rgba(255, 92, 158, 0); }
+            0% { opacity: 0; }
+            22% { opacity: 1; }
+            100% { opacity: 0; }
         }
 
         /* ========== 自动扫雷状态 / 连击 / 浮动消息 / 提示气泡 ========== */
@@ -1714,7 +1823,7 @@
             z-index: 10000;
             box-shadow: 3px 3px 0 rgba(27, 37, 89, 0.4), 0 0 16px rgba(79, 216, 255, 0.3);
             backdrop-filter: none;
-            animation: pulse 1.6s ease-in-out infinite;
+            animation: capsuleIn 0.3s var(--ease-spring);
             transition: none;
         }
         body.dark .auto-solve-status {
@@ -1729,6 +1838,15 @@
             background: var(--cyan);
             box-shadow: 0 0 8px var(--cyan);
             flex: 0 0 auto;
+            animation: dotPulse 1.4s var(--ease-in-out) infinite;
+        }
+        @keyframes capsuleIn {
+            0% { opacity: 0; transform: translateX(-16px) scale(0.92); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes dotPulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--cyan); }
+            50% { opacity: 0.45; box-shadow: 0 0 2px var(--cyan); }
         }
         .combo-indicator {
             position: fixed;
@@ -1754,6 +1872,16 @@
         }
         body.dark .combo-indicator {
             box-shadow: 0 6px 0 #060A22, 0 0 0 4px rgba(255, 111, 174, 0.3), 0 18px 40px rgba(255, 92, 158, 0.4);
+        }
+        /* 连击分级：10 连击起升级配色，20 连击起进入炽热态 */
+        .combo-indicator[data-tier="2"] {
+            background: linear-gradient(135deg, #FF4D8D 0%, #FF6B3D 48%, #FFD34D 100%);
+            box-shadow: 0 6px 0 var(--outline), 0 0 0 5px rgba(255, 92, 158, 0.3), 0 0 34px rgba(255, 120, 60, 0.6);
+        }
+        .combo-indicator[data-tier="3"] {
+            background: linear-gradient(135deg, #B23FE0 0%, #FF4D8D 45%, #FFD34D 100%);
+            box-shadow: 0 6px 0 var(--outline), 0 0 0 6px rgba(255, 211, 77, 0.35), 0 0 46px rgba(255, 92, 158, 0.75);
+            font-size: 34px;
         }
         .combo-indicator::before,
         .combo-indicator::after {
@@ -1847,7 +1975,7 @@
         .hint-tooltip::before {
             content: '';
             position: absolute;
-            left: 50%;
+            left: var(--arrow-x, 50%);
             bottom: -9px;
             width: 14px;
             height: 14px;
@@ -1872,6 +2000,30 @@
         .hint-tooltip.hint-mine { --hint-bg: #F0456E; }
         .hint-tooltip.hint-error { --hint-bg: #F59A0B; }
         .hint-tooltip.hint-double-click { --hint-bg: #8A6BFF; }
+        /* 提示气泡跟随目标格：pos-top 在格子上方（箭头朝下），pos-bottom 在下方（箭头朝上） */
+        .hint-tooltip.pos-top {
+            animation: tooltipShowTop 0.35s var(--ease-spring);
+        }
+        .hint-tooltip.pos-bottom {
+            animation: tooltipShowBottom 0.35s var(--ease-spring);
+        }
+        .hint-tooltip.pos-bottom::before {
+            top: -9px;
+            bottom: auto;
+            transform: translateX(-50%) rotate(225deg);
+            border-bottom-right-radius: 0;
+            border-top-left-radius: 3px;
+        }
+        @keyframes tooltipShowTop {
+            0% { opacity: 0; transform: translate(-50%, -100%) translateY(8px) scale(0.94); }
+            70% { opacity: 1; transform: translate(-50%, -100%) translateY(-2px) scale(1.02); }
+            100% { opacity: 1; transform: translate(-50%, -100%) translateY(0) scale(1); }
+        }
+        @keyframes tooltipShowBottom {
+            0% { opacity: 0; transform: translate(-50%, 0) translateY(-8px) scale(0.94); }
+            70% { opacity: 1; transform: translate(-50%, 0) translateY(2px) scale(1.02); }
+            100% { opacity: 1; transform: translate(-50%, 0) translateY(0) scale(1); }
+        }
 
         /* ========== 随机事件通知 / 阶段庆祝 / 成就解锁 ========== */
         .random-event-notification {
@@ -1959,6 +2111,23 @@
             color: #1B2559;
             box-shadow: 0 5px 0 #060A22, 0 18px 40px rgba(255, 176, 32, 0.35);
         }
+        .achievement-unlock-toast {
+            overflow: hidden;
+        }
+        .achievement-unlock-toast::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
+            transform: translateX(-110%);
+            animation: toastShine 1.1s var(--ease-out) 0.25s both;
+            pointer-events: none;
+        }
+        @keyframes toastShine {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(110%); }
+        }
         .achievement-unlock-title {
             display: flex;
             align-items: center;
@@ -2013,36 +2182,26 @@
         .score-bounce {
             animation: scoreBounce 0.4s ease-out;
         }
+        /* 道具光环：径向渐变 + opacity，替代全屏 inset box-shadow 动画 */
         .item-aura {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 9998;
-            animation: itemAura 2s ease-out forwards;
+            --aura-rgb: 138, 107, 255;
+            background: radial-gradient(ellipse at 50% 50%, transparent 38%, rgba(var(--aura-rgb), 0.3) 80%, rgba(var(--aura-rgb), 0.58) 100%);
+            animation: itemAura 1.8s var(--ease-out) forwards;
+            will-change: opacity, transform;
         }
+        .item-aura.purple { --aura-rgb: 138, 107, 255; }
+        .item-aura.pink { --aura-rgb: 255, 92, 158; }
+        .item-aura.blue { --aura-rgb: 79, 216, 255; }
+        .item-aura.green { --aura-rgb: 47, 214, 160; }
         @keyframes itemAura {
-            0% { box-shadow: inset 0 0 110px rgba(138, 107, 255, 0.45); }
-            100% { box-shadow: inset 0 0 0 rgba(138, 107, 255, 0); }
-        }
-        .item-aura.purple { animation-name: itemAuraPurple; }
-        @keyframes itemAuraPurple {
-            0% { box-shadow: inset 0 0 110px rgba(138, 107, 255, 0.45); }
-            100% { box-shadow: inset 0 0 0 rgba(138, 107, 255, 0); }
-        }
-        .item-aura.pink { animation-name: itemAuraPink; }
-        @keyframes itemAuraPink {
-            0% { box-shadow: inset 0 0 110px rgba(255, 92, 158, 0.42); }
-            100% { box-shadow: inset 0 0 0 rgba(255, 92, 158, 0); }
-        }
-        .item-aura.blue { animation-name: itemAuraBlue; }
-        @keyframes itemAuraBlue {
-            0% { box-shadow: inset 0 0 110px rgba(79, 216, 255, 0.42); }
-            100% { box-shadow: inset 0 0 0 rgba(79, 216, 255, 0); }
-        }
-        .item-aura.green { animation-name: itemAuraGreen; }
-        @keyframes itemAuraGreen {
-            0% { box-shadow: inset 0 0 110px rgba(47, 214, 160, 0.42); }
-            100% { box-shadow: inset 0 0 0 rgba(47, 214, 160, 0); }
+            0% { opacity: 0; transform: scale(1.05); }
+            16% { opacity: 1; transform: scale(1); }
+            68% { opacity: 0.85; }
+            100% { opacity: 0; transform: scale(0.985); }
         }
 
         /* ========== 模态框 ========== */
@@ -2058,6 +2217,21 @@
             padding: 20px;
             z-index: 1000;
             animation: fadeIn 0.22s ease;
+        }
+        .modal.closing {
+            animation: modalFadeOut 0.18s ease forwards;
+            pointer-events: none;
+        }
+        .modal.closing .modal-content {
+            animation: modalSlideOut 0.18s var(--ease-in) forwards;
+        }
+        @keyframes modalFadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes modalSlideOut {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(10px) scale(0.96); }
         }
         .modal-content {
             width: min(520px, 100%);
@@ -2696,6 +2870,14 @@
         }
         .result-kpi.is-good .kpi-value { color: var(--ok); }
         .result-kpi.is-warn .kpi-value { color: var(--warn); }
+        .result-kpi.kpi-in {
+            animation: kpiIn 0.44s var(--ease-spring) both;
+            animation-delay: var(--kpi-delay, 0ms);
+        }
+        @keyframes kpiIn {
+            0% { opacity: 0; transform: translateY(14px) scale(0.9); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
         .result-section {
             margin-top: 10px;
             padding: 13px 15px;
@@ -2954,6 +3136,14 @@
             will-change: transform, opacity;
             transform: translate3d(0, 0, 0);
         }
+        .particle.shard {
+            border-radius: 2px;
+            animation: particleShard 0.95s cubic-bezier(0.16, 0.8, 0.3, 1) forwards;
+        }
+        .particle.spark {
+            border-radius: 999px;
+            animation: particleSpark 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+        }
         .explosion-flash {
             position: absolute;
             pointer-events: none;
@@ -2971,6 +3161,34 @@
             animation: shockwaveExpand 0.6s ease-out forwards;
             z-index: 997;
             transform: translate(-50%, -50%);
+        }
+        .shockwave.shockwave-2 {
+            border-color: rgba(255, 214, 120, 0.55);
+            animation: shockwaveExpand 0.85s cubic-bezier(0.16, 0.8, 0.3, 1) forwards;
+        }
+        .smoke-ring {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 220, 200, 0.55);
+            animation: smokeRing 0.8s cubic-bezier(0.16, 0.8, 0.3, 1) forwards;
+            z-index: 996;
+            transform: translate(-50%, -50%);
+        }
+        /* 格子浮字（特殊格奖励提示）：fixed 定位，避免页面滚动后错位 */
+        .floating-cell-text {
+            position: fixed;
+            transform: translate(-50%, -100%);
+            color: var(--pink);
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 15px;
+            line-height: 1;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 10001;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 8px rgba(255, 92, 158, 0.4);
+            animation: floatUpCenter 1.5s var(--ease-out) forwards;
         }
         .victory-ripple-overlay {
             position: absolute;
@@ -3018,7 +3236,7 @@
         }
 
         /* 时间暂停视觉效果 */
-        #board.time-stop-active {
+        #game-board.time-stop-active {
             box-shadow: 0 0 30px rgba(138, 107, 255, 0.5), inset 0 0 20px rgba(138, 107, 255, 0.14);
             border: 2px solid rgba(138, 107, 255, 0.6);
         }
@@ -3241,12 +3459,18 @@
             100% { transform: translateY(0) scale(1); opacity: 1; }
         }
         @keyframes reveal {
-            from { transform: scale(0.8) rotateY(90deg); opacity: 0; }
-            to { transform: scale(1) rotateY(0deg); opacity: 1; }
+            0% { transform: perspective(420px) rotateX(-62deg) scale(0.94); opacity: 0; }
+            42% { transform: perspective(420px) rotateX(7deg) scale(1.02); opacity: 1; }
+            100% { transform: perspective(420px) rotateX(0deg) scale(1); opacity: 1; }
         }
         @keyframes revealStagger {
-            0% { transform: scale(0.86) translateZ(0); opacity: 0; }
-            100% { transform: scale(1) translateZ(0); opacity: 1; }
+            0% { transform: perspective(420px) rotateX(-54deg) scale(0.92) translateZ(0); opacity: 0; }
+            48% { transform: perspective(420px) rotateX(6deg) scale(1.02) translateZ(0); opacity: 1; }
+            100% { transform: perspective(420px) rotateX(0deg) scale(1) translateZ(0); opacity: 1; }
+        }
+        @keyframes revealBulk {
+            0% { opacity: 0; transform: scale(0.94); }
+            100% { opacity: 1; transform: scale(1); }
         }
         @keyframes cellClick {
             0% { transform: scale(1) translateZ(0); }
@@ -3255,20 +3479,21 @@
             100% { transform: scale(1) translateZ(0); }
         }
         @keyframes numPopIn {
-            0% { transform: scale(0); opacity: 0; }
-            60% { transform: scale(1.22); opacity: 1; }
+            0% { transform: scale(0.72); opacity: 1; }
+            60% { transform: scale(1.18); opacity: 1; }
             100% { transform: scale(1); opacity: 1; }
         }
         @keyframes cellUnlock {
-            0% { transform: scale(0.84) translateZ(0); opacity: 0.35; }
-            60% { transform: scale(1.08) translateZ(0); opacity: 1; }
-            100% { transform: scale(1) translateZ(0); opacity: 1; }
+            0% { transform: perspective(420px) rotateX(-50deg) scale(0.86) translateZ(0); opacity: 0.3; }
+            60% { transform: perspective(420px) rotateX(8deg) scale(1.06) translateZ(0); opacity: 1; }
+            100% { transform: perspective(420px) rotateX(0deg) scale(1) translateZ(0); opacity: 1; }
         }
         @keyframes explode {
-            0% { transform: scale(1) translateZ(0); }
-            30% { transform: scale(1.4) translateZ(0); }
-            60% { transform: scale(0.92) translateZ(0); }
-            100% { transform: scale(1) translateZ(0); }
+            0% { transform: scale(1) rotate(0deg) translateZ(0); filter: brightness(1); }
+            22% { transform: scale(1.42) rotate(-4deg) translateZ(0); filter: brightness(1.45); }
+            52% { transform: scale(0.9) rotate(3deg) translateZ(0); filter: brightness(1.05); }
+            78% { transform: scale(1.04) rotate(-1deg) translateZ(0); }
+            100% { transform: scale(1) rotate(0deg) translateZ(0); filter: brightness(1); }
         }
         @keyframes mineChainExplode {
             0% { transform: scale(0.45) translateZ(0); opacity: 0.35; }
@@ -3286,10 +3511,11 @@
             60% { transform: translateX(2px); }
         }
         @keyframes flagPlant {
-            0% { transform: scale(0) rotate(-45deg) translateZ(0); }
-            50% { transform: scale(1.3) rotate(10deg) translateZ(0); }
-            75% { transform: scale(0.9) rotate(-3deg) translateZ(0); }
-            100% { transform: scale(1) rotate(0deg) translateZ(0); }
+            0% { transform: translateY(-60%) scale(0.2) rotate(-38deg) translateZ(0); opacity: 0.3; }
+            46% { transform: translateY(8%) scale(1.3) rotate(8deg) translateZ(0); opacity: 1; }
+            68% { transform: translateY(-4%) scale(0.92) rotate(-4deg) translateZ(0); }
+            86% { transform: translateY(1%) scale(1.05) rotate(1deg) translateZ(0); }
+            100% { transform: translateY(0) scale(1) rotate(0deg) translateZ(0); opacity: 1; }
         }
         @keyframes questionBounce {
             0% { transform: scale(0) translateZ(0); }
@@ -3331,8 +3557,21 @@
             to { transform: scale(1) rotate(0deg); opacity: 1; }
         }
         @keyframes particle {
-            from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-            to { transform: translate3d(var(--x), var(--y), 0) scale(0.2); opacity: 0; }
+            0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); opacity: 1; }
+            60% { transform: translate3d(calc(var(--x) * 0.82), calc(var(--y) * 0.82 - 10px), 0) scale(0.86) rotate(calc(var(--rot, 0deg) * 0.6)); opacity: 0.95; }
+            100% { transform: translate3d(var(--x), calc(var(--y) + 14px), 0) scale(0.15) rotate(var(--rot, 0deg)); opacity: 0; }
+        }
+        @keyframes particleShard {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate3d(var(--x), calc(var(--y) + 18px), 0) rotate(var(--rot, 180deg)) scale(0.4); opacity: 0; }
+        }
+        @keyframes particleSpark {
+            0% { transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)) scaleX(1); opacity: 1; }
+            100% { transform: translate3d(var(--x), var(--y), 0) rotate(var(--rot, 0deg)) scaleX(0.2); opacity: 0; }
+        }
+        @keyframes smokeRing {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.85; border-width: 6px; }
+            100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; border-width: 0px; }
         }
         @keyframes explosionFlash {
             0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
@@ -3344,8 +3583,10 @@
             100% { transform: translate(-50%, -50%) scale(1); opacity: 0; border-width: 0.5px; }
         }
         @keyframes comboShow {
-            0% { transform: translate(-50%, -50%) rotate(-10deg) scale(0.5); opacity: 0; }
-            55% { transform: translate(-50%, -50%) rotate(2deg) scale(1.1); opacity: 1; }
+            0% { transform: translate(-50%, -50%) rotate(-12deg) scale(0.35); opacity: 0; }
+            42% { transform: translate(-50%, -50%) rotate(4deg) scale(1.16); opacity: 1; }
+            62% { transform: translate(-50%, -50%) rotate(-6deg) scale(0.96); opacity: 1; }
+            80% { transform: translate(-50%, -50%) rotate(-3deg) scale(1.03); opacity: 1; }
             100% { transform: translate(-50%, -50%) rotate(-4deg) scale(1); opacity: 1; }
         }
         @keyframes pulse {
@@ -3406,6 +3647,61 @@
             0% { background-position: 0% 0%; }
             50% { background-position: 100% 100%; }
             100% { background-position: 0% 0%; }
+        }
+        @keyframes specialHalo {
+            0%, 100% { opacity: 0.22; transform: scale(0.94); }
+            50% { opacity: 0.95; transform: scale(1.06); }
+        }
+        @keyframes cellInvalid {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-3px) rotate(-1.5deg); }
+            40% { transform: translateX(3px) rotate(1.5deg); }
+            60% { transform: translateX(-2px) rotate(-0.8deg); }
+            80% { transform: translateX(2px) rotate(0.8deg); }
+        }
+        @keyframes floatUpCenter {
+            0% { opacity: 0; transform: translate(-50%, -100%) translateY(6px) scale(0.8); }
+            18% { opacity: 1; transform: translate(-50%, -100%) translateY(-4px) scale(1.08); }
+            100% { opacity: 0; transform: translate(-50%, -100%) translateY(-52px) scale(1); }
+        }
+        @keyframes achievementShow {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-24px) scale(0.72) rotate(-8deg); }
+            55% { opacity: 1; transform: translateX(-50%) translateY(4px) scale(1.06) rotate(2deg); }
+            75% { transform: translateX(-50%) translateY(-2px) scale(0.98) rotate(-3deg); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1) rotate(-2deg); }
+        }
+        @keyframes achievementFadeOut {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1) rotate(-2deg); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-18px) scale(0.86) rotate(-2deg); }
+        }
+        @keyframes confettiBurst {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6); opacity: 0; }
+            12% { opacity: 1; }
+            100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot, 360deg)) scale(1); opacity: 0; }
+        }
+        @keyframes uiShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-4px); }
+            40% { transform: translateX(4px); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+        .ui-shake {
+            animation: uiShake 0.32s var(--ease-out);
+        }
+        .confetti-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10003;
+            overflow: hidden;
+        }
+        .confetti-piece {
+            position: absolute;
+            border-radius: 2px;
+            opacity: 0;
+            animation: confettiBurst var(--confetti-dur, 1.1s) cubic-bezier(0.16, 0.8, 0.3, 1) forwards;
+            will-change: transform, opacity;
         }
 
         /* ========== 响应式：平板与手机 ========== */
@@ -3741,6 +4037,9 @@
                 animation-iteration-count: 1 !important;
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
+            }
+            .confetti-layer {
+                display: none !important;
             }
         }
 
@@ -4262,6 +4561,8 @@
     <div class="auto-solve-status" id="auto-solve-status">自动扫雷中...</div>
     <!-- 连击指示器 -->
     <div class="combo-indicator" id="combo-indicator">连击 x5!</div>
+    <!-- 读屏播报区：浮动消息 / 连击 / 成就 / 随机事件统一写入 -->
+    <div id="aria-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <!-- 自定义设置模态框 -->
     <aside class="modal" id="custom-modal" role="dialog" aria-modal="true" aria-label="自定义游戏">
         <div class="modal-content">
@@ -4651,6 +4952,55 @@
                 const name = EMOJI_ICON_MAP[ch] || EMOJI_ICON_MAP[ch.replace(/[\uFE0F\u200D]/g, '')];
                 return name ? svgIcon(name) : match;
             });
+        }
+
+        // ==========================================================================
+        // 动效工具层：统一曲线/时长/降级（prefers-reduced-motion）
+        // CSS 侧对应令牌：--ease-spring / --ease-out / --ease-in / --ease-in-out、--dur-fast/mid/slow/linger
+        // ==========================================================================
+        const MotionTokens = {
+            spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            out: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            in: 'cubic-bezier(0.4, 0, 1, 1)',
+            inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+            fast: 120,
+            mid: 240,
+            slow: 480,
+            linger: 1200
+        };
+        const Motion = {
+            _reduced: null,
+            isReduced() {
+                if (this._reduced === null) {
+                    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+                    this._reduced = !!(mq && mq.matches);
+                    if (mq && mq.addEventListener) {
+                        mq.addEventListener('change', e => { this._reduced = e.matches; });
+                    }
+                }
+                return this._reduced;
+            },
+            dur(ms) { return this.isReduced() ? 0 : ms; },
+            animate(el, frames, options) {
+                if (!el || typeof el.animate !== 'function') return null;
+                const opts = typeof options === 'number' ? { duration: options } : { ...options };
+                if (this.isReduced()) opts.duration = 1;
+                try { return el.animate(frames, opts); } catch (e) { return null; }
+            }
+        };
+        // 瞬态类名：updateCell 重写 className 时保留，避免点击/提示/错误反馈被抹掉
+        const CELL_TRANSIENT_CLASSES = [
+            'click-feedback', 'reveal-stagger', 'reveal-bulk', 'num-pop', 'just-unlocked',
+            'cell-press', 'cell-invalid', 'victory-ripple',
+            'hint-safe', 'hint-mine', 'hint-error', 'hint-double-click'
+        ];
+        function announceToScreenReader(text) {
+            const region = document.getElementById('aria-live');
+            if (!region || !text) return;
+            const plain = String(text).replace(EMOJI_RE, '').replace(/\s+/g, ' ').trim();
+            if (!plain) return;
+            region.textContent = '';
+            setTimeout(() => { region.textContent = plain; }, 30);
         }
 
         // ==========================================================================
@@ -6246,13 +6596,23 @@ clearHighlights() {
                 }
 
                 toggleDropdown(dropdown) {
+                    const willShow = !dropdown.classList.contains('show');
                     this.closeAllDropdowns();
-                    dropdown.classList.toggle('show');
+                    if (willShow) {
+                        dropdown.classList.remove('closing');
+                        dropdown.classList.add('show');
+                    }
                 }
 
                 closeAllDropdowns() {
-                    document.querySelectorAll('.dropdown-content').forEach(dropdown => {
+                    document.querySelectorAll('.dropdown-content.show').forEach(dropdown => {
                         dropdown.classList.remove('show');
+                        dropdown.classList.add('closing');
+                        if (dropdown._closeTimer) clearTimeout(dropdown._closeTimer);
+                        dropdown._closeTimer = setTimeout(() => {
+                            dropdown.classList.remove('closing');
+                            dropdown._closeTimer = null;
+                        }, 170);
                     });
                 }
 
@@ -7116,8 +7476,40 @@ decompressBoardData(compressed) {
                     // 移动设备不再显示触控控制按钮，统一使用长按功能
                 }
 
+                // 指针涟漪：按钮 / 菜单项 / 道具 / 成就卡点击时从指针位置扩散
+                _bindRipple() {
+                    if (this._rippleBound) return;
+                    this._rippleBound = true;
+                    document.addEventListener('pointerdown', (e) => {
+                        if (Motion.isReduced()) return;
+                        const target = e.target && e.target.closest
+                            ? e.target.closest('.btn, .dropdown-item, .survival-item, .achievement')
+                            : null;
+                        if (!target || target.disabled) return;
+                        const rect = target.getBoundingClientRect();
+                        if (!rect.width || !rect.height) return;
+                        const size = Math.max(rect.width, rect.height) * 2.2;
+                        const ripple = document.createElement('span');
+                        ripple.className = 'btn-ripple';
+                        ripple.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size / 2}px;top:${e.clientY - rect.top - size / 2}px;`;
+                        target.appendChild(ripple);
+                        const anim = Motion.animate(ripple, [
+                            { transform: 'scale(0)', opacity: 0.32 },
+                            { transform: 'scale(1)', opacity: 0 }
+                        ], {
+                            duration: 460,
+                            easing: MotionTokens.out,
+                            fill: 'forwards'
+                        });
+                        const cleanup = () => { if (ripple.parentNode) ripple.remove(); };
+                        if (anim && anim.finished) anim.finished.then(cleanup).catch(cleanup);
+                        else setTimeout(cleanup, 480);
+                    }, { passive: true });
+                }
+
                 // 事件绑定
                 bindEvents() {
+                    this._bindRipple();
                     document.addEventListener('contextmenu', e => e.preventDefault());
 
                     document.addEventListener('keydown', e => {
@@ -7303,6 +7695,8 @@ decompressBoardData(compressed) {
                     this._showBoardGenerating(false);
 
                     this.updateDisplay();
+                    const timerStatEl = document.getElementById('timer');
+                    if (timerStatEl) timerStatEl.classList.remove('timer-danger', 'stat-tick');
                     this._revealedCount = 0;
                     this.renderBoard();
                     this.updateModeIndicator();
@@ -7470,6 +7864,7 @@ decompressBoardData(compressed) {
                         boardElement.removeEventListener('touchcancel', this._delegatedTouchCancel);
                         boardElement.removeEventListener('mouseenter', this._delegatedMouseEnter, true);
                         boardElement.removeEventListener('mouseleave', this._delegatedMouseLeave, true);
+                        boardElement.removeEventListener('pointerdown', this._delegatedPointerDown);
                     }
 
                     this._delegatedClick = (e) => {
@@ -7533,6 +7928,22 @@ decompressBoardData(compressed) {
                             this.handleDoubleClick(row, col, e);
                         }
                     };
+
+                    // 指针按下：给未揭开的键帽加下压反馈（鼠标/触摸通用，不阻止滚动）
+                    this._delegatedPointerDown = (e) => {
+                        if (e.button !== undefined && e.button !== 0) return;
+                        const cell = e.target.closest('.cell');
+                        if (!cell || cell.classList.contains('revealed') || cell.classList.contains('unformed')) return;
+                        cell.classList.add('cell-press');
+                    };
+                    if (!this._pressListenersBound) {
+                        this._pressListenersBound = true;
+                        this._clearCellPress = () => {
+                            document.querySelectorAll('.cell.cell-press').forEach(c => c.classList.remove('cell-press'));
+                        };
+                        document.addEventListener('pointerup', this._clearCellPress, true);
+                        document.addEventListener('pointercancel', this._clearCellPress, true);
+                    }
 
                     this._delegatedMouseEnter = (e) => {
                         const cell = e.target.closest('.cell');
@@ -7650,6 +8061,7 @@ decompressBoardData(compressed) {
                     boardElement.addEventListener('touchcancel', this._delegatedTouchCancel, { passive: false });
                     boardElement.addEventListener('mouseenter', this._delegatedMouseEnter, true);
                     boardElement.addEventListener('mouseleave', this._delegatedMouseLeave, true);
+                    boardElement.addEventListener('pointerdown', this._delegatedPointerDown);
 
                     this._boardDelegationSetup = true;
                 }
@@ -8051,7 +8463,7 @@ updateMinimapBatch(cells) {
                         container.scrollTo({
                             left: Math.max(0, Math.min(maxScrollLeft, offsetX)),
                             top: Math.max(0, Math.min(maxScrollTop, offsetY)),
-                            behavior: 'smooth'
+                            behavior: Motion.isReduced() ? 'auto' : 'smooth'
                         });
 
                         targetCell.style.boxShadow = '0 0 20px rgba(33, 150, 243, 0.8)';
@@ -8084,7 +8496,7 @@ updateMinimapBatch(cells) {
                         container.scrollTo({
                             left: Math.max(0, Math.min(maxScrollLeft, targetX)),
                             top: Math.max(0, Math.min(maxScrollTop, targetY)),
-                            behavior: 'smooth'
+                            behavior: Motion.isReduced() ? 'auto' : 'smooth'
                         });
                     }
                 }
@@ -8164,10 +8576,16 @@ updateMinimapBatch(cells) {
                     if (this.gameState.mode === 'survival') {
                         survivalItems.classList.add('show');
 
-                        // 更新得分显示
+                        // 更新得分显示（得分变化时数字滚动，避免生硬跳变）
                         const scoreValue = document.getElementById('survival-score-value');
                         if (scoreValue) {
-                            scoreValue.textContent = this.gameState.survivalScore;
+                            const nextScore = this.gameState.survivalScore;
+                            const prevScore = parseInt(scoreValue.dataset.value !== undefined ? scoreValue.dataset.value : scoreValue.textContent, 10);
+                            scoreValue.dataset.value = nextScore;
+                            scoreValue.textContent = nextScore;
+                            if (!this.gameState.firstClick && !isNaN(prevScore) && prevScore !== nextScore) {
+                                this._countUpElement(scoreValue, 0, 380, prevScore);
+                            }
                         }
 
                         // 更新道具按钮状态
@@ -8218,6 +8636,8 @@ updateMinimapBatch(cells) {
 
                     // 检查得分是否足够
                     if (this.gameState.survivalScore < item.cost) {
+                        const btn = document.getElementById(`survival-${itemType.replace(/([A-Z])/g, '-$1').toLowerCase()}`);
+                        this._shakeElement(btn);
                         this.showFloatingMessage('❌ 得分不足！');
                         return;
                     }
@@ -8274,7 +8694,7 @@ updateMinimapBatch(cells) {
                 }
 
                 _startTimeStopVisualEffect() {
-                    const boardEl = document.getElementById('board');
+                    const boardEl = document.getElementById('game-board');
                     if (boardEl) {
                         boardEl.classList.add('time-stop-active');
                     }
@@ -8285,7 +8705,7 @@ updateMinimapBatch(cells) {
                 }
 
                 _endTimeStopVisualEffect() {
-                    const boardEl = document.getElementById('board');
+                    const boardEl = document.getElementById('game-board');
                     if (boardEl) {
                         boardEl.classList.remove('time-stop-active');
                     }
@@ -8414,12 +8834,17 @@ updateMinimapBatch(cells) {
 _createFloatingElement(options) {
     const { className, content, duration = 2500, position = 'top', animationClass = '' } = options;
     const existing = document.querySelectorAll(`.${className}`);
-    existing.forEach(el => el.remove());
+    existing.forEach(el => {
+        // 旧消息先快速淡出，再让新消息接管，避免瞬删造成的闪断
+        el.style.animation = `${animationClass || 'floatingMessageHide'} 0.16s ease forwards`;
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 170);
+    });
     const el = document.createElement('div');
     el.className = className;
     if (typeof content === 'string') el.innerHTML = formatIcons(content);
     else el.appendChild(content);
     document.body.appendChild(el);
+    announceToScreenReader(typeof content === 'string' ? content : '');
     setTimeout(() => {
         if (el.parentNode) {
             el.style.animation = `${animationClass || 'floatingMessageHide'} 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards`;
@@ -8435,6 +8860,7 @@ showFloatingMessage(message) {
 
                 // 极速模式时间加成浮动提示
                 showTimeBonusFloat(text) {
+                    document.querySelectorAll('.time-bonus-float').forEach(el => el.remove());
                     const el = document.createElement('div');
                     el.className = 'time-bonus-float';
                     el.textContent = text;
@@ -8444,29 +8870,32 @@ showFloatingMessage(message) {
 
                 // 极速模式连击边缘闪光
                 showComboEdgeFlash() {
+                    document.querySelectorAll('.combo-edge-flash').forEach(el => el.remove());
                     const el = document.createElement('div');
                     el.className = 'combo-edge-flash';
                     document.body.appendChild(el);
-                    setTimeout(() => el.remove(), 500);
+                    setTimeout(() => el.remove(), 550);
                 }
 
-                // 极速模式面板更新
+                // 极速模式面板更新（只在内容变化时写 DOM，避免每次揭格重写 4 个 innerHTML）
                 updateSpeedPanel() {
                     const panel = document.getElementById('speed-panel');
                     if (!panel) return;
 
                     if (this.gameState.mode === 'speed') {
                         panel.classList.add('show');
-                        
-                        const timerDisplay = document.getElementById('speed-timer-display');
-                        const comboDisplay = document.getElementById('speed-combo-display');
-                        const bonusDisplay = document.getElementById('speed-bonus-display');
-                        const limitDisplay = document.getElementById('speed-limit-display');
-
-                        if (timerDisplay) timerDisplay.innerHTML = `${svgIcon('timer')}${this.gameState.timer.toFixed(2)}`;
-                        if (comboDisplay) comboDisplay.innerHTML = `${svgIcon('flame')}连击: ${this.gameState.combo}`;
-                        if (bonusDisplay) bonusDisplay.innerHTML = `${svgIcon('clock')}加成: ${this.gameState.speedTimeBonus || 0}s`;
-                        if (limitDisplay) limitDisplay.innerHTML = `${svgIcon('warning')}限制: ${this.gameState.speedTimeLimit || 300}s`;
+                        if (!this._speedPanelCache) this._speedPanelCache = {};
+                        const cache = this._speedPanelCache;
+                        const write = (id, html) => {
+                            if (cache[id] === html) return;
+                            const el = document.getElementById(id);
+                            if (el) el.innerHTML = html;
+                            cache[id] = html;
+                        };
+                        write('speed-timer-display', `${svgIcon('timer')}${Number(this.gameState.timer || 0).toFixed(2)}`);
+                        write('speed-combo-display', `${svgIcon('flame')}连击: ${this.gameState.combo}`);
+                        write('speed-bonus-display', `${svgIcon('clock')}加成: ${this.gameState.speedTimeBonus || 0}s`);
+                        write('speed-limit-display', `${svgIcon('warning')}限制: ${this.gameState.speedTimeLimit || 300}s`);
                     } else {
                         panel.classList.remove('show');
                     }
@@ -8525,12 +8954,15 @@ showFloatingMessage(message) {
                 }
 
                 showRandomEventNotification(text, bgColor, description) {
+                    document.querySelectorAll('.random-event-notification').forEach(old => old.remove());
                     const el = document.createElement('div');
                     el.className = 'random-event-notification';
                     el.style.background = bgColor;
                     el.innerHTML = description ? `${formatIcons(text)}<br><span style="font-size:14px;font-weight:normal;opacity:0.9">${description}</span>` : formatIcons(text);
                     document.body.appendChild(el);
-                    setTimeout(() => el.remove(), 2500);
+                    announceToScreenReader(description ? `${text}，${description}` : text);
+                    // 与 CSS eventNotify 的 2s 时长对齐，避免末尾 500ms 空窗
+                    setTimeout(() => el.remove(), 2050);
                 }
 
                 applyMineStorm() {
@@ -8807,13 +9239,42 @@ showFloatingMessage(message) {
                 }
 
                 showStageCelebration(title, reward) {
+                    document.querySelectorAll('.stage-celebration').forEach(old => old.remove());
                     const el = document.createElement('div');
                     el.className = 'stage-celebration';
                     el.innerHTML = `${formatIcons(title)}<br><span style="font-size:20px">${formatIcons(reward)}</span>`;
                     document.body.appendChild(el);
                     this.playSound('win');
                     this.createVictoryGlow();
+                    this._spawnConfetti(window.innerWidth / 2, window.innerHeight / 2, 30);
+                    announceToScreenReader(`${title} ${reward}`);
                     setTimeout(() => el.remove(), 2500);
+                }
+
+                // 彩带礼花：阶段庆祝 / 成就解锁共用
+                _spawnConfetti(x, y, count = 24) {
+                    if (Motion.isReduced()) return;
+                    const layer = document.createElement('div');
+                    layer.className = 'confetti-layer';
+                    const colors = ['#FF5C9E', '#FFD34D', '#4FD8FF', '#2FD6A0', '#8A6BFF', '#FF8A5C'];
+                    const frag = document.createDocumentFragment();
+                    for (let i = 0; i < count; i++) {
+                        const piece = document.createElement('span');
+                        piece.className = 'confetti-piece';
+                        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+                        const dist = 130 + Math.random() * 220;
+                        const w = 6 + Math.random() * 6;
+                        const h = 8 + Math.random() * 8;
+                        piece.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${colors[i % colors.length]};`;
+                        piece.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+                        piece.style.setProperty('--dy', (Math.sin(angle) * dist + 80).toFixed(1) + 'px');
+                        piece.style.setProperty('--rot', Math.round(Math.random() * 720 - 360) + 'deg');
+                        piece.style.setProperty('--confetti-dur', (0.9 + Math.random() * 0.5).toFixed(2) + 's');
+                        frag.appendChild(piece);
+                    }
+                    layer.appendChild(frag);
+                    document.body.appendChild(layer);
+                    setTimeout(() => layer.remove(), 1600);
                 }
 
                 giveRandomSurvivalItem() {
@@ -8828,14 +9289,16 @@ showFloatingMessage(message) {
 
                 // 显示道具光环效果
                 showItemAura(colorClass) {
+                    document.querySelectorAll('.item-aura').forEach(el => el.remove());
                     const el = document.createElement('div');
                     el.className = `item-aura ${colorClass}`;
                     document.body.appendChild(el);
-                    setTimeout(() => el.remove(), 2000);
+                    setTimeout(() => el.remove(), 1900);
                 }
 
                 // 屏幕震动效果：只抖动棋盘容器（合成层平移），不碰 body，避免整页重排
                 triggerScreenShake() {
+                    if (Motion.isReduced()) return;
                     const target = document.getElementById('game-board-container') || document.getElementById('game-board');
                     if (!target) return;
                     target.classList.remove('screen-shake');
@@ -9106,6 +9569,7 @@ handleNumberCellClick(row, col) {
         this.gameState.gameData.ineffectiveMoves++;
         this.recordMoveTiming();
         this.playSound('expandFail');
+        this._playInvalidFeedback(this.getCell(row, col));
     }
 
     if (this.tutorialState.active) {
@@ -9618,6 +10082,7 @@ performOpenAction(row, col) {
         this.gameState.gameData.ineffectiveMoves++;
         this.gameState.gameData.totalClicks++;
         this.recordMoveTiming();
+        this._playInvalidFeedback(this.getCell(row, col));
         return;
     }
 
@@ -9658,6 +10123,7 @@ performOpenAction(row, col) {
 
     // 可解区之外尚未开放，不可点
     if (!this._isInActiveRegion(row, col)) {
+        this._playInvalidFeedback(this.getCell(row, col));
         const now = Date.now();
         if (!this._regionHintAt || now - this._regionHintAt > 1600) {
             this._regionHintAt = now;
@@ -9699,6 +10165,7 @@ performFlagAction(row, col) {
         this.gameState.gameData.ineffectiveMoves++;
         this.gameState.gameData.totalClicks++;
         this.recordMoveTiming();
+        this._playInvalidFeedback(this.getCell(row, col));
         return;
     }
 
@@ -9916,6 +10383,10 @@ revealCell(startRow, startCol) {
 _applyBatchRevealWithAnimation(batchCells) {
     const totalCells = batchCells.length;
     const useStagger = totalCells > 1 && totalCells <= 200;
+    const isBulk = totalCells > 200;
+    // 超大范围展开（自动扫雷 / 光速模式）：只抽样最多 120 格播轻量动画，其余直接落定
+    const bulkStep = isBulk ? Math.max(1, Math.ceil(totalCells / 120)) : 1;
+    const bulkAnimated = [];
 
     for (let i = 0; i < totalCells; i++) {
         const { row, col, cell } = batchCells[i];
@@ -9924,34 +10395,27 @@ _applyBatchRevealWithAnimation(batchCells) {
 
         if (useStagger && cell && this.revealed[row][col]) {
             const dist = Math.abs(row - batchCells[0].row) + Math.abs(col - batchCells[0].col);
-            cell.style.animationDelay = `${dist * 15}ms`;
+            const delay = Math.min(dist * 14, 420);
+            cell.style.animationDelay = `${delay}ms`;
             cell.classList.add('reveal-stagger');
+            // 数字按数值分级弹出（1-2 轻弹 / 3-5 中弹 / 6-8 强弹）：等翻转动画结束再弹，避免同一属性打架
+            this._addNumPopAnimation(cell, delay + 520);
+        } else if (isBulk) {
+            if (cell && this.revealed[row][col] && i % bulkStep === 0) {
+                cell.classList.add('reveal-bulk');
+                bulkAnimated.push(cell);
+            }
         } else if (cell && this.revealed[row][col]) {
-            // 单格揭开：播放简化翻转动画
-            cell.style.animation = 'reveal 0.4s var(--easing)';
-        }
-    }
-
-    for (let i = 0; i < totalCells; i++) {
-        const { row, col, cell } = batchCells[i];
-        if (!cell || !this.revealed[row][col]) continue;
-
-        if (useStagger) {
-            // stagger 模式由下方统一的 setTimeout 清理，无需逐格监听 animationend
-            // （逐格注册监听器在数百格级联翻开时会产生显著开销）
-        } else {
-            // 单格翻开：使用一次性的 animationend 监听清理 inline style
-            cell.addEventListener('animationend', function onRevealEnd() {
-                cell.removeEventListener('animationend', onRevealEnd);
-                cell.style.animation = '';
-            }, { once: true });
+            // 单格揭开：键帽翻落动画 + 数字分级弹出（翻转结束后再弹）
+            cell.style.animation = 'reveal 0.42s var(--ease-spring)';
+            this._addNumPopAnimation(cell, 430);
         }
     }
 
     if (useStagger) {
         const maxDist = batchCells.reduce((max, c) =>
             Math.max(max, Math.abs(c.row - batchCells[0].row) + Math.abs(c.col - batchCells[0].col)), 0);
-        const maxDelay = Math.min(maxDist * 15 + 1200, 3000);
+        const maxDelay = Math.min(maxDist * 14 + 1200, 3000);
         this._firstRevealAnimEndTime = Date.now() + maxDelay;
         setTimeout(() => {
             for (let i = 0; i < totalCells; i++) {
@@ -9963,9 +10427,23 @@ _applyBatchRevealWithAnimation(batchCells) {
                 }
             }
         }, maxDelay);
+    } else if (isBulk) {
+        this._firstRevealAnimEndTime = Date.now() + 300;
+        setTimeout(() => {
+            for (let i = 0; i < bulkAnimated.length; i++) {
+                bulkAnimated[i].classList.remove('reveal-bulk');
+            }
+        }, 340);
     } else {
-        // 非stagger模式（单格揭开或>200格批量）：reveal动画持续0.4s
-        this._firstRevealAnimEndTime = Date.now() + 400;
+        // 单格揭开：使用一次性的 animationend 监听清理 inline style
+        this._firstRevealAnimEndTime = Date.now() + 420;
+        const only = batchCells[0] && batchCells[0].cell;
+        if (only) {
+            only.addEventListener('animationend', function onRevealEnd() {
+                only.removeEventListener('animationend', onRevealEnd);
+                if (only.style.animation) only.style.animation = '';
+            }, { once: true });
+        }
     }
 }
 
@@ -10016,37 +10494,35 @@ _applyBatchRevealWithAnimation(batchCells) {
                 }
 
                 showFloatingText(cell, text) {
+                    if (!cell) return;
                     const floatingText = document.createElement('div');
+                    floatingText.className = 'floating-cell-text';
                     floatingText.textContent = text;
-                    floatingText.style.cssText = `
-                        position: absolute;
-                        color: var(--pink);
-                        font-family: var(--font-mono);
-                        font-weight: 700;
-                        pointer-events: none;
-                        animation: floatUp 2s ease-out forwards;
-                        z-index: 1000;
-                        font-size: 14px;
-                        text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-                    `;
 
                     const rect = cell.getBoundingClientRect();
-                    floatingText.style.left = rect.left + rect.width / 2 - 20 + 'px';
-                    floatingText.style.top = rect.top - 10 + 'px';
+                    floatingText.style.left = (rect.left + rect.width / 2) + 'px';
+                    floatingText.style.top = (rect.top - 4) + 'px';
 
                     document.body.appendChild(floatingText);
-                    setTimeout(() => floatingText.remove(), 2000);
+                    setTimeout(() => floatingText.remove(), 1500);
                 }
 
                 showComboIndicator(combo) {
                     const indicator = document.getElementById('combo-indicator');
-                    if (indicator) {
-                        indicator.textContent = `连击 x${combo}!`;
-                        indicator.style.display = 'block';
-                        setTimeout(() => {
-                            indicator.style.display = 'none';
-                        }, 1500);
-                    }
+                    if (!indicator) return;
+                    indicator.textContent = `连击 x${combo}!`;
+                    indicator.dataset.tier = combo >= 20 ? '3' : combo >= 10 ? '2' : '1';
+                    indicator.style.display = 'block';
+                    // 重播入场动画：连续触发时也能重新弹一下
+                    indicator.style.animation = 'none';
+                    void indicator.offsetWidth;
+                    indicator.style.animation = '';
+                    if (this._comboHideTimer) clearTimeout(this._comboHideTimer);
+                    this._comboHideTimer = setTimeout(() => {
+                        indicator.style.display = 'none';
+                        this._comboHideTimer = null;
+                    }, 1500);
+                    announceToScreenReader(`连击 ${combo}`);
                 }
 
                 updateProgress() {
@@ -10060,6 +10536,10 @@ _applyBatchRevealWithAnimation(batchCells) {
                     const progressFill = document.getElementById('progress-fill');
                     if (progressFill) {
                         progressFill.style.width = progress + '%';
+                        const bar = progressFill.parentElement;
+                        if (bar && bar.getAttribute('role') === 'progressbar') {
+                            bar.setAttribute('aria-valuenow', String(Math.round(progress)));
+                        }
                     }
                 }
 
@@ -10128,7 +10608,16 @@ _applyBatchRevealWithAnimation(batchCells) {
                     if (cell.dataset.chordFlagPreviewSource === '1') targetClass += ' chord-flag-preview-source';
 
                     if (cell.className !== targetClass) {
-                        cell.className = targetClass;
+                        // 保留正在播放的瞬态类（点击反馈 / 提示 / 错误抖动等），避免重写 className 时被抹掉
+                        const prev = cell.className;
+                        const preserveHints = !this.revealed[row][col];
+                        const kept = [];
+                        for (let i = 0; i < CELL_TRANSIENT_CLASSES.length; i++) {
+                            const cls = CELL_TRANSIENT_CLASSES[i];
+                            if (!preserveHints && cls.indexOf('hint-') === 0) continue;
+                            if (prev.indexOf(cls) !== -1) kept.push(cls);
+                        }
+                        cell.className = targetClass + (kept.length ? ' ' + kept.join(' ') : '');
                     }
 
                     if (isNum) {
@@ -10160,15 +10649,37 @@ _applyBatchRevealWithAnimation(batchCells) {
                         if (this.fullBoardReady === false) {
                             minesLeft.textContent = '...';
                         } else if (minesLeft.textContent != this.gameState.minesLeft) {
+                            const prev = parseInt(minesLeft.textContent, 10);
                             minesLeft.textContent = this.gameState.minesLeft;
+                            if (!isNaN(prev) && prev !== this.gameState.minesLeft) {
+                                this._pulseStat(minesLeft, 'stat-bump');
+                            }
                         }
                     }
                     if (timer && timer.textContent != this.gameState.timer) {
                         timer.textContent = this.gameState.timer;
                     }
                     if (combo && combo.textContent != this.gameState.combo) {
+                        const prev = parseInt(combo.textContent, 10);
                         combo.textContent = this.gameState.combo;
+                        if (!isNaN(prev) && this.gameState.combo > prev) {
+                            this._pulseStat(combo, 'stat-tick');
+                        }
                     }
+                }
+
+                // 统计卡变化脉冲：bump 作用在整张卡，tick 作用在数值本身
+                _pulseStat(el, cls) {
+                    if (!el || Motion.isReduced()) return;
+                    const target = cls === 'stat-bump' ? (el.closest('.stat-box') || el) : el;
+                    target.classList.remove(cls);
+                    void target.offsetWidth;
+                    target.classList.add(cls);
+                    if (target._pulseTimer) clearTimeout(target._pulseTimer);
+                    target._pulseTimer = setTimeout(() => {
+                        target.classList.remove(cls);
+                        target._pulseTimer = null;
+                    }, 420);
                 }
 
                 startTimer() {
@@ -10209,12 +10720,11 @@ _applyBatchRevealWithAnimation(batchCells) {
                 const effectiveTimeLimit = (this.gameState.speedTimeLimit || 300) + (this.gameState.speedTimeBonus || 0);
                 const remaining = effectiveTimeLimit - this.gameState.timer;
                 
-                // 最后30秒变红闪烁
-                if (remaining <= 30 && remaining > 0) {
-                    const timerEl = document.getElementById('timer');
-                    if (timerEl) {
-                        timerEl.style.color = '#f44336';
-                        timerEl.style.animation = 'timerWarning 0.5s ease-in-out infinite';
+                // 最后30秒变红闪烁：用类切换，离开警告区间自动恢复
+                if (timerElement) {
+                    const danger = remaining <= 30 && remaining > 0;
+                    if (timerElement.classList.contains('timer-danger') !== danger) {
+                        timerElement.classList.toggle('timer-danger', danger);
                     }
                 }
                 
@@ -10222,10 +10732,14 @@ _applyBatchRevealWithAnimation(batchCells) {
                     this.gameOver(false);
                 }
             } else {
-                this.gameState.timer = Math.floor(elapsed / 1000);
-                const timerElement = document.getElementById('timer');
-                if (timerElement) {
-                    timerElement.textContent = this.gameState.timer;
+                const nextTimer = Math.floor(elapsed / 1000);
+                if (nextTimer !== this.gameState.timer) {
+                    this.gameState.timer = nextTimer;
+                    const timerElement = document.getElementById('timer');
+                    if (timerElement) {
+                        timerElement.textContent = this.gameState.timer;
+                        this._pulseStat(timerElement, 'stat-tick');
+                    }
                 }
             }
         }
@@ -10295,6 +10809,8 @@ gameOver(won) {
     this.resetAutoSolveUI();
 
     clearInterval(this.gameState.timerInterval);
+    const timerElOnOver = document.getElementById('timer');
+    if (timerElOnOver) timerElOnOver.classList.remove('timer-danger', 'stat-tick');
 
     // 清理随机事件定时器
     if (this._randomEventInterval) {
@@ -10714,7 +11230,8 @@ processAchievementQueue() {
 }
 
 showAchievementUnlock(achievementName, icon = '🏆') {
-    // 创建成就解锁动画
+    // 创建成就解锁动画（keyframes 已统一定义在主样式「动画定义」分区）
+    document.querySelectorAll('.achievement-unlock-toast').forEach(old => old.remove());
     const notification = document.createElement('div');
     notification.className = 'achievement-unlock-toast';
     notification.innerHTML = `
@@ -10724,42 +11241,11 @@ showAchievementUnlock(achievementName, icon = '🏆') {
             <span>${achievementName}</span>
         </div>
     `;
-    
+
     document.body.appendChild(notification);
-    
-    // 检查是否已经添加过动画样式
-    if (!document.getElementById('achievement-animation-style')) {
-        const style = document.createElement('style');
-        style.id = 'achievement-animation-style';
-        style.textContent = `
-            @keyframes achievementShow {
-                0% { 
-                    opacity: 0; 
-                    transform: translateX(-50%) scale(0.5) rotate(-10deg); 
-                }
-                50% { 
-                    opacity: 1; 
-                    transform: translateX(-50%) scale(1.1) rotate(2deg); 
-                }
-                100% { 
-                    opacity: 1; 
-                    transform: translateX(-50%) scale(1) rotate(0deg); 
-                }
-            }
-            @keyframes achievementFadeOut {
-                0% { 
-                    opacity: 1; 
-                    transform: translateX(-50%) scale(1); 
-                }
-                100% { 
-                    opacity: 0; 
-                    transform: translateX(-50%) scale(0.8); 
-                }
-            }
-        `;
-        document.head.appendChild(style);
-    }
-    
+    this._spawnConfetti(window.innerWidth / 2, 96, 14);
+    announceToScreenReader(`成就解锁：${achievementName}`);
+
     // 3.5秒后移除通知
     setTimeout(() => {
         if (notification.parentNode) {
@@ -11362,11 +11848,11 @@ showHint(hint) {
     cell.classList.add(hintClassMap[hint.type]);
 
     this.scrollToCell(hint.row, hint.col);
-    this.showHintTooltip(hint);
+    this.showHintTooltip(hint, cell);
 }
 
 // 显示提示的文字气泡
-showHintTooltip(hint) {
+showHintTooltip(hint, cell = null) {
     const existingTooltip = document.querySelector('.hint-tooltip');
     if (existingTooltip) existingTooltip.remove();
 
@@ -11385,12 +11871,54 @@ showHintTooltip(hint) {
     `;
     document.body.appendChild(tooltip);
 
+    // 气泡跟随目标格：优先放在格子上方，空间不足放下方，箭头指向格子
+    if (cell) {
+        this._positionHintTooltip(tooltip, cell);
+        // 平滑滚动结束后再校正一次位置
+        setTimeout(() => {
+            if (tooltip.parentNode) this._positionHintTooltip(tooltip, cell);
+        }, 320);
+    }
+    announceToScreenReader(hint.reason);
+
     // 5秒后自动移除
     setTimeout(() => {
         if (tooltip && tooltip.parentNode) {
             tooltip.remove();
         }
     }, 5000);
+}
+
+// 把提示气泡定位到目标格附近（fixed 坐标系，视口内夹取）
+_positionHintTooltip(tooltip, cell) {
+    const rect = cell.getBoundingClientRect();
+    if (!rect.width && !rect.height) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const tipW = tooltip.offsetWidth || 220;
+    const tipH = tooltip.offsetHeight || 64;
+    const gap = 14;
+    const cx = Math.min(Math.max(rect.left + rect.width / 2, tipW / 2 + 10), vw - tipW / 2 - 10);
+    const fitsTop = rect.top - tipH - gap >= 8;
+    const fitsBottom = rect.bottom + gap + tipH <= vh - 8;
+    if (!fitsTop && !fitsBottom) {
+        // 上下都放不下：回退到底部居中
+        tooltip.classList.remove('pos-top', 'pos-bottom');
+        tooltip.style.left = '';
+        tooltip.style.top = '';
+        tooltip.style.bottom = '';
+        tooltip.style.transform = '';
+        return;
+    }
+    const placeTop = fitsTop;
+    tooltip.classList.toggle('pos-top', placeTop);
+    tooltip.classList.toggle('pos-bottom', !placeTop);
+    tooltip.style.left = `${Math.round(cx)}px`;
+    tooltip.style.top = `${Math.round(placeTop ? rect.top - gap : rect.bottom + gap)}px`;
+    tooltip.style.bottom = 'auto';
+    tooltip.style.transform = placeTop ? 'translate(-50%, -100%)' : 'translate(-50%, 0)';
+    const arrowX = Math.min(Math.max(rect.left + rect.width / 2 - (cx - tipW / 2), 18), tipW - 18);
+    tooltip.style.setProperty('--arrow-x', `${Math.round(arrowX)}px`);
 }
 
 // 清除提示效果
@@ -11839,34 +12367,59 @@ undo() {
 
                 // 界面控制
                 toggleTheme() {
-    // 创建过渡效果
+    const willBeDark = !document.body.classList.contains('dark');
+    const commit = () => {
+        document.body.classList.toggle('dark');
+        localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+    };
+
+    // 降级：无 WAAPI 或用户要求减少动效时直接切换
+    if (Motion.isReduced() || typeof Element.prototype.animate !== 'function') {
+        commit();
+        this.playSound('powerup');
+        return;
+    }
+
+    // 从触发按钮位置向外做圆形揭示：新主题色先铺满，再在遮罩下换主题并淡出
+    const trigger = document.getElementById('dropdown-theme') || document.getElementById('btn-audio-theme');
+    const rect = trigger ? trigger.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
     const overlay = document.createElement('div');
     overlay.className = 'theme-transition-overlay';
+    overlay.style.background = willBeDark ? '#0C1130' : '#E8F3FF';
+    overlay.style.clipPath = `circle(0px at ${x}px ${y}px)`;
     document.body.appendChild(overlay);
-    
-    // 添加过渡类
     document.body.classList.add('theme-transitioning');
-    
-    // 延迟显示遮罩效果
-    requestAnimationFrame(() => {
-        overlay.classList.add('active');
-        
-        // 在动画中间切换主题
-        setTimeout(() => {
-            document.body.classList.toggle('dark');
-            localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
-            
-            // 移除遮罩
-            overlay.classList.remove('active');
-            
-            // 清理
-            setTimeout(() => {
-                overlay.remove();
-                document.body.classList.remove('theme-transitioning');
-            }, 600);
-        }, 300);
-    });
-    
+
+    const finish = () => {
+        commit();
+        const fade = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 320,
+            easing: MotionTokens.inOut,
+            fill: 'forwards'
+        });
+        const done = () => {
+            overlay.remove();
+            document.body.classList.remove('theme-transitioning');
+        };
+        if (fade && fade.finished) fade.finished.then(done).catch(done);
+        else setTimeout(done, 340);
+    };
+
+    const grow = overlay.animate([
+        { clipPath: `circle(0px at ${x}px ${y}px)` },
+        { clipPath: `circle(${radius}px at ${x}px ${y}px)` }
+    ], { duration: 520, easing: MotionTokens.out, fill: 'forwards' });
+
+    if (grow && grow.finished) {
+        grow.finished.then(finish).catch(() => { commit(); overlay.remove(); document.body.classList.remove('theme-transitioning'); });
+    } else {
+        setTimeout(finish, 540);
+    }
+
     this.playSound('powerup');
 }
 
@@ -11946,16 +12499,31 @@ countAdjacentMines(row, col, board = null) {
 
                 closeModal(id) {
                     const modal = document.getElementById(id);
-                    if (modal) {
-                        modal.style.display = 'none';
+                    if (!modal || !modal.style.display || modal.style.display === 'none') return;
+                    if (modal._closeTimer) {
+                        clearTimeout(modal._closeTimer);
+                        modal._closeTimer = null;
                     }
+                    modal.classList.remove('modal-open');
+                    modal.classList.add('closing');
+                    // 等退场动画结束再隐藏；reduced-motion 下 CSS 时长被压到 0.01ms，同样在 200ms 内完成
+                    modal._closeTimer = setTimeout(() => {
+                        modal.classList.remove('closing');
+                        modal.style.display = 'none';
+                        modal._closeTimer = null;
+                    }, 200);
                 }
 
                 openModal(id) {
                     const modal = document.getElementById(id);
-                    if (modal) {
-                        modal.style.display = 'flex';
+                    if (!modal) return;
+                    if (modal._closeTimer) {
+                        clearTimeout(modal._closeTimer);
+                        modal._closeTimer = null;
                     }
+                    modal.classList.remove('closing');
+                    modal.style.display = 'flex';
+                    modal.classList.add('modal-open');
                 }
 
                 resetAutoSolveUI() {
@@ -12062,7 +12630,7 @@ countAdjacentMines(row, col, board = null) {
                     const content = document.getElementById('save-modal-content');
                     title.textContent = mode === 'load' ? '加载存档' : '管理存档';
                     content.innerHTML = this.generateSaveListHTML(mode);
-                    modal.style.display = 'flex';
+                    this.openModal('save-modal');
                 }
 
 _showGameOverDialogSafe() {
@@ -12186,11 +12754,51 @@ showGameOverDialog() {
     
     statsSummary.innerHTML = dataHtml;
     this.openModal('game-over-modal');
+    this._animateResultKpis(statsSummary);
     
     // 延迟渲染图表，确保DOM已更新
     setTimeout(() => {
         this.renderGameOverCharts();
     }, 100);
+}
+
+// 结算面板 KPI：依次入场 + 数字滚动（reduced-motion 下直接显示终值）
+_animateResultKpis(root) {
+    if (!root || Motion.isReduced()) return;
+    const kpis = root.querySelectorAll('.result-kpi');
+    kpis.forEach((kpi, index) => {
+        kpi.classList.add('kpi-in');
+        kpi.style.setProperty('--kpi-delay', `${index * 70}ms`);
+        const valueEl = kpi.querySelector('.kpi-value');
+        if (valueEl) this._countUpElement(valueEl, index * 70 + 80, 620);
+    });
+}
+
+// 数字滚动：把 el 当前文本解析为 目标值，从 from 过渡到目标值（保留前后缀与小数位）
+_countUpElement(el, delay = 0, duration = 600, from = 0) {
+    if (!el || Motion.isReduced()) return;
+    const raw = el.textContent.trim();
+    const m = raw.match(/^(-?)(\d+(?:\.\d+)?)(.*)$/);
+    if (!m) return;
+    const target = parseFloat(m[2]);
+    if (!isFinite(target) || target === from) return;
+    const decimals = (m[2].split('.')[1] || '').length;
+    const prefix = m[1];
+    const suffix = m[3];
+    const startAt = performance.now() + delay;
+    // 连续变化时只让最新一次滚动生效，避免多个 rAF 抢写同一元素
+    const token = (el._countUpToken || 0) + 1;
+    el._countUpToken = token;
+    const step = (now) => {
+        if (el._countUpToken !== token) return;
+        const t = Math.max(0, Math.min(1, (now - startAt) / duration));
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = from + (target - from) * eased;
+        el.textContent = prefix + (decimals ? val.toFixed(decimals) : Math.round(val)) + suffix;
+        if (t < 1) requestAnimationFrame(step);
+        else el.textContent = raw;
+    };
+    requestAnimationFrame(step);
 }
 
 renderGameOverCharts() {
@@ -12328,6 +12936,12 @@ renderGameOverCharts() {
                 createVictoryGlow(onComplete) {
                     const board = document.getElementById('game-board');
                     if (!board) { if (onComplete) onComplete(); return; }
+                    // 降级：减少动效时跳过 canvas 涟漪，直接进入结算
+                    if (Motion.isReduced()) {
+                        this.playSound('win');
+                        if (onComplete) onComplete();
+                        return;
+                    }
 
                     const rows = this.gameState.rows;
                     const cols = this.gameState.cols;
@@ -12361,6 +12975,10 @@ renderGameOverCharts() {
                         maxRadius = Math.max(50, diag / 2 + 80);
                     };
                     recalcCenter();
+                    // 布局读取缓存：只有滚动位置变化时才重新量取中心；格子尺寸只读一次
+                    let lastScrollX = window.scrollX;
+                    let lastScrollY = window.scrollY;
+                    const cellSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell-size')) || 30;
 
                     // 大棋盘自适应：根据格子总数缩放动画时长
                     const totalCells = rows * cols;
@@ -12394,6 +13012,7 @@ renderGameOverCharts() {
 
                     const startTime = performance.now();
                     let lastBucketIndex = -1;
+                    let lastRemovedBucket = -1;
                     const triggeredBuckets = new Set();
                     let animId;
 
@@ -12405,8 +13024,12 @@ renderGameOverCharts() {
                             const elapsed = now - startTime;
                             const progress = Math.min(elapsed / totalDuration, 1);
 
-                            // 每帧重新计算中心（应对滚动）
-                            recalcCenter();
+                            // 仅在页面滚动位置变化时重算中心，避免每帧 getBoundingClientRect 强制布局
+                            if (window.scrollX !== lastScrollX || window.scrollY !== lastScrollY) {
+                                lastScrollX = window.scrollX;
+                                lastScrollY = window.scrollY;
+                                recalcCenter();
+                            }
 
                             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -12453,7 +13076,6 @@ renderGameOverCharts() {
 
                                     // 在涟漪环上绘制格子纹理节点
                                     if (alpha > 0.15) {
-                                        const cellSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell-size')) || 30;
                                         const gridGap = 2;
                                         const step = cellSize + gridGap;
                                         const numDots = Math.floor((2 * Math.PI * currentRadius) / step);
@@ -12494,17 +13116,18 @@ renderGameOverCharts() {
                                 lastBucketIndex = currentBucket;
                             }
 
-                            // 在格子动画结束后批量移除class
+                            // 在格子动画结束后按桶增量移除 class（每帧只处理新到期的桶）
                             const removeThreshold = elapsed - cellAnimDuration;
                             if (removeThreshold > 0) {
                                 const removeBucket = Math.min(Math.floor(removeThreshold / bucketSize), maxBuckets - 1);
-                                for (let bi = 0; bi <= removeBucket; bi++) {
-                                    const bucketCells = cellBuckets[bi];
-                                    for (const cell of bucketCells) {
-                                        if (cell.classList.contains('victory-ripple')) {
+                                if (removeBucket > lastRemovedBucket) {
+                                    for (let bi = lastRemovedBucket + 1; bi <= removeBucket; bi++) {
+                                        const bucketCells = cellBuckets[bi];
+                                        for (const cell of bucketCells) {
                                             cell.classList.remove('victory-ripple');
                                         }
                                     }
+                                    lastRemovedBucket = removeBucket;
                                 }
                             }
 
@@ -12562,10 +13185,10 @@ renderGameOverCharts() {
                 }
 
                 createExplosion(cell, intensity = 1) {
-                    if (!cell) return;
+                    if (!cell || Motion.isReduced()) return;
                     const container = this._getParticleContainer();
-                    const colors = ['#ff8a3d', '#ff5a1f', '#ffd166', '#ffb02e', '#ff3b30'];
-                    const particleCount = Math.min(12, Math.floor(5 + 4 * intensity + Math.random() * 3));
+                    const colors = ['#ff8a3d', '#ff5a1f', '#ffd166', '#ffb02e', '#ff3b30', '#fff1c9', '#ff7ab0'];
+                    const particleCount = Math.min(14, Math.floor(5 + 4 * intensity + Math.random() * 3));
 
                     // 并发粒子上限：巨型盘连锁爆炸时避免几百个发光点同时动画
                     const live = this._liveParticles || 0;
@@ -12581,12 +13204,18 @@ renderGameOverCharts() {
 
                     for (let i = 0; i < count; i++) {
                         const particle = document.createElement('div');
-                        particle.className = 'particle';
+                        // 粒子分三类：圆点 / 碎屑 / 火花，提升爆炸质感
+                        const kind = i % 5 === 0 ? 'spark' : i % 3 === 0 ? 'shard' : '';
+                        particle.className = 'particle' + (kind ? ' ' + kind : '');
                         const size = Math.random() * 5 + 3 + 3 * intensity;
-                        particle.style.cssText = `width:${size}px;height:${size}px;left:${cx}px;top:${cy}px;background:${colors[i % colors.length]};`;
-                        const spread = 70 + 45 * intensity;
-                        particle.style.setProperty('--x', (Math.random() - 0.5) * spread + 'px');
-                        particle.style.setProperty('--y', (Math.random() - 0.5) * spread + 'px');
+                        const w = kind === 'spark' ? size * 2.4 : size;
+                        const h = kind === 'spark' ? 2 : size;
+                        particle.style.cssText = `width:${w}px;height:${h}px;left:${cx}px;top:${cy}px;background:${colors[i % colors.length]};`;
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = (0.45 + Math.random() * 0.75) * (70 + 45 * intensity);
+                        particle.style.setProperty('--x', (Math.cos(angle) * speed).toFixed(1) + 'px');
+                        particle.style.setProperty('--y', (Math.sin(angle) * speed).toFixed(1) + 'px');
+                        particle.style.setProperty('--rot', Math.round(Math.random() * 720 - 360) + 'deg');
                         fragment.appendChild(particle);
                         created.push(particle);
                     }
@@ -12594,18 +13223,32 @@ renderGameOverCharts() {
                     // 爆炸闪光（单个元素，代价很低）
                     const flash = document.createElement('div');
                     flash.className = 'explosion-flash';
-                    const flashSize = (28 + 18 * intensity) + 'px';
+                    const flashSize = (30 + 20 * intensity) + 'px';
                     flash.style.cssText = `width:${flashSize};height:${flashSize};left:${cx}px;top:${cy}px;`;
                     fragment.appendChild(flash);
 
-                    // 冲击波纹只保留给主爆炸点
+                    // 冲击波纹与烟圈只保留给主爆炸点
                     let wave = null;
+                    let wave2 = null;
+                    let smoke = null;
                     if (intensity >= 1) {
                         wave = document.createElement('div');
                         wave.className = 'shockwave';
                         const waveSize = (56 + 26 * intensity) + 'px';
                         wave.style.cssText = `width:${waveSize};height:${waveSize};left:${cx}px;top:${cy}px;`;
                         fragment.appendChild(wave);
+                        smoke = document.createElement('div');
+                        smoke.className = 'smoke-ring';
+                        const smokeSize = (40 + 18 * intensity) + 'px';
+                        smoke.style.cssText = `width:${smokeSize}px;height:${smokeSize}px;left:${cx}px;top:${cy}px;`;
+                        fragment.appendChild(smoke);
+                    }
+                    if (intensity >= 1.15) {
+                        wave2 = document.createElement('div');
+                        wave2.className = 'shockwave shockwave-2';
+                        const waveSize2 = (78 + 30 * intensity) + 'px';
+                        wave2.style.cssText = `width:${waveSize2}px;height:${waveSize2}px;left:${cx}px;top:${cy}px;`;
+                        fragment.appendChild(wave2);
                     }
 
                     if (fragment.childNodes.length > 0) {
@@ -12618,8 +13261,10 @@ renderGameOverCharts() {
                         for (let i = 0; i < created.length; i++) created[i].remove();
                         flash.remove();
                         if (wave) wave.remove();
+                        if (wave2) wave2.remove();
+                        if (smoke) smoke.remove();
                         this._liveParticles = Math.max(0, (this._liveParticles || count) - count);
-                    }, 950);
+                    }, 980);
                 }
 
                 _getParticleContainer() {
@@ -12655,6 +13300,14 @@ renderGameOverCharts() {
                         this._mineChainTimers.forEach(id => clearTimeout(id));
                     }
                     this._mineChainTimers = [];
+
+                    // 降级：减少动效时所有雷立即弹出，不做延迟链与粒子
+                    if (Motion.isReduced()) {
+                        ordered.forEach((item) => {
+                            if (item.cell && item.cell.isConnected) this._playMinePop(item.cell);
+                        });
+                        return 120;
+                    }
 
                     const MAX_DELAY = 900;   // 全部爆点最迟在 0.9s 内触发
                     const BLAST_BUDGET = 8;  // 只有最近的一批出粒子，其余只做格子脉冲
@@ -12692,15 +13345,16 @@ renderGameOverCharts() {
 
                 // 单颗雷的弹出动画：优先 Web Animations，避免 class 切换 + 强制重排
                 _playMinePop(cell) {
+                    if (!cell) return;
                     if (typeof cell.animate === 'function') {
                         cell.animate([
-                            { transform: 'scale(0.55)', opacity: 0.45 },
-                            { transform: 'scale(1.22)', opacity: 1, offset: 0.3 },
-                            { transform: 'scale(0.97)', opacity: 1, offset: 0.62 },
-                            { transform: 'scale(1)', opacity: 1 }
+                            { transform: 'scale(0.45) rotate(-6deg)', opacity: 0.35 },
+                            { transform: 'scale(1.26) rotate(2deg)', opacity: 1, offset: 0.32 },
+                            { transform: 'scale(0.94) rotate(-1deg)', opacity: 1, offset: 0.66 },
+                            { transform: 'scale(1) rotate(0deg)', opacity: 1 }
                         ], {
-                            duration: 520,
-                            easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+                            duration: Motion.dur(520),
+                            easing: MotionTokens.spring
                         });
                         return;
                     }
@@ -12719,14 +13373,78 @@ renderGameOverCharts() {
                     }, { once: true });
                 }
 
-                _addNumPopAnimation(cell) {
+                // 数字分级弹出：1-2 轻弹、3-5 中弹、6-8 强弹（WAAPI，带延迟；reduced-motion 下瞬时）
+                _addNumPopAnimation(cell, delayMs = 0) {
                     if (!cell) return;
+                    const num = parseInt(cell.textContent, 10);
+                    if (!(num >= 1 && num <= 8)) return;
+                    const reduce = Motion.isReduced();
+                    if (typeof cell.animate === 'function') {
+                        const soft = num <= 2;
+                        const hard = num >= 6;
+                        // 只动 transform，不动 opacity：避免和揭格翻转叠加时出现半透明闪烁
+                        const frames = hard
+                            ? [
+                                { transform: 'scale(0.72)' },
+                                { transform: 'scale(1.24)', offset: 0.42 },
+                                { transform: 'scale(0.96)', offset: 0.72 },
+                                { transform: 'scale(1)' }
+                            ]
+                            : soft
+                            ? [
+                                { transform: 'scale(0.9)' },
+                                { transform: 'scale(1.05)', offset: 0.6 },
+                                { transform: 'scale(1)' }
+                            ]
+                            : [
+                                { transform: 'scale(0.8)' },
+                                { transform: 'scale(1.16)', offset: 0.5 },
+                                { transform: 'scale(0.97)', offset: 0.78 },
+                                { transform: 'scale(1)' }
+                            ];
+                        try {
+                            cell.animate(frames, {
+                                duration: reduce ? 1 : (hard ? 460 : soft ? 260 : 340),
+                                delay: reduce ? 0 : delayMs,
+                                easing: hard ? MotionTokens.spring : MotionTokens.out,
+                                fill: 'none'
+                            });
+                        } catch (e) { /* 忽略不支持的环境 */ }
+                        return;
+                    }
+                    // 兜底：老浏览器用 CSS 动画
                     cell.classList.remove('num-pop');
                     void cell.offsetWidth;
                     cell.classList.add('num-pop');
                     cell.addEventListener('animationend', () => {
                         cell.classList.remove('num-pop');
                     }, { once: true });
+                }
+
+                // 无效操作反馈：格子抖动 + 红圈
+                _playInvalidFeedback(cell) {
+                    if (!cell || Motion.isReduced()) return;
+                    cell.classList.remove('cell-invalid');
+                    void cell.offsetWidth;
+                    cell.classList.add('cell-invalid');
+                    if (cell._invalidTimer) clearTimeout(cell._invalidTimer);
+                    cell._invalidTimer = setTimeout(() => {
+                        cell.classList.remove('cell-invalid');
+                        cell._invalidTimer = null;
+                    }, 340);
+                }
+
+                // 通用控件抖动（如得分不足的道具按钮）
+                _shakeElement(el) {
+                    if (!el || Motion.isReduced()) return;
+                    el.classList.remove('ui-shake');
+                    void el.offsetWidth;
+                    el.classList.add('ui-shake');
+                    if (el._shakeTimer) clearTimeout(el._shakeTimer);
+                    el._shakeTimer = setTimeout(() => {
+                        el.classList.remove('ui-shake');
+                        el._shakeTimer = null;
+                    }, 360);
                 }
 
                 // 工具方法

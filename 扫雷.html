@@ -3705,6 +3705,12 @@
         body.tutorial-active .btn:not(.tutorial-highlight):not(.tutorial-focus) {
             pointer-events: none;
         }
+        /* 教学/进阶期间屏蔽成就卡与下拉菜单，防止误触打开弹窗（教学卡在 body 下，不受影响） */
+        body.tutorial-active .achievement,
+        body.tutorial-active .achievements-panel,
+        body.tutorial-active .dropdown-content {
+            pointer-events: none;
+        }
         body.tutorial-dim #game-board .cell:not(.tutorial-highlight):not(.tutorial-focus),
         body.tutorial-dim .btn:not(.tutorial-highlight):not(.tutorial-focus) {
             opacity: 0.35;
@@ -3816,6 +3822,14 @@
             height: 10px;
             border-radius: 3px;
             border: 1px solid var(--outline);
+        }
+        /* 示意图圈选动画：按颜色分组依次脉冲，只动格子底色，文字与徽标常亮 */
+        .tutorial-figure-svg .fig-pulse {
+            animation: figPulse 2.8s ease-in-out infinite;
+        }
+        @keyframes figPulse {
+            0%, 55%, 100% { opacity: 0.35; }
+            15%, 40% { opacity: 1; }
         }
         /* 棋盘上的推理标记：彩色光圈；带 label 时在格子内左上角显示小徽标（dataset 承载，updateCell 重写 className 不会抹掉） */
         .cell[data-tut-tone] {
@@ -4723,6 +4737,10 @@
             }
             .confetti-layer {
                 display: none !important;
+            }
+            .tutorial-figure-svg .fig-pulse {
+                animation: none;
+                opacity: 1;
             }
         }
 
@@ -8072,134 +8090,276 @@ defineTutorialSteps() {
         },
         {
             title: "先翻一格",
-            text: "点高亮的格子，把它翻开。\n第一下永远不会踩雷，还会带出一片空白区。",
+            text: "点高亮的那一格，把它翻开。\n第一下永远不会踩雷，还会带出一片空白区。",
             target: '.cell[data-row="3"][data-col="0"]',
-            action: 'open', actionTarget: [3, 0]
+            action: 'open', actionTarget: [3, 0],
+            marks: [
+                { r: 3, c: 0, tone: 'purple' }
+            ]
         },
         {
             title: "数字在说什么",
-            text: "高亮的「1」周围 8 格里有 1 颗雷。\n没有数字的空白格，说明周围 8 格一颗雷也没有。",
+            text: "高亮的「1」用蓝圈标着：它周围一圈 8 格里有 1 颗雷。\n\n它右边那格是空白格，用粉圈标着：没有数字，说明周围一圈 8 格一颗雷也没有。",
             focus: '.cell[data-row="2"][data-col="2"]',
-            action: 'continue'
+            action: 'continue',
+            marks: [
+                { r: 2, c: 2, tone: 'blue' },
+                { r: 2, c: 3, tone: 'pink' }
+            ],
+            figure: {
+                legend: [
+                    { tone: 'blue', text: '「1」周围有 1 颗雷' },
+                    { tone: 'pink', text: '空白格周围没有雷' }
+                ]
+            }
         },
         {
             title: "给雷插旗",
-            text: "这个「1」旁边只剩高亮格没翻开，所以它一定是雷。\n给它插上旗。",
+            text: "蓝圈那个「1」旁边只剩高亮格没翻开，所以高亮格一定是雷，用红圈标着。\n给高亮格插上旗。",
             target: '.cell[data-row="1"][data-col="1"]',
-            action: 'flag', actionTarget: [1, 1]
+            action: 'flag', actionTarget: [1, 1],
+            marks: [
+                { r: 2, c: 2, tone: 'blue' },
+                { r: 1, c: 1, tone: 'red' }
+            ]
         },
         {
             title: "不确定就标问号",
             text: "拿不准的时候，再点一次，旗子会变成「?」。\n它只是提醒，不算雷。",
             target: '.cell[data-row="1"][data-col="1"]',
-            action: 'flag', actionTarget: [1, 1]
+            action: 'flag', actionTarget: [1, 1],
+            marks: [
+                { r: 2, c: 2, tone: 'blue' },
+                { r: 1, c: 1, tone: 'pink' }
+            ]
         },
         {
             title: "去掉标记",
-            text: "再点一次，「?」会消失，格子回到未翻开的状态。",
+            text: "再点一次，「?」会消失，格子回到没翻开的样子。",
             target: '.cell[data-row="1"][data-col="1"]',
-            action: 'flag', actionTarget: [1, 1]
+            action: 'flag', actionTarget: [1, 1],
+            marks: [
+                { r: 2, c: 2, tone: 'blue' },
+                { r: 1, c: 1, tone: 'pink' }
+            ]
         },
         {
             title: "确认是雷，插回旗子",
             text: "已经确定是雷了。再点一次，把旗子插回去，下一步要用到它。",
             target: '.cell[data-row="1"][data-col="1"]',
-            action: 'flag', actionTarget: [1, 1]
+            action: 'flag', actionTarget: [1, 1],
+            marks: [
+                { r: 2, c: 2, tone: 'blue' },
+                { r: 1, c: 1, tone: 'red' }
+            ]
         },
         {
             title: "快速展开",
-            text: "数字周围的旗数等于数字本身时，点这个数字，能一次翻开周围剩下的安全格。\n这个「1」旁边正好插了 1 面旗，试试。",
+            text: "蓝圈「1」旁边已经插了 1 面绿圈旗子，旗数和数字一样多。\n点蓝圈这个「1」，它会把周围还没翻开的安全格一次翻开——就是紫圈那格。",
             target: '.cell[data-row="2"][data-col="0"]',
-            action: 'double_click', actionTarget: [2, 0]
+            action: 'double_click', actionTarget: [2, 0],
+            marks: [
+                { r: 2, c: 0, tone: 'blue' },
+                { r: 1, c: 1, tone: 'green' },
+                { r: 1, c: 0, tone: 'purple' }
+            ]
         },
         {
             title: "用数字推一格",
-            text: "看高亮的「1」：周围只剩一个格子没翻开，雷又已经插了旗。\n那这格就是安全的。",
+            text: "看高亮的「1」，用蓝圈标着：它周围已经插了 1 面绿圈旗子，旗数正好等于数字。\n\n它旁边只剩一个白键帽没翻开，用紫圈标着——那格一定是安全的。",
             focus: '.cell[data-row="0"][data-col="2"]',
-            action: 'continue'
+            action: 'continue',
+            marks: [
+                { r: 0, c: 2, tone: 'blue' },
+                { r: 1, c: 1, tone: 'green' },
+                { r: 0, c: 1, tone: 'purple' }
+            ],
+            figure: {
+                legend: [
+                    { tone: 'blue', text: '要看的「1」' },
+                    { tone: 'green', text: '已经插对的旗' },
+                    { tone: 'purple', text: '将被翻开的安全格' }
+                ]
+            }
         },
         {
             title: "验证一下",
-            text: "点这个「1」，让它自己把旁边那格翻开。",
+            text: "点蓝圈那个「1」，让它自己把紫圈那格翻开。",
             target: '.cell[data-row="0"][data-col="2"]',
-            action: 'double_click', actionTarget: [0, 2]
+            action: 'double_click', actionTarget: [0, 2],
+            marks: [
+                { r: 0, c: 2, tone: 'blue' },
+                { r: 1, c: 1, tone: 'green' },
+                { r: 0, c: 1, tone: 'purple' }
+            ]
         },
         {
             title: "翻开它",
-            text: "刚翻开的是「1」，它旁边只剩高亮格没翻开。\n雷已经插旗，这格放心翻。",
+            text: "刚翻开的「1」就在高亮格右边，用蓝圈标着。\n它旁边只剩高亮格没翻开，雷已经插了绿圈旗子，这格放心翻。",
             target: '.cell[data-row="0"][data-col="0"]',
-            action: 'open', actionTarget: [0, 0]
+            action: 'open', actionTarget: [0, 0],
+            marks: [
+                { r: 0, c: 1, tone: 'blue' },
+                { r: 1, c: 1, tone: 'green' },
+                { r: 0, c: 0, tone: 'purple' }
+            ]
         },
         {
             title: "点错了就撤销",
-            text: "手滑不要紧。点「撤销」能退回上一步，键盘按 Ctrl+Z 也行。\n把刚才翻开的格子收回去，再试一次。",
+            text: "手滑不要紧。点高亮的「撤销」按钮能退回上一步，键盘按 Ctrl+Z 也行。\n把刚才翻开的格子收回去，再试一次。",
             target: '#btn-undo',
-            action: 'undo'
+            action: 'undo',
+            marks: [
+                { r: 0, c: 1, tone: 'blue' },
+                { r: 1, c: 1, tone: 'green' }
+            ]
         },
         {
             title: "再翻一次",
-            text: "退回上一步了。把刚才那格再翻开。",
+            text: "退回上一步了。把高亮的那格再翻开一次。",
             target: '.cell[data-row="0"][data-col="0"]',
-            action: 'open', actionTarget: [0, 0]
+            action: 'open', actionTarget: [0, 0],
+            marks: [
+                { r: 0, c: 1, tone: 'blue' },
+                { r: 1, c: 1, tone: 'green' },
+                { r: 0, c: 0, tone: 'purple' }
+            ]
         },
         {
             title: "两颗雷一起找",
-            text: "看左下角的「2」。它周围只剩两个格子没翻开，而这里正好有 2 颗雷。\n所以这两格都是雷。",
+            text: "看左下角的「2」，用蓝圈标着。\n它周围只剩两个白键帽没翻开，一格一颗，正好 2 颗雷——两格都是雷，用红圈标着。",
             focus: '.cell[data-row="6"][data-col="2"]',
-            action: 'continue'
+            action: 'continue',
+            marks: [
+                { r: 6, c: 2, tone: 'blue' },
+                { r: 6, c: 1, tone: 'red' },
+                { r: 5, c: 1, tone: 'red' }
+            ],
+            figure: {
+                legend: [
+                    { tone: 'blue', text: '左下角的「2」' },
+                    { tone: 'red', text: '两格都是雷' }
+                ]
+            }
         },
         {
             title: "标出下面那颗",
-            text: "先给下面那格插旗。",
+            text: "先给下面那颗雷插旗——就是高亮的那格。",
             target: '.cell[data-row="6"][data-col="1"]',
-            action: 'flag', actionTarget: [6, 1]
+            action: 'flag', actionTarget: [6, 1],
+            marks: [
+                { r: 6, c: 2, tone: 'blue' },
+                { r: 6, c: 1, tone: 'red' },
+                { r: 5, c: 1, tone: 'amber' }
+            ]
         },
         {
             title: "标出上面那颗",
-            text: "再给上面那格插旗。",
+            text: "下面那颗已经插好绿圈旗子了。再给上面那颗雷插旗。",
             target: '.cell[data-row="5"][data-col="1"]',
-            action: 'flag', actionTarget: [5, 1]
+            action: 'flag', actionTarget: [5, 1],
+            marks: [
+                { r: 6, c: 2, tone: 'blue' },
+                { r: 6, c: 1, tone: 'green' },
+                { r: 5, c: 1, tone: 'red' }
+            ]
         },
         {
             title: "插好旗，就能翻了",
-            text: "两颗雷都标好了。高亮格夹在两面旗中间，一定是安全的。",
+            text: "两颗雷都标好了。高亮格夹在两面绿圈旗子中间，一定是安全的。",
             target: '.cell[data-row="6"][data-col="0"]',
-            action: 'open', actionTarget: [6, 0]
+            action: 'open', actionTarget: [6, 0],
+            marks: [
+                { r: 5, c: 1, tone: 'green' },
+                { r: 6, c: 1, tone: 'green' },
+                { r: 6, c: 0, tone: 'purple' }
+            ]
         },
         {
             title: "再用一次快速展开",
-            text: "这格是「2」，旁边正好 2 面旗。点它，把最后一位邻居也翻开。",
+            text: "蓝圈这格是「2」，旁边正好 2 面绿圈旗子。\n点它，把最后一位邻居翻开——就是紫圈那格。",
             target: '.cell[data-row="6"][data-col="0"]',
-            action: 'double_click', actionTarget: [6, 0]
+            action: 'double_click', actionTarget: [6, 0],
+            marks: [
+                { r: 6, c: 0, tone: 'blue' },
+                { r: 5, c: 1, tone: 'green' },
+                { r: 6, c: 1, tone: 'green' },
+                { r: 5, c: 0, tone: 'purple' }
+            ]
         },
         {
             title: "最后一颗雷",
-            text: "右侧的「1」周围只剩一个格子没翻开。\n那里就是最后一颗雷。",
+            text: "看右侧的「1」，用蓝圈标着。\n它周围只剩右边一格没翻开，用红圈标着——那里就是最后一颗雷。",
             focus: '.cell[data-row="3"][data-col="4"]',
-            action: 'continue'
+            action: 'continue',
+            marks: [
+                { r: 3, c: 4, tone: 'blue' },
+                { r: 3, c: 5, tone: 'red' }
+            ],
+            figure: {
+                legend: [
+                    { tone: 'blue', text: '右侧的「1」' },
+                    { tone: 'red', text: '最后一颗雷' }
+                ]
+            }
         },
         {
             title: "给最后一颗雷插旗",
             text: "给高亮格插上旗。\n\n顺便记一条规则：正式游戏里，所有雷都插对旗就直接判胜，不用翻完所有安全格。教学关为了把流程走全，还是要翻完。",
             target: '.cell[data-row="3"][data-col="5"]',
-            action: 'flag', actionTarget: [3, 5]
+            action: 'flag', actionTarget: [3, 5],
+            marks: [
+                { r: 3, c: 4, tone: 'blue' },
+                { r: 3, c: 5, tone: 'red' }
+            ]
         },
         {
             title: "只剩一格",
-            text: "最后一个安全格，就藏在这个「1」旁边。\n点这个「1」，把它翻出来。",
+            text: "最后一个安全格，就藏在蓝圈这个「1」旁边，用紫圈标着。\n点蓝圈这个「1」，把它翻出来。",
             target: '.cell[data-row="4"][data-col="6"]',
-            action: 'double_click', actionTarget: [4, 6]
+            action: 'double_click', actionTarget: [4, 6],
+            marks: [
+                { r: 4, c: 6, tone: 'blue' },
+                { r: 3, c: 5, tone: 'green' },
+                { r: 3, c: 6, tone: 'purple' }
+            ]
         },
         {
             title: "全盘通过",
             text: "45 个安全格全部翻开，4 颗雷全部标对。\n翻开、看数字、推理、插旗、快速展开，这套流程你已经走了一遍。",
-            action: 'continue'
+            action: 'continue',
+            marks: [
+                { r: 3, c: 6, tone: 'green' },
+                { r: 1, c: 1, tone: 'red' },
+                { r: 5, c: 1, tone: 'red' },
+                { r: 6, c: 1, tone: 'red' },
+                { r: 3, c: 5, tone: 'red' }
+            ],
+            figure: {
+                legend: [
+                    { tone: 'green', text: '最后翻开的安全格' },
+                    { tone: 'red', text: '4 颗雷都插对了旗' }
+                ]
+            }
         },
         {
             title: "几个常用技巧",
             text: "旗帜、问号、取消，点同一格就能循环切换。\n点错了按 Ctrl+Z 撤销；卡住就点「提示」，快捷键 H。\nP 暂停，R 重开。\n正式局里，所有雷插对旗就直接获胜，不用翻完安全格。",
             focus: '#btn-hint',
-            action: 'continue'
+            action: 'continue',
+            marks: [
+                { r: 6, c: 0, tone: 'blue' },
+                { r: 1, c: 1, tone: 'red' },
+                { r: 5, c: 1, tone: 'red' },
+                { r: 6, c: 1, tone: 'red' },
+                { r: 3, c: 5, tone: 'red' }
+            ],
+            figure: {
+                legend: [
+                    { tone: 'blue', text: '点数字可快速展开' },
+                    { tone: 'red', text: '插对旗的雷' }
+                ]
+            }
         },
         {
             title: "该你上场了",
@@ -8559,6 +8719,8 @@ _buildTutorialFigure(step) {
     const numColors = { 1: '#3B8BFF', 2: '#16B585', 3: '#F0456E', 4: '#8A6BFF' };
     const marks = new Map();
     (step.marks || []).forEach(m => marks.set(`${m.r},${m.c}`, m));
+    // 动画圈选顺序：蓝 → 粉 → 紫 → 绿 → 红 → 橙，组内同延迟，组间步长 0.45s
+    const pulseOrder = ['blue', 'pink', 'purple', 'green', 'red', 'amber'];
 
     let body = '';
     for (let r = 0; r < rows; r++) {
@@ -8572,7 +8734,10 @@ _buildTutorialFigure(step) {
             const toneKey = m ? (m.tone || 'blue') : null;
             const tone = toneKey ? (tones[toneKey] || tones.blue) : null;
             const fill = flagged ? '#FFE3EC' : (revealed ? '#E8F1FF' : (toneKey ? softs[toneKey] : '#5A6AA8'));
-            body += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="8" fill="${fill}" stroke="${tone || '#1B2559'}" stroke-width="${tone ? 2.5 : 1.5}"/>`;
+            const pulseAttrs = toneKey
+                ? ` class="fig-pulse" style="animation-delay:${Math.max(0, pulseOrder.indexOf(toneKey)) * 0.45}s"`
+                : '';
+            body += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="8" fill="${fill}" stroke="${tone || '#1B2559'}" stroke-width="${tone ? 2.5 : 1.5}"${pulseAttrs}/>`;
             if (flagged) {
                 body += `<path d="M${x + 11} ${y + 8} v12 M${x + 11} ${y + 8} h8 l-2.5 3.5 2.5 3.5 h-8z" fill="#FF4D7E" stroke="#FF4D7E" stroke-width="1.2" stroke-linejoin="round"/>`;
             } else if (revealed && v > 0) {
@@ -8659,8 +8824,8 @@ _buildTutorialFigure(step) {
                                 e.preventDefault();
                                 e.stopPropagation();
                                 try {
-                                    // 教学模式下，只允许点击高亮的按钮
-                                    if (this.tutorialState.active && !element.classList.contains('tutorial-highlight')) return;
+                                    // 教学模式下，只允许点击高亮的按钮；关闭类按钮始终放行，保证已打开的弹窗能关掉
+                                    if (this.tutorialState.active && !element.classList.contains('tutorial-highlight') && !id.startsWith('btn-close-')) return;
                                     buttons[id]();
                                 } catch (error) {
                                     console.error(`按钮 ${id} 点击错误:`, error);
@@ -14822,6 +14987,8 @@ countAdjacentMines(row, col, board = null) {
                 }
 
                 openModal(id) {
+                    // 教学/进阶期间禁止打开任何模态框，避免弹窗盖住教学卡或卡死无法关闭
+                    if (this.tutorialState.active) return;
                     const modal = document.getElementById(id);
                     if (!modal) return;
                     if (modal._closeTimer) {

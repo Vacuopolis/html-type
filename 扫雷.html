@@ -5947,6 +5947,7 @@ function createDefaultSurvivalItems() {
                 this._burstAt = 0;
                 this._burstCount = 0;
                 this._revealSeq = 0;
+                this._seq = {};
                 this._unlockBound = false;
                 this._bus = null;
                 this._reverbSend = null;
@@ -6057,6 +6058,15 @@ function createDefaultSurvivalItems() {
             }
 
             _f(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+            // 变体工具：随机取一项 / 按 key 轮换动机，让同一事件每次触发都有细微差异
+            _pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+            _nextSeq(key, mod) {
+                if (!this._seq) this._seq = {};
+                this._seq[key] = ((this._seq[key] || 0) + 1) % mod;
+                return this._seq[key];
+            }
 
             _route(node, pan, send) {
                 const ctx = this.ctx;
@@ -6356,12 +6366,16 @@ function createDefaultSurvivalItems() {
             }
 
             _sClick(t) {
-                this._noise({ at: t, gain: 0.11, attack: 0.001, decay: 0.024, filter: { type: 'bandpass', freq: 2600, q: 1.4 }, send: 0.06 });
-                this._note({ at: t, freq: this._f(86), type: 'sine', gain: 0.16, attack: 0.002, decay: 0.065, send: 0.1 });
+                // 多样化点击：音高在 D 大调高音区游走，噪声频点与力度轻微浮动
+                const note = this._pick([86, 88, 90, 93]);
+                const noiseFreq = 2400 + Math.random() * 600;
+                const pan = (Math.random() - 0.5) * 0.2;
+                this._noise({ at: t, gain: 0.09 + Math.random() * 0.03, attack: 0.001, decay: 0.024, filter: { type: 'bandpass', freq: noiseFreq, q: 1.4 }, pan, send: 0.06 });
+                this._note({ at: t, freq: this._f(note + (Math.random() - 0.5) * 0.2), type: 'sine', gain: 0.14 + Math.random() * 0.04, attack: 0.002, decay: 0.055 + Math.random() * 0.02, pan, send: 0.1 });
             }
 
             _sReveal(t, o) {
-                // 马林巴 + 钢片琴泛音；连击越高音区越高，五声音阶内轻微游走
+                // 马林巴 / 竖琴轮换 + 钢片琴泛音；连击越高音区越高，五声音阶内轻微游走
                 const penta = [74, 76, 78, 81, 83, 86, 88, 90];
                 const combo = o.combo || 0;
                 const tier = Math.min(4, Math.floor(combo / 5));
@@ -6369,148 +6383,252 @@ function createDefaultSurvivalItems() {
                 const idx = Math.min(penta.length - 1, tier + this._revealSeq + Math.floor(Math.random() * 2));
                 const freq = this._f(penta[idx] + (Math.random() - 0.5) * 0.35);
                 const pan = (Math.random() - 0.5) * 0.3;
-                this._marimba(freq, 0.26, t, pan, 0.22);
+                const vel = 0.22 + Math.random() * 0.07;
+                if (this._revealSeq === 2) {
+                    this._harp(freq, vel, t, pan, 0.24);
+                } else {
+                    this._marimba(freq, vel, t, pan, 0.22);
+                }
                 this._celesta(freq * 2, 0.05, t + 0.005, pan, 0.3);
             }
 
             _sFirstReveal(t) {
-                // 首次揭开：D 大调上行琶音 + 弦乐铺底 + 星尘
-                const arp = [62, 66, 69, 74, 78];
-                for (let i = 0; i < arp.length; i++) {
-                    this._celesta(this._f(arp[i]), 0.125, t + i * 0.072, (i - 2) * 0.12, 0.3);
+                // 首次揭开：多组 D 大调上行琶音 + 对应和弦铺底 + 星尘
+                const arps = [
+                    { arp: [62, 66, 69, 74, 78], pad: [50, 62, 66, 69] },
+                    { arp: [64, 69, 71, 76, 81], pad: [52, 64, 67, 71] },
+                    { arp: [66, 69, 74, 78, 81], pad: [54, 66, 69, 74] }
+                ];
+                const set = arps[this._nextSeq('firstReveal', arps.length)];
+                for (let i = 0; i < set.arp.length; i++) {
+                    this._celesta(this._f(set.arp[i]), 0.115 + Math.random() * 0.02, t + i * (0.068 + Math.random() * 0.008), (i - 2) * 0.12, 0.3);
                 }
-                this._pad([50, 62, 66, 69], 0.055, t + 0.04, 0.55, 0.5);
-                this._sparkle([86, 90, 93], 0.045, t + 0.33, 0.055, 0.45);
-                this._noise({ at: t + 0.08, gain: 0.03, attack: 0.1, decay: 0.45, filter: { type: 'highpass', freq: 5200, q: 0.6 }, send: 0.5 });
+                this._pad(set.pad, 0.055, t + 0.04, 0.55, 0.5);
+                this._sparkle([set.arp[3] + 12, set.arp[4] + 12, set.arp[4] + 16], 0.045, t + 0.33, 0.055, 0.45);
+                this._noise({ at: t + 0.08, gain: 0.03, attack: 0.1, decay: 0.45, filter: { type: 'highpass', freq: 5000 + Math.random() * 600, q: 0.6 }, send: 0.5 });
             }
 
             _sFlag(t) {
-                // 落旗：木质感 "tok" + 小钟
-                this._note({ at: t, freq: 220, freqEnd: 118, glide: 0.055, type: 'sine', gain: 0.26, attack: 0.002, decay: 0.085, send: 0.1 });
-                this._noise({ at: t, gain: 0.11, attack: 0.001, decay: 0.028, filter: { type: 'bandpass', freq: 1900, q: 1.5 }, send: 0.08 });
-                this._fm({ at: t + 0.02, freq: this._f(81), dur: 0.24, gain: 0.07, ratio: 4, index: 1.2, send: 0.32 });
+                // 落旗：木质 "tok" + 小钟，音高与声像随机游走
+                const thump = 200 + Math.random() * 40;
+                const bell = this._pick([81, 83, 86, 88, 90]);
+                const pan = (Math.random() - 0.5) * 0.25;
+                this._note({ at: t, freq: thump, freqEnd: 108 + Math.random() * 20, glide: 0.055, type: 'sine', gain: 0.24 + Math.random() * 0.05, attack: 0.002, decay: 0.085, pan, send: 0.1 });
+                this._noise({ at: t, gain: 0.09 + Math.random() * 0.03, attack: 0.001, decay: 0.028, filter: { type: 'bandpass', freq: 1700 + Math.random() * 500, q: 1.5 }, pan, send: 0.08 });
+                this._fm({ at: t + 0.02, freq: this._f(bell + (Math.random() - 0.5) * 0.2), dur: 0.24, gain: 0.065 + Math.random() * 0.02, ratio: 4, index: 1.2, pan: -pan, send: 0.32 });
             }
 
             _sExpandSuccess(t) {
-                const seq = [69, 74, 78, 81];
-                for (let i = 0; i < seq.length; i++) {
-                    this._celesta(this._f(seq[i]), 0.105, t + i * 0.042, (i - 1.5) * 0.12, 0.3);
+                // 快速展开成功：六组 D 大调琶音轮换 + 钢片琴 / 竖琴音色交替 + 节奏微变
+                const motifs = [
+                    [69, 74, 78, 81],
+                    [74, 78, 81, 86],
+                    [76, 81, 83, 88],
+                    [67, 71, 74, 79],
+                    [66, 69, 74, 78],
+                    [78, 81, 86, 90]
+                ];
+                const motif = motifs[this._nextSeq('expandSuccess', motifs.length)];
+                const step = 0.036 + Math.random() * 0.014;
+                const useHarp = Math.random() < 0.35;
+                for (let i = 0; i < motif.length; i++) {
+                    const at = t + i * step;
+                    const pan = (i - 1.5) * 0.12 + (Math.random() - 0.5) * 0.06;
+                    const gain = 0.095 + Math.random() * 0.025;
+                    if (useHarp) this._harp(this._f(motif[i]), gain, at, pan, 0.3);
+                    else this._celesta(this._f(motif[i]), gain, at, pan, 0.3);
                 }
-                this._sparkle([90], 0.035, t + 0.18, 0.02, 0.35);
+                this._sparkle([this._pick([88, 90, 93, 95])], 0.035, t + motif.length * step + 0.01, 0.02, 0.35);
             }
 
             _sExpandFail(t) {
-                this._note({ at: t, freq: this._f(64), freqEnd: this._f(61), glide: 0.1, type: 'triangle', gain: 0.09, attack: 0.008, decay: 0.13, filter: { type: 'lowpass', freq: 850, q: 0.7 }, send: 0.1 });
-                this._note({ at: t + 0.11, freq: this._f(59), freqEnd: this._f(57), glide: 0.1, type: 'triangle', gain: 0.075, attack: 0.008, decay: 0.17, filter: { type: 'lowpass', freq: 650, q: 0.7 }, send: 0.1 });
+                // 快速展开失败：五组柔和的 D 大调下行双音 + 三种闷音音色轮换
+                const motifs = [
+                    [[64, 61], [59, 57]],
+                    [[66, 64], [62, 59]],
+                    [[62, 59], [57, 54]],
+                    [[69, 67], [64, 62]],
+                    [[71, 69], [66, 64]]
+                ];
+                const motif = motifs[this._nextSeq('expandFail', motifs.length)];
+                const timbre = this._nextSeq('expandFailTimbre', 3);
+                const pan = (Math.random() - 0.5) * 0.3;
+                for (let i = 0; i < motif.length; i++) {
+                    const pair = motif[i];
+                    const at = t + i * (0.1 + Math.random() * 0.02);
+                    const gain = 0.085 + Math.random() * 0.015;
+                    if (timbre === 0) {
+                        this._note({ at, freq: this._f(pair[0]), freqEnd: this._f(pair[1]), glide: 0.1, type: 'triangle', gain, attack: 0.008, decay: 0.13 + i * 0.03, filter: { type: 'lowpass', freq: 820 + i * 60, q: 0.7 }, pan, send: 0.1 });
+                    } else if (timbre === 1) {
+                        this._marimba(this._f(pair[1]), gain * 0.9, at, pan, 0.15);
+                        this._note({ at, freq: this._f(pair[0]), type: 'sine', gain: gain * 0.6, attack: 0.006, decay: 0.1, filter: { type: 'lowpass', freq: 900, q: 0.6 }, pan, send: 0.1 });
+                    } else {
+                        this._fm({ at, freq: this._f(pair[0]), dur: 0.16, gain: gain * 0.85, ratio: 2, index: 0.9, pan, send: 0.12 });
+                        this._note({ at: at + 0.06, freq: this._f(pair[1]), type: 'sine', gain: gain * 0.55, attack: 0.01, decay: 0.14, filter: { type: 'lowpass', freq: 760, q: 0.6 }, pan, send: 0.1 });
+                    }
+                }
             }
 
             _sExplosion(t) {
-                // 踩雷：低频下潜 + 低通扫频噪声 + 中频炸裂 + 碎屑余响
-                this._note({ at: t, freq: 135, freqEnd: 34, glide: 0.6, type: 'sine', gain: 0.6, attack: 0.004, decay: 0.85, send: 0.35 });
-                this._noise({ at: t, gain: 0.48, attack: 0.003, decay: 0.62, filter: { type: 'lowpass', freq: 2800, end: 130, time: 0.5, q: 0.8 }, send: 0.4 });
-                this._noise({ at: t, gain: 0.2, attack: 0.001, decay: 0.09, filter: { type: 'bandpass', freq: 1500, end: 480, time: 0.08, q: 0.9 }, send: 0.25 });
-                for (let i = 0; i < 4; i++) {
-                    this._noise({ at: t + 0.09 + Math.random() * 0.24, gain: 0.05 + Math.random() * 0.04, attack: 0.001, decay: 0.045 + Math.random() * 0.06, filter: { type: 'bandpass', freq: 800 + Math.random() * 1500, q: 2 }, pan: (Math.random() - 0.5) * 0.8, send: 0.3 });
+                // 踩雷：低频下潜 + 低通扫频噪声 + 中频炸裂 + 碎屑余响（参数随机浮动）
+                const drop = 120 + Math.random() * 30;
+                const endF = 30 + Math.random() * 8;
+                const sweep = 2400 + Math.random() * 600;
+                this._note({ at: t, freq: drop, freqEnd: endF, glide: 0.55 + Math.random() * 0.1, type: 'sine', gain: 0.58 + Math.random() * 0.06, attack: 0.004, decay: 0.8 + Math.random() * 0.12, send: 0.35 });
+                this._noise({ at: t, gain: 0.46 + Math.random() * 0.06, attack: 0.003, decay: 0.58 + Math.random() * 0.1, filter: { type: 'lowpass', freq: sweep, end: 110 + Math.random() * 50, time: 0.5, q: 0.8 }, send: 0.4 });
+                this._noise({ at: t, gain: 0.18 + Math.random() * 0.05, attack: 0.001, decay: 0.08 + Math.random() * 0.03, filter: { type: 'bandpass', freq: 1300 + Math.random() * 500, end: 420 + Math.random() * 150, time: 0.08, q: 0.9 }, pan: (Math.random() - 0.5) * 0.3, send: 0.25 });
+                const debris = 3 + Math.floor(Math.random() * 3);
+                for (let i = 0; i < debris; i++) {
+                    this._noise({ at: t + 0.08 + Math.random() * 0.26, gain: 0.045 + Math.random() * 0.045, attack: 0.001, decay: 0.04 + Math.random() * 0.07, filter: { type: 'bandpass', freq: 700 + Math.random() * 1700, q: 2 }, pan: (Math.random() - 0.5) * 0.85, send: 0.3 });
                 }
             }
 
             _sCombo(t, o) {
-                // 连击：随连击档位升高的钟琴琶音
+                // 连击：随连击档位升高的钟琴琶音（每档两套变体轮换）
                 const combo = o.combo || 5;
                 const tier = Math.max(0, Math.min(4, Math.floor(combo / 5) - 1));
                 const sets = [
-                    [74, 78, 81],
-                    [76, 81, 83],
-                    [78, 81, 86],
-                    [79, 83, 88],
-                    [81, 86, 90]
+                    [[74, 78, 81], [76, 78, 83]],
+                    [[76, 81, 83], [78, 83, 86]],
+                    [[78, 81, 86], [79, 83, 88]],
+                    [[79, 83, 88], [81, 83, 86]],
+                    [[81, 86, 90], [83, 86, 93]]
                 ];
-                const notes = sets[tier];
+                const notes = sets[tier][this._nextSeq('combo' + tier, 2)];
+                const panShift = (Math.random() - 0.5) * 0.2;
                 for (let i = 0; i < notes.length; i++) {
-                    this._fm({ at: t + i * 0.055, freq: this._f(notes[i]), dur: 0.5, gain: 0.11, ratio: 3.5, index: 1.8, pan: (i - 1) * 0.25, send: 0.35 });
+                    this._fm({ at: t + i * (0.05 + Math.random() * 0.01), freq: this._f(notes[i]), dur: 0.5, gain: 0.105 + Math.random() * 0.02, ratio: 3.5, index: 1.8, pan: (i - 1) * 0.25 + panShift, send: 0.35 });
                 }
-                this._sparkle([98, 102], 0.035, t + 0.17, 0.045, 0.45);
-                this._noise({ at: t, gain: 0.025, attack: 0.05, decay: 0.3, filter: { type: 'highpass', freq: 6000, q: 0.5 }, send: 0.5 });
+                this._sparkle([this._pick([98, 100]), this._pick([102, 105])], 0.035, t + 0.17, 0.045, 0.45);
+                this._noise({ at: t, gain: 0.025, attack: 0.05, decay: 0.3, filter: { type: 'highpass', freq: 5800 + Math.random() * 600, q: 0.5 }, send: 0.5 });
             }
 
             _sSpecial(t) {
-                // 特殊格：钟音 + 竖琴上行 + 星尘
-                this._fm({ at: t, freq: this._f(74), dur: 0.7, gain: 0.12, ratio: 3.5, index: 2.2, send: 0.4 });
-                this._fm({ at: t + 0.07, freq: this._f(81), dur: 0.75, gain: 0.1, ratio: 3.5, index: 2.0, pan: 0.2, send: 0.4 });
-                this._harp(this._f(86), 0.09, t + 0.13, -0.15, 0.35);
-                this._harp(this._f(90), 0.075, t + 0.19, 0.15, 0.35);
-                this._sparkle([93, 98], 0.04, t + 0.24, 0.05, 0.5);
+                // 特殊格：多组钟音 + 竖琴上行 + 星尘
+                const sets = [
+                    { a: 74, b: 81, arp: [86, 90], spark: [93, 98] },
+                    { a: 76, b: 83, arp: [88, 93], spark: [95, 100] },
+                    { a: 78, b: 86, arp: [90, 93], spark: [98, 102] },
+                    { a: 72, b: 79, arp: [84, 88], spark: [91, 95] }
+                ];
+                const set = sets[this._nextSeq('special', sets.length)];
+                const pan = (Math.random() - 0.5) * 0.2;
+                this._fm({ at: t, freq: this._f(set.a), dur: 0.7, gain: 0.12, ratio: 3.5, index: 2.2, pan: pan - 0.1, send: 0.4 });
+                this._fm({ at: t + 0.07, freq: this._f(set.b), dur: 0.75, gain: 0.1, ratio: 3.5, index: 2.0, pan: pan + 0.2, send: 0.4 });
+                this._harp(this._f(set.arp[0]), 0.09, t + 0.13, -0.15, 0.35);
+                this._harp(this._f(set.arp[1]), 0.075, t + 0.19, 0.15, 0.35);
+                this._sparkle(set.spark, 0.04, t + 0.24, 0.05, 0.5);
             }
 
             _sPowerup(t) {
-                const seq = [62, 69, 74, 78];
-                for (let i = 0; i < seq.length; i++) {
-                    this._celesta(this._f(seq[i]), 0.1, t + i * 0.058, (i - 1.5) * 0.12, 0.32);
+                // 多组上行琶音轮换 + 钢片琴 / 竖琴交替
+                const motifs = [
+                    [62, 69, 74, 78],
+                    [64, 69, 74, 76],
+                    [66, 69, 74, 78],
+                    [69, 74, 78, 81],
+                    [67, 74, 79, 83]
+                ];
+                const motif = motifs[this._nextSeq('powerup', motifs.length)];
+                const useHarp = Math.random() < 0.4;
+                for (let i = 0; i < motif.length; i++) {
+                    const at = t + i * (0.052 + Math.random() * 0.012);
+                    const pan = (i - 1.5) * 0.12;
+                    if (useHarp) this._harp(this._f(motif[i]), 0.095, at, pan, 0.32);
+                    else this._celesta(this._f(motif[i]), 0.1, at, pan, 0.32);
                 }
                 this._pad([50, 62, 66, 69], 0.045, t + 0.02, 0.35, 0.5);
-                this._sparkle([86, 90], 0.035, t + 0.22, 0.05, 0.45);
+                this._sparkle([this._pick([86, 88, 90]), this._pick([90, 93, 95])], 0.035, t + 0.22, 0.05, 0.45);
             }
 
             _sItem(t) {
-                // 生存道具：上升气流 + 双钟音
-                this._noise({ at: t, gain: 0.05, attack: 0.16, decay: 0.3, filter: { type: 'bandpass', freq: 600, end: 3600, time: 0.34, q: 1.1 }, send: 0.4 });
-                this._fm({ at: t + 0.16, freq: this._f(81), dur: 0.55, gain: 0.11, ratio: 4, index: 1.6, pan: -0.15, send: 0.4 });
-                this._fm({ at: t + 0.23, freq: this._f(86), dur: 0.6, gain: 0.1, ratio: 4, index: 1.5, pan: 0.15, send: 0.4 });
-                this._sparkle([90, 93], 0.035, t + 0.3, 0.045, 0.5);
+                // 生存道具：上升气流 + 双钟音（多组音高轮换）
+                const pairs = [[81, 86], [83, 88], [86, 90], [78, 83], [79, 86]];
+                const pair = pairs[this._nextSeq('item', pairs.length)];
+                const pan = (Math.random() - 0.5) * 0.2;
+                this._noise({ at: t, gain: 0.05, attack: 0.16, decay: 0.3, filter: { type: 'bandpass', freq: 520 + Math.random() * 160, end: 3200 + Math.random() * 700, time: 0.34, q: 1.1 }, pan, send: 0.4 });
+                this._fm({ at: t + 0.16, freq: this._f(pair[0]), dur: 0.55, gain: 0.11, ratio: 4, index: 1.6, pan: -0.15, send: 0.4 });
+                this._fm({ at: t + 0.23, freq: this._f(pair[1]), dur: 0.6, gain: 0.1, ratio: 4, index: 1.5, pan: 0.15, send: 0.4 });
+                this._sparkle([pair[1] + 4, pair[1] + 7], 0.035, t + 0.3, 0.045, 0.5);
             }
 
             _sAchievement(t) {
-                // 成就解锁：铜管上行 + 钟琴 + 星尘
+                // 成就解锁：铜管上行 + 钟琴 + 星尘（星尘音高随机）
                 const seq = [74, 78, 81, 86];
                 for (let i = 0; i < seq.length; i++) {
                     this._brass(this._f(seq[i]), 0.08, t + i * 0.09, 0.12, (i - 1.5) * 0.15, 0.4);
-                    this._fm({ at: t + i * 0.09, freq: this._f(seq[i] + 12), dur: 0.5, gain: 0.065, ratio: 4, index: 1.4, send: 0.4 });
+                    this._fm({ at: t + i * 0.09, freq: this._f(seq[i] + 12), dur: 0.5, gain: 0.065, ratio: 4, index: 1.4, pan: (i - 1.5) * 0.15, send: 0.4 });
                 }
                 this._pad([50, 62, 66, 69], 0.04, t, 0.5, 0.5);
-                this._sparkle([98, 102], 0.04, t + 0.36, 0.05, 0.5);
+                this._sparkle([this._pick([96, 98]), this._pick([100, 102]), this._pick([105, 107])], 0.04, t + 0.36, 0.05, 0.5);
             }
 
             _sEvent(t) {
-                // 随机事件：低沉钟声 + 神秘上升气流
-                this._partials({ at: t, freq: this._f(50), gain: 0.13, dur: 1.1, send: 0.5 });
-                this._noise({ at: t, gain: 0.045, attack: 0.22, decay: 0.42, filter: { type: 'bandpass', freq: 300, end: 2400, time: 0.5, q: 1.6 }, send: 0.5 });
-                this._fm({ at: t + 0.2, freq: this._f(62), dur: 0.8, gain: 0.075, ratio: 2.8, index: 2.4, send: 0.45 });
+                // 随机事件：低沉钟声 + 神秘上升气流（基音与扫频随机）
+                const bell = this._pick([50, 47, 45, 53]);
+                const sweepStart = 260 + Math.random() * 120;
+                this._partials({ at: t, freq: this._f(bell), gain: 0.13, dur: 1.1, send: 0.5 });
+                this._noise({ at: t, gain: 0.045, attack: 0.22, decay: 0.42, filter: { type: 'bandpass', freq: sweepStart, end: 2000 + Math.random() * 800, time: 0.5, q: 1.6 }, pan: (Math.random() - 0.5) * 0.3, send: 0.5 });
+                this._fm({ at: t + 0.2, freq: this._f(bell + 12), dur: 0.8, gain: 0.075, ratio: 2.8, index: 2.4, send: 0.45 });
             }
 
             _sTheme(t) {
-                // 主题切换：柔和气流 + 两音确认
-                this._noise({ at: t, gain: 0.04, attack: 0.12, decay: 0.32, filter: { type: 'bandpass', freq: 500, end: 2600, time: 0.35, q: 0.9 }, send: 0.45 });
-                this._celesta(this._f(74), 0.085, t + 0.1, -0.12, 0.35);
-                this._celesta(this._f(81), 0.075, t + 0.2, 0.12, 0.35);
+                // 主题切换：柔和气流 + 两音确认（多组音高轮换）
+                const pairs = [[74, 81], [76, 83], [78, 86], [81, 86]];
+                const pair = pairs[this._nextSeq('theme', pairs.length)];
+                const pan = (Math.random() - 0.5) * 0.2;
+                this._noise({ at: t, gain: 0.04, attack: 0.12, decay: 0.32, filter: { type: 'bandpass', freq: 450 + Math.random() * 150, end: 2400 + Math.random() * 500, time: 0.35, q: 0.9 }, pan, send: 0.45 });
+                this._celesta(this._f(pair[0]), 0.085, t + 0.1, pan - 0.12, 0.35);
+                this._celesta(this._f(pair[1]), 0.075, t + 0.2, pan + 0.12, 0.35);
             }
 
             _sSave(t) {
-                this._harp(this._f(74), 0.09, t, -0.1, 0.3);
-                this._harp(this._f(81), 0.08, t + 0.075, 0.1, 0.3);
+                const pairs = [[74, 81], [76, 83], [78, 86], [81, 86], [83, 88]];
+                const pair = pairs[this._nextSeq('save', pairs.length)];
+                const pan = (Math.random() - 0.5) * 0.2;
+                this._harp(this._f(pair[0]), 0.09, t, pan - 0.1, 0.3);
+                this._harp(this._f(pair[1]), 0.08, t + 0.07 + Math.random() * 0.02, pan + 0.1, 0.3);
             }
 
             _sError(t) {
-                // 教程误操作：柔和的不协和低音，不刺耳
-                this._note({ at: t, freq: this._f(53), type: 'triangle', gain: 0.11, attack: 0.006, decay: 0.16, filter: { type: 'lowpass', freq: 700, q: 0.8 }, send: 0.12 });
-                this._note({ at: t + 0.09, freq: this._f(52), type: 'triangle', gain: 0.1, attack: 0.006, decay: 0.2, filter: { type: 'lowpass', freq: 600, q: 0.8 }, send: 0.12 });
+                // 教程误操作：多组柔和的不协和低音，不刺耳
+                const motifs = [[53, 52], [52, 50], [55, 54], [50, 49]];
+                const pair = motifs[this._nextSeq('error', motifs.length)];
+                const pan = (Math.random() - 0.5) * 0.15;
+                this._note({ at: t, freq: this._f(pair[0]), type: 'triangle', gain: 0.11, attack: 0.006, decay: 0.16, filter: { type: 'lowpass', freq: 700, q: 0.8 }, pan, send: 0.12 });
+                this._note({ at: t + 0.09, freq: this._f(pair[1]), type: 'triangle', gain: 0.1, attack: 0.006, decay: 0.2, filter: { type: 'lowpass', freq: 600, q: 0.8 }, pan: -pan, send: 0.12 });
             }
 
             _sHint(t) {
-                // 提示：钟琴三音（A5 → D6 → F#6）
-                this._celesta(this._f(81), 0.09, t, -0.1, 0.4);
-                this._celesta(this._f(86), 0.085, t + 0.13, 0.1, 0.4);
-                this._fm({ at: t + 0.26, freq: this._f(90), dur: 0.5, gain: 0.045, ratio: 4, index: 1.2, send: 0.45 });
+                // 提示：多组钟琴三音动机轮换
+                const motifs = [
+                    [81, 86, 90],
+                    [78, 81, 86],
+                    [83, 86, 90],
+                    [74, 81, 86],
+                    [79, 83, 88]
+                ];
+                const motif = motifs[this._nextSeq('hint', motifs.length)];
+                const pan = (Math.random() - 0.5) * 0.2;
+                this._celesta(this._f(motif[0]), 0.09, t, pan - 0.1, 0.4);
+                this._celesta(this._f(motif[1]), 0.085, t + 0.12 + Math.random() * 0.02, pan + 0.1, 0.4);
+                this._fm({ at: t + 0.25, freq: this._f(motif[2]), dur: 0.5, gain: 0.045, ratio: 4, index: 1.2, pan, send: 0.45 });
             }
 
             _sStage(t) {
-                // 阶段庆祝：短促上行号角 + 定音鼓
-                const seq = [62, 66, 69, 74];
+                // 阶段庆祝：短促上行号角 + 定音鼓（三组动机轮换）
+                const motifs = [
+                    [62, 66, 69, 74],
+                    [66, 69, 74, 78],
+                    [69, 74, 78, 81]
+                ];
+                const seq = motifs[this._nextSeq('stage', motifs.length)];
                 for (let i = 0; i < seq.length; i++) {
                     this._brass(this._f(seq[i]), 0.065, t + i * 0.075, 0.1, (i - 1.5) * 0.12, 0.38);
                     this._celesta(this._f(seq[i] + 12), 0.06, t + i * 0.075, (i - 1.5) * 0.12, 0.35);
                 }
                 this._timpani(this._f(50), 0.16, t + 0.3, 0.3);
-                this._sparkle([86, 90, 93], 0.04, t + 0.3, 0.045, 0.45);
+                this._sparkle([seq[2] + 12, seq[3] + 12, seq[3] + 16], 0.04, t + 0.3, 0.045, 0.45);
             }
 
             _sWin(t) {
@@ -6527,7 +6645,9 @@ function createDefaultSurvivalItems() {
                     const isLast = ci === chords.length - 1;
                     this._pad(c.pad, isLast ? 0.06 : 0.05, at, isLast ? 0.9 : 0.32, 0.5);
                     for (let i = 0; i < c.harp.length; i++) {
-                        this._harp(this._f(c.harp[i]), isLast ? 0.075 : 0.06, at + i * 0.042, (i - c.harp.length / 2) * 0.1, 0.35);
+                        const hGain = (isLast ? 0.075 : 0.06) * (0.9 + Math.random() * 0.2);
+                        const hPan = (i - c.harp.length / 2) * 0.1 + (Math.random() - 0.5) * 0.06;
+                        this._harp(this._f(c.harp[i]), hGain, at + i * 0.042, hPan, 0.35);
                     }
                     this._timpani(this._f(c.bass), isLast ? 0.2 : 0.13, at, 0.35);
                 }
@@ -6537,7 +6657,7 @@ function createDefaultSurvivalItems() {
                 this._brass(this._f(86), 0.1, t + 1.26, 0.85, 0.0, 0.45);
                 this._brass(this._f(90), 0.07, t + 1.26, 0.85, 0.18, 0.45);
                 this._partials({ at: t + 1.26, freq: this._f(74), gain: 0.11, dur: 1.5, send: 0.55 });
-                this._sparkle([86, 90, 93, 98], 0.05, t + 1.34, 0.07, 0.5);
+                this._sparkle([this._pick([86, 88]), 90, this._pick([93, 95]), 98], 0.05, t + 1.34, 0.07, 0.5);
                 this._noise({ at: t + 1.3, gain: 0.03, attack: 0.2, decay: 0.9, filter: { type: 'highpass', freq: 5600, q: 0.5 }, send: 0.55 });
             }
 
@@ -6555,13 +6675,17 @@ function createDefaultSurvivalItems() {
             }
 
             _sPause(t) {
-                this._celesta(this._f(81), 0.075, t, -0.1, 0.3);
-                this._celesta(this._f(76), 0.065, t + 0.09, 0.1, 0.3);
+                const pairs = [[81, 76], [83, 78], [86, 81], [78, 74]];
+                const pair = pairs[this._nextSeq('pause', pairs.length)];
+                this._celesta(this._f(pair[0]), 0.075, t, -0.1, 0.3);
+                this._celesta(this._f(pair[1]), 0.065, t + 0.09, 0.1, 0.3);
             }
 
             _sResume(t) {
-                this._celesta(this._f(76), 0.075, t, 0.1, 0.3);
-                this._celesta(this._f(81), 0.07, t + 0.09, -0.1, 0.3);
+                const pairs = [[76, 81], [78, 83], [81, 86], [74, 78]];
+                const pair = pairs[this._nextSeq('resume', pairs.length)];
+                this._celesta(this._f(pair[0]), 0.075, t, 0.1, 0.3);
+                this._celesta(this._f(pair[1]), 0.07, t + 0.09, -0.1, 0.3);
             }
         }
 

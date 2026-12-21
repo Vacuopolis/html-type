@@ -2774,25 +2774,170 @@
 
         /* 帮助 */
         #help-modal .modal-content {
-            width: min(740px, 100%);
+            width: min(780px, 100%);
+            max-width: 100%;
+            max-height: min(88vh, 840px);
+            padding: 0;
             text-align: left;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
-        .help-content {
+        .help-head {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 22px 12px;
+        }
+        #help-modal .help-head h2 {
+            margin: 0 0 4px;
             text-align: left;
-            line-height: 1.65;
+            font-size: 24px;
+        }
+        .help-sub {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.5;
+            color: var(--ink-2);
+        }
+        .help-close-x {
+            flex: 0 0 auto;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--outline);
+            border-radius: 11px;
+            background: var(--surface-2);
+            color: var(--ink);
+            cursor: pointer;
+            box-shadow: 0 2px 0 var(--outline);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .help-close-x .icon {
+            width: 16px;
+            height: 16px;
+        }
+        .help-close-x:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 0 var(--outline);
+        }
+        .help-close-x:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 var(--outline);
+        }
+        body.dark .help-close-x {
+            box-shadow: 0 2px 0 #060A22;
+        }
+        .help-tools {
+            flex: 0 0 auto;
             display: flex;
             flex-direction: column;
             gap: 10px;
+            padding: 0 22px 12px;
+            border-bottom: 2px dashed rgba(27, 37, 89, 0.14);
+        }
+        body.dark .help-tools {
+            border-bottom-color: rgba(120, 150, 255, 0.2);
+        }
+        .help-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 42px;
+            padding: 0 12px;
+            background: var(--surface-2);
+            border: 2px solid var(--outline);
+            border-radius: 12px;
+            box-shadow: 2px 2px 0 rgba(27, 37, 89, 0.12);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        body.dark .help-search {
+            box-shadow: 2px 2px 0 #060A22;
+        }
+        .help-search:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 139, 255, 0.18);
+        }
+        .help-search > .icon {
+            flex: 0 0 auto;
+            width: 16px;
+            height: 16px;
+            color: var(--ink-3);
+        }
+        .help-search input {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 100%;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .help-search input::placeholder {
+            color: var(--ink-3);
+            font-weight: 500;
+        }
+        .help-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .help-chip {
+            padding: 5px 11px;
+            border: 2px solid var(--outline);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--ink-2);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .help-chip:hover {
+            transform: translateY(-1px);
+            color: var(--ink);
+        }
+        .help-chip.is-active {
+            background: linear-gradient(180deg, #6FE3FF 0%, #3B8BFF 100%);
+            color: #fff;
+            text-shadow: 0 1px 0 rgba(27, 37, 89, 0.35);
+            box-shadow: 0 2px 0 var(--outline);
+        }
+        .help-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 14px 22px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: left;
+            scrollbar-width: thin;
+            scrollbar-color: var(--line-strong) transparent;
         }
         .help-section {
             margin: 0;
-            padding: 13px 15px;
+            padding: 14px 16px;
             background: var(--surface-2);
             border: 2px solid var(--outline);
             border-left: 6px solid var(--accent);
             border-radius: 14px;
             transition: none;
             box-shadow: 2px 2px 0 rgba(27, 37, 89, 0.12);
+        }
+        .help-section[hidden] {
+            display: none;
         }
         body.dark .help-section {
             box-shadow: 2px 2px 0 #060A22;
@@ -2809,15 +2954,187 @@
             font-weight: 800;
             text-shadow: none;
         }
-        .help-section h3 .icon { width: 17px; height: 17px; color: var(--accent); }
-        .help-section ul { margin: 0 0 0 18px; padding: 0; }
-        .help-section li {
-            margin-bottom: 4px;
+        .help-subhead {
+            margin-top: 14px !important;
+            padding-top: 12px;
+            border-top: 2px dashed rgba(27, 37, 89, 0.14);
+        }
+        body.dark .help-subhead {
+            border-top-color: rgba(120, 150, 255, 0.2);
+        }
+        .help-ico {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            background: rgba(59, 139, 255, 0.14);
+            color: var(--accent);
+        }
+        .help-ico .icon {
+            width: 16px;
+            height: 16px;
+        }
+        .help-section:nth-child(3n+2) .help-ico {
+            background: rgba(255, 92, 158, 0.14);
+            color: var(--pink);
+        }
+        .help-section:nth-child(3n) .help-ico {
+            background: rgba(255, 176, 32, 0.18);
+            color: var(--yellow-deep);
+        }
+        .help-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .help-list li {
+            position: relative;
+            margin: 0;
+            padding-left: 14px;
             font-size: 13px;
             font-weight: 500;
+            line-height: 1.6;
             color: var(--ink-2);
         }
-        .help-section strong { color: var(--ink); font-weight: 800; }
+        .help-list li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 6px;
+            height: 6px;
+            border-radius: 2px;
+            background: var(--accent);
+            transform: rotate(45deg);
+        }
+        .help-list li[hidden] {
+            display: none;
+        }
+        .help-section strong {
+            color: var(--ink);
+            font-weight: 800;
+        }
+        .help-keygrid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 16px;
+            align-items: start;
+        }
+        .help-keycol {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+        .help-keycol[hidden] {
+            display: none;
+        }
+        .help-keycol-title {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: var(--ink-3);
+        }
+        .help-keyrow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--ink-2);
+        }
+        .help-keyrow[hidden] {
+            display: none;
+        }
+        .help-kbd {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            padding: 3px 8px;
+            background: linear-gradient(180deg, #FFE77A, #FFC53D);
+            border: 1.5px solid var(--outline);
+            border-radius: 7px;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 800;
+            color: #1B2559;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            box-shadow: 1.5px 1.5px 0 var(--outline);
+        }
+        body.dark .help-kbd {
+            color: #1B2559;
+            border-color: #070B24;
+            box-shadow: 1.5px 1.5px 0 #060A22;
+        }
+        .help-tag {
+            display: inline-flex;
+            align-items: center;
+            margin: 0 3px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(59, 139, 255, 0.12);
+            color: var(--accent);
+            font-family: var(--font-num);
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        body.dark .help-tag {
+            background: rgba(79, 216, 255, 0.16);
+            color: #7FE6FF;
+        }
+        .help-note {
+            margin: 8px 0 0;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
+            color: var(--ink-3);
+        }
+        .help-empty {
+            margin: 4px 0 8px;
+            padding: 18px 14px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-3);
+            background: var(--surface-2);
+            border: 2px dashed var(--line-strong);
+            border-radius: 14px;
+        }
+        .help-empty[hidden] {
+            display: none;
+        }
+        .help-foot {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 22px 16px;
+            border-top: 2px dashed rgba(27, 37, 89, 0.14);
+        }
+        body.dark .help-foot {
+            border-top-color: rgba(120, 150, 255, 0.2);
+        }
+        .help-count {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink-3);
+        }
+        .help-foot .btn {
+            margin: 0;
+        }
 
         /* 结算面板 */
         #game-over-modal .modal-content {
@@ -4179,6 +4496,67 @@
                 font-size: 24px;
                 padding: 18px 26px;
             }
+            #help-modal {
+                padding: 0;
+                align-items: stretch;
+            }
+            #help-modal .modal-content {
+                width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                max-height: none;
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                background: var(--surface);
+                box-shadow: none;
+            }
+            body.dark #help-modal .modal-content {
+                box-shadow: none;
+            }
+            .help-head {
+                padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 8px;
+            }
+            #help-modal .help-head h2 {
+                font-size: 21px;
+            }
+            .help-sub {
+                font-size: 12px;
+            }
+            .help-tools {
+                padding: 0 14px 10px;
+            }
+            .help-chips {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                margin: 0 -14px;
+                padding: 2px 14px 4px;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+            }
+            .help-chips::-webkit-scrollbar {
+                display: none;
+            }
+            .help-chip {
+                flex: 0 0 auto;
+            }
+            .help-content {
+                padding: 12px 14px 4px;
+                gap: 10px;
+            }
+            .help-section {
+                padding: 12px 12px 12px 14px;
+            }
+            .help-keygrid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .help-foot {
+                padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+            }
+            .help-foot .btn {
+                padding: 9px 22px;
+            }
             .tutorial-highlight {
                 transform: scale(1.05);
             }
@@ -5020,123 +5398,146 @@
     <!-- 帮助模态框 -->
     <aside class="modal" id="help-modal" role="dialog" aria-modal="true" aria-label="游戏帮助">
         <div class="modal-content">
-            <h2>游戏帮助</h2>
-            <div class="help-content">
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>游戏玩法</h3>
-                    <ul>
-                        <li>若是初次游玩推荐先去"模式选择"内开始"教学模式"了解更详细的游玩方法</li>
-                        <li>首次鼠标左键（手机端默认长按）格子将会揭开，此时游戏正式开始，请避免踩到地雷</li>
-                        <li>显示的数字表示以数字为中心周围8个格子的地雷数量</li>
-                        <li>揭开所有非地雷格子即可获胜</li>
-                        <li>当标记的地雷数和数字匹配时，点击数字可直接翻开周围的安全区域</li>
-                    </ul>
+            <div class="help-head">
+                <div>
+                    <h2>游戏帮助</h2>
+                    <p class="help-sub">规则、操作、模式、道具、快捷键，都在这。</p>
                 </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg>操作方式</h3>
-                    <ul>
-                        <li><strong>电脑端：</strong></li>
-                        <li>- 鼠标右键：标记旗帜（旗帜→问号→空白 以此循环）</li>
-                        <li>- 鼠标左键：直接打开方块</li>
-                        <li>- 双击数字：当标记地雷数匹配时，将自动展开周围安全区域</li>
-                        <li><strong>移动端：</strong></li>
-                        <li>- 点击：标记旗帜（旗帜→问号→空白 以此循环）</li>
-                        <li>- 长按：直接打开方块</li>
-                        <li>- 点击数字：当标记地雷数匹配时，将自动展开周围安全区域</li>
-                        <li><strong>注意：</strong>可在"个性化设置"中自定义操作方式</li>
-                    </ul>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-puzzle"/></svg>游戏模式</h3>
-                    <ul>
-                        <li><strong>经典模式</strong>：传统扫雷模式</li>
-                        <li><strong>极速模式</strong>：毫秒级计时，连击时间加成，难度时间限制（初级180s/中级300s/高级600s）</li>
-                        <li><strong>生存模式</strong>：生命值系统，道具与得分，随机事件，阶段挑战</li>
-                    </ul>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-tool"/></svg>功能说明</h3>
-                    <ul>
-                        <li><strong>缩放控制</strong>：点击缩放按钮调整格子大小</li>
-                        <li><strong>小地图</strong>：点击后将导航至所点位置（仅在棋盘不能完全显示时出现）</li>
-                        <li><strong>滚动查看</strong>：游戏板支持滚动浏览</li>
-                        <li><strong>连击系统</strong>：连续成功排雷的操作可获得更多加分</li>
-                        <li><strong>进度条</strong>：显示当前游戏完成的进度</li>
-                        <li><strong>智能提示</strong>：基于逻辑推理的人性化提示（可获知原因）</li>
-                        <li><strong>存档功能</strong>：可保存和加载当前进度，包括游戏状态、成就、设置等</li>
-                    </ul>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg>生存模式道具与得分</h3>
-                    <ul>
-                        <li><strong>得分系统</strong>：每揭开一个格子得10分，连击加成额外得分</li>
-                        <li><strong>时间暂停</strong>：消耗50分，暂停计时器30秒（暂停期间可正常操作棋盘）</li>
-                        <li><strong>透视镜</strong>：消耗80分，显示随机区域未标记格子的地雷位置</li>
-                        <li><strong>安全探测</strong>：消耗60分，高亮显示安全格子</li>
-                        <li><strong>自动标记</strong>：消耗40分，自动标记明显的地雷</li>
-                        <li><strong>特殊格子</strong>：闪烁格子将提供额外分数奖励</li>
-                        <li><strong>快捷键</strong>：按1-4可快速使用对应道具</li>
-                    </ul>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg>生存模式随机事件</h3>
-                    <ul>
-                        <li><strong><svg class="icon" aria-hidden="true"><use href="#i-flame"/></svg>地雷风暴</strong>：随机3-5个未标记地雷位置闪烁警示5秒，屏幕震动+红色氛围光，帮助识别危险区域</li>
-                        <li><strong><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>护盾</strong>：激活护盾抵消一次踩雷伤害，持续2分钟或使用后消失；已有护盾时转化为50分</li>
-                        <li><strong><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>时间倒流</strong>：计时器回退15秒，紫色闪光特效，延长生存时间</li>
-                        <li><strong><svg class="icon" aria-hidden="true"><use href="#i-skull"/></svg>暗幕</strong>：随机6-10个已揭开的数字格子被遮蔽8秒，暗色氛围光+格子变暗，增加推理难度</li>
-                        <li><strong><svg class="icon" aria-hidden="true"><use href="#i-gift"/></svg>宝箱</strong>：随机获得50-300分奖励（概率加权：50-100分40%、100-150分35%、150-200分20%、200-300分5%），金色闪光特效</li>
-                        <li><strong><svg class="icon" aria-hidden="true"><use href="#i-swirl"/></svg>混乱</strong>：随机交换3对未揭开且未标记格子的内容，屏幕震动+粉紫氛围光，打乱棋盘布局</li>
-                    </ul>
-                    <p style="font-size:12px;color:#888;margin-top:5px;">随机事件每30秒触发一次，暂停期间不触发</p>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>存档系统</h3>
-                    <ul>
-                        <li><strong>保存进度</strong>：保存当前游戏状态，可随时继续</li>
-                        <li><strong>加载存档</strong>：从已保存的存档中恢复游戏</li>
-                        <li><strong>管理存档</strong>：可加载、删除和查看存档文件</li>
-                        <li><strong>自动保存</strong>：游戏会自动保存设置和成就进度</li>
-                        <li><strong>临时存档</strong>：自动保存后的存档将会被存于此</li>
-                    </ul>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>成就系统</h3>
-                    <ul>
-                        <li><strong>基础成就</strong>：首次胜利、完美游戏、幸运玩家等</li>
-                        <li><strong>速度成就</strong>：极速通关、决策如风</li>
-                        <li><strong>连击成就</strong>：连击大师(20连击)、连击传奇(50连击)</li>
-                        <li><strong>难度成就</strong>：中级征服、专家之路、巨型征服者</li>
-                        <li><strong>模式成就</strong>：极速英雄、生存之王、生存大师、道具收藏家、事件幸存者</li>
-                        <li><strong>累计成就</strong>：地雷猎手、时间大师、百战老兵</li>
-                        <li><strong>技巧成就</strong>：效率之星、标记专家、常胜将军</li>
-                        <li><strong>点击成就卡片</strong>：可查看详细解锁条件和进度</li>
-                    </ul>
-                </div>
-                <div class="help-section">
-                    <h3><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg>键盘快捷键</h3>
-                    <ul>
-                        <li><strong>R</strong>：重新开始</li>
-                        <li><strong>P</strong>：暂停/继续</li>
-                        <li><strong>H</strong>：获取提示</li>
-                        <li><strong>+/-</strong>：缩放游戏板</li>
-                        <li><strong>0</strong>：重置缩放</li>
-                        <li><strong>Ctrl+Z</strong>：撤销操作</li>
-                        <li><strong>Ctrl+S</strong>：快速保存</li>
-                        <li><strong>Ctrl+L</strong>：快速加载</li>
-                        <li><strong>极速模式：</strong></li>
-                        <li>- <strong>Space</strong>：快速揭开当前悬停格子</li>
-                        <li>- <strong>F</strong>：快速标记当前悬停格子</li>
-                        <li><strong>生存模式：</strong></li>
-                        <li>- <strong>1</strong>：使用时间暂停</li>
-                        <li>- <strong>2</strong>：使用透视镜</li>
-                        <li>- <strong>3</strong>：使用安全探测</li>
-                        <li>- <strong>4</strong>：使用自动标记</li>
-                    </ul>
+                <button type="button" class="help-close-x" id="btn-close-help-x" aria-label="关闭帮助">
+                    <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+                </button>
+            </div>
+            <div class="help-tools">
+                <label class="help-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input type="search" id="help-search-input" placeholder="搜一下：插旗、护盾、Ctrl+Z" autocomplete="off" enterkeyhint="search">
+                </label>
+                <div class="help-chips" id="help-chips" role="tablist" aria-label="帮助分类">
+                    <button type="button" class="help-chip is-active" data-cat="all" role="tab" aria-selected="true">全部</button>
+                    <button type="button" class="help-chip" data-cat="basics" role="tab" aria-selected="false">玩法</button>
+                    <button type="button" class="help-chip" data-cat="controls" role="tab" aria-selected="false">操作</button>
+                    <button type="button" class="help-chip" data-cat="modes" role="tab" aria-selected="false">模式</button>
+                    <button type="button" class="help-chip" data-cat="features" role="tab" aria-selected="false">功能</button>
+                    <button type="button" class="help-chip" data-cat="survival" role="tab" aria-selected="false">生存</button>
+                    <button type="button" class="help-chip" data-cat="saves" role="tab" aria-selected="false">存档</button>
+                    <button type="button" class="help-chip" data-cat="achievements" role="tab" aria-selected="false">成就</button>
+                    <button type="button" class="help-chip" data-cat="keys" role="tab" aria-selected="false">快捷键</button>
                 </div>
             </div>
-            <div class="modal-buttons">
-                <button class="btn" id="btn-close-help">关闭</button>
+            <div class="help-content" id="help-content">
+                <section class="help-section" data-cat="basics">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span>怎么玩</h3>
+                    <ul class="help-list">
+                        <li class="help-item">第一次点开的格子必定安全，还会带出一片空白区。</li>
+                        <li class="help-item">数字表示周围 8 格里有几颗雷；空白格说明周围一颗雷也没有。</li>
+                        <li class="help-item">翻开全部安全格就过关；把所有雷都插对旗也会直接判胜。</li>
+                        <li class="help-item">数字周围的旗数等于数字本身时，点这个数字能一次翻开周围剩下的安全格。</li>
+                        <li class="help-item">想从头学一遍，去「模式选择」开教学模式，24 步带你走完整局。</li>
+                    </ul>
+                </section>
+                <section class="help-section" data-cat="controls">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-gamepad"/></svg></span>操作方式</h3>
+                    <div class="help-keygrid">
+                        <div class="help-keycol">
+                            <span class="help-keycol-title">电脑</span>
+                            <div class="help-keyrow help-item"><span class="help-kbd">左键</span><span>翻开格子</span></div>
+                            <div class="help-keyrow help-item"><span class="help-kbd">右键</span><span>插旗 → 问号 → 取消，循环切换</span></div>
+                            <div class="help-keyrow help-item"><span class="help-kbd">双击数字</span><span>快速展开周围安全格</span></div>
+                        </div>
+                        <div class="help-keycol">
+                            <span class="help-keycol-title">手机</span>
+                            <div class="help-keyrow help-item"><span class="help-kbd">轻点</span><span>插旗 → 问号 → 取消，循环切换</span></div>
+                            <div class="help-keyrow help-item"><span class="help-kbd">长按</span><span>翻开格子</span></div>
+                            <div class="help-keyrow help-item"><span class="help-kbd">点数字</span><span>快速展开周围安全格</span></div>
+                        </div>
+                    </div>
+                    <p class="help-note">手感不合？「个性化设置」里能改操作方式。</p>
+                </section>
+                <section class="help-section" data-cat="modes">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-puzzle"/></svg></span>三种模式</h3>
+                    <ul class="help-list">
+                        <li class="help-item"><strong>经典</strong>：传统扫雷。初级 9×9（10 雷）、中级 16×16（40 雷）、高级 16×30（99 雷）、巨型 30×50（300 雷），也能自己设盘面。</li>
+                        <li class="help-item"><strong>极速</strong>：毫秒计时，限时扫完。初级 180 秒、中级 300 秒、高级 600 秒、巨型 900 秒，自定义 300 秒。剩 30 秒时计时器变红。</li>
+                        <li class="help-item">极速连击加时：5 连 +3 秒、10 连 +5 秒、15 连 +8 秒、20 连 +10 秒；20 连之后每 10 连再加 10 秒。</li>
+                        <li class="help-item"><strong>生存</strong>：默认 3 条命，可在自定义里设 1–10 条。踩雷扣 1 条，命用完结束。每翻开一格得 10 分，连击每 5 层再加 5 分。</li>
+                    </ul>
+                </section>
+                <section class="help-section" data-cat="features">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-tool"/></svg></span>常用功能</h3>
+                    <ul class="help-list">
+                        <li class="help-item"><strong>提示</strong>：按逻辑推理指出下一步，并说明原因。快捷键 H。</li>
+                        <li class="help-item"><strong>撤销</strong>：最多退回 50 步。快捷键 Ctrl+Z。</li>
+                        <li class="help-item"><strong>自动扫雷</strong>：按「确定 → 概率 → 安全格兜底」的顺序帮你走，随时可以停。</li>
+                        <li class="help-item"><strong>缩放</strong>：按钮或 +/- 调格子大小，0 重置，100% 是默认比例。</li>
+                        <li class="help-item"><strong>小地图</strong>：棋盘超出可视区时出现，点哪跳哪。</li>
+                        <li class="help-item"><strong>连击</strong>：连续翻开格子叠连击，踩雷清零。</li>
+                        <li class="help-item"><strong>进度条</strong>：显示当前可玩区域翻开了多少。</li>
+                        <li class="help-item"><strong>主题与音效</strong>：亮/暗主题一键切换，音效由浏览器实时合成，可单独关掉。</li>
+                    </ul>
+                </section>
+                <section class="help-section" data-cat="survival">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg></span>生存模式：道具</h3>
+                    <ul class="help-list">
+                        <li class="help-item"><strong>时间暂停</strong><span class="help-tag">50 分</span>：计时器停 30 秒，棋盘照常操作。开局送 3 次。</li>
+                        <li class="help-item"><strong>透视镜</strong><span class="help-tag">80 分</span>：随机标出一片未标记雷的位置。开局送 2 次。</li>
+                        <li class="help-item"><strong>安全探测</strong><span class="help-tag">60 分</span>：高亮一片安全格。开局送 2 次。</li>
+                        <li class="help-item"><strong>自动标记</strong><span class="help-tag">40 分</span>：自动给明显的雷插旗。开局送 3 次。</li>
+                        <li class="help-item"><strong>特殊格</strong>：闪烁的格子随机触发一种效果：计时 -10 秒、连击 +5、或连锁翻开周围安全格。</li>
+                    </ul>
+                    <h3 class="help-subhead"><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg></span>生存模式：随机事件</h3>
+                    <ul class="help-list">
+                        <li class="help-item"><strong>地雷风暴</strong>：3–5 颗没插旗的雷闪 5 秒，屏幕震动 + 红光。</li>
+                        <li class="help-item"><strong>护盾</strong>：挡下一次踩雷，持续 2 分钟。已有护盾时改给 50 分。</li>
+                        <li class="help-item"><strong>时间倒流</strong>：计时器回退 15 秒。</li>
+                        <li class="help-item"><strong>暗幕</strong>：6–10 个已翻开的数字格被遮住 8 秒。</li>
+                        <li class="help-item"><strong>宝箱</strong>：随机 50–300 分。50–100 占 40%，100–150 占 35%，150–200 占 20%，200–300 占 5%。</li>
+                        <li class="help-item"><strong>混乱</strong>：交换 3 对未翻开格子的内容。能换的格子不足 6 个时只换 1 对。</li>
+                    </ul>
+                    <p class="help-note">随机事件每 30 秒来一次，暂停或时间暂停期间不触发。</p>
+                </section>
+                <section class="help-section" data-cat="saves">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg></span>存档</h3>
+                    <ul class="help-list">
+                        <li class="help-item">手动存档最多 20 个。Ctrl+S 快速保存，Ctrl+L 打开读档。</li>
+                        <li class="help-item">存档会记下棋盘、已翻开和已插旗状态、用时、得分和可解区进度。</li>
+                        <li class="help-item">临时存档每揭开一定次数自动生成一份，可在「存档管理」里恢复。</li>
+                        <li class="help-item">设置、成就和统计自动存在浏览器本地，不占存档位。</li>
+                        <li class="help-item">支持导出和导入存档文件，换设备也能接着玩。</li>
+                    </ul>
+                </section>
+                <section class="help-section" data-cat="achievements">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg></span>成就</h3>
+                    <ul class="help-list">
+                        <li class="help-item">一共 21 个成就，分成 6 组：基础、连击、难度、模式、累计、技巧。</li>
+                        <li class="help-item">地雷猎手、标记专家、常胜将军各有 3 级，会逐级解锁。</li>
+                        <li class="help-item">点任意成就卡片，能看解锁条件和当前进度。</li>
+                    </ul>
+                </section>
+                <section class="help-section" data-cat="keys">
+                    <h3><span class="help-ico"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg></span>键盘快捷键</h3>
+                    <div class="help-keygrid">
+                        <div class="help-keyrow help-item"><span class="help-kbd">R</span><span>重新开始</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">P</span><span>暂停 / 继续</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">H</span><span>提示</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">Ctrl+Z</span><span>撤销</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">Ctrl+S</span><span>快速保存</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">Ctrl+L</span><span>快速读档</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">+</span><span>放大棋盘</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">-</span><span>缩小棋盘</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">0</span><span>重置缩放</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">Space</span><span>极速：翻开鼠标悬停的格子</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">F</span><span>极速：标记鼠标悬停的格子</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">1</span><span>生存：时间暂停</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">2</span><span>生存：透视镜</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">3</span><span>生存：安全探测</span></div>
+                        <div class="help-keyrow help-item"><span class="help-kbd">4</span><span>生存：自动标记</span></div>
+                    </div>
+                </section>
+                <p class="help-empty" id="help-empty" hidden>没找到相关内容，换个词试试。</p>
+            </div>
+            <div class="help-foot">
+                <span class="help-count" id="help-count"></span>
+                <button type="button" class="btn" id="btn-close-help">关闭</button>
             </div>
         </div>
     </aside>
@@ -7597,6 +7998,7 @@ clearHighlights() {
                         'btn-resume': () => this.resume(),
                         'btn-restart-pause': () => this.restart(),
                         'btn-close-help': () => this.closeModal('help-modal'),
+                        'btn-close-help-x': () => this.closeModal('help-modal'),
                         'btn-close-save-modal': () => this.closeModal('save-modal'),
                         'btn-save-controls': () => this.saveControlSettings(),
                         'btn-close-controls': () => this.closeModal('controls-modal'),
@@ -7628,6 +8030,28 @@ clearHighlights() {
                             });
                         }
                     });
+
+                    // 帮助页搜索与分类（只绑一次）
+                    if (!this._helpFilterBound) {
+                        const helpSearch = document.getElementById('help-search-input');
+                        const helpChips = document.getElementById('help-chips');
+                        if (helpSearch) {
+                            helpSearch.addEventListener('input', () => this._applyHelpFilter());
+                        }
+                        if (helpChips) {
+                            helpChips.addEventListener('click', (e) => {
+                                const chip = e.target.closest('.help-chip');
+                                if (!chip) return;
+                                helpChips.querySelectorAll('.help-chip').forEach(c => {
+                                    const on = c === chip;
+                                    c.classList.toggle('is-active', on);
+                                    c.setAttribute('aria-selected', on ? 'true' : 'false');
+                                });
+                                this._applyHelpFilter();
+                            });
+                        }
+                        this._helpFilterBound = true;
+                    }
 
                     // 监听自定义模式设置变化，控制生存模式设置显示
                     const gameModeSelect = document.getElementById('game-mode');
@@ -8654,6 +9078,15 @@ decompressBoardData(compressed) {
                     document.addEventListener('contextmenu', e => e.preventDefault());
 
                     document.addEventListener('keydown', e => {
+                        // 帮助页按 Esc 直接关闭（搜索框里也生效，所以放在输入框屏蔽之前）
+                        if (e.key === 'Escape') {
+                            const helpModal = document.getElementById('help-modal');
+                            if (helpModal && helpModal.style.display === 'flex') {
+                                e.preventDefault();
+                                this.closeModal('help-modal');
+                                return;
+                            }
+                        }
                         // 输入框中不触发快捷键
                         const tag = e.target.tagName;
                         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
@@ -13637,6 +14070,56 @@ countAdjacentMines(row, col, board = null) {
 
                 showHelp() {
                     this.openModal('help-modal');
+                    this._resetHelpFilter();
+                }
+
+                _resetHelpFilter() {
+                    const input = document.getElementById('help-search-input');
+                    if (input) input.value = '';
+                    document.querySelectorAll('#help-chips .help-chip').forEach(chip => {
+                        const on = chip.dataset.cat === 'all';
+                        chip.classList.toggle('is-active', on);
+                        chip.setAttribute('aria-selected', on ? 'true' : 'false');
+                    });
+                    const content = document.getElementById('help-content');
+                    if (content) content.scrollTop = 0;
+                    this._applyHelpFilter();
+                }
+
+                _applyHelpFilter() {
+                    const input = document.getElementById('help-search-input');
+                    const kw = (input ? input.value : '').trim().toLowerCase();
+                    const activeChip = document.querySelector('#help-chips .help-chip.is-active');
+                    const cat = activeChip ? activeChip.dataset.cat : 'all';
+                    let total = 0;
+                    let visibleSections = 0;
+                    let visibleItems = 0;
+                    document.querySelectorAll('#help-content .help-section').forEach(section => {
+                        const items = section.querySelectorAll('.help-item');
+                        total += items.length;
+                        const catOk = cat === 'all' || section.dataset.cat === cat;
+                        const titleText = [...section.querySelectorAll('h3')].map(h => h.textContent).join(' ').toLowerCase();
+                        const titleHit = !!kw && titleText.includes(kw);
+                        let shown = 0;
+                        items.forEach(item => {
+                            const hit = !kw || titleHit || item.textContent.toLowerCase().includes(kw);
+                            item.hidden = !hit;
+                            if (hit) shown++;
+                        });
+                        section.querySelectorAll('.help-keycol').forEach(col => {
+                            col.hidden = ![...col.querySelectorAll('.help-item')].some(i => !i.hidden);
+                        });
+                        const show = catOk && (!kw || shown > 0);
+                        section.hidden = !show;
+                        if (show) {
+                            visibleSections++;
+                            visibleItems += shown;
+                        }
+                    });
+                    const empty = document.getElementById('help-empty');
+                    if (empty) empty.hidden = visibleSections > 0;
+                    const count = document.getElementById('help-count');
+                    if (count) count.textContent = kw ? `找到 ${visibleItems} 条` : `共 ${total} 条`;
                 }
 
                 startCustomGame() {

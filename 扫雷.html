@@ -5932,6 +5932,639 @@ function createDefaultSurvivalItems() {
     };
 }
 
+        // ==========================================================================
+        // SoundEngine：Web Audio 实时合成音效引擎（零外部音频资源）
+        // 音色设计：D 大调；钢片琴 / 马林巴 / 竖琴 / 铜管 / 弦乐 / 钟声 / 定音鼓
+        // 效果链：干声总线 → 总线压缩 → 主输出；并联程序化卷积混响发送
+        // 移动端：首次 pointerdown / touchstart / keydown 后自动 resume AudioContext
+        // ==========================================================================
+        class SoundEngine {
+            // 注意：这里故意不写 constructor —— tools 的 extractMethodBody(script, 'constructor')
+            // 取的是脚本里第一个 constructor，必须让 MinesweeperUltimate 保持唯一。
+            init(externalCtx) {
+                if (this.ready && this.ctx) return true;
+                this._last = {};
+                this._burstAt = 0;
+                this._burstCount = 0;
+                this._revealSeq = 0;
+                this._unlockBound = false;
+                this._bus = null;
+                this._reverbSend = null;
+                this._noiseBuffer = null;
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = externalCtx || (AC ? new AC() : null);
+                    if (!this.ctx) return false;
+                    this._buildGraph();
+                    if (!externalCtx) this._setupUnlock();
+                    this.ready = true;
+                    return true;
+                } catch (e) {
+                    console.log('音频初始化失败:', e);
+                    this.ctx = null;
+                    this.ready = false;
+                    return false;
+                }
+            }
+
+            _setupUnlock() {
+                if (this._unlockBound) return;
+                this._unlockBound = true;
+                const unlock = () => {
+                    if (!this.ctx) return;
+                    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+                        try {
+                            const p = this.ctx.resume();
+                            if (p && p.catch) p.catch(() => {});
+                        } catch (e) {}
+                    }
+                };
+                ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(evt => {
+                    window.addEventListener(evt, unlock, { passive: true });
+                });
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) unlock();
+                });
+            }
+
+            _buildGraph() {
+                const ctx = this.ctx;
+                const master = ctx.createGain();
+                master.gain.value = 1.5;
+
+                if (typeof ctx.createDynamicsCompressor === 'function') {
+                    const comp = ctx.createDynamicsCompressor();
+                    comp.threshold.value = -16;
+                    comp.knee.value = 22;
+                    comp.ratio.value = 4;
+                    comp.attack.value = 0.004;
+                    comp.release.value = 0.22;
+                    master.connect(comp);
+                    comp.connect(ctx.destination);
+                } else {
+                    master.connect(ctx.destination);
+                }
+                this._master = master;
+
+                // 程序化卷积混响：给所有音色统一空间感
+                this._reverbSend = ctx.createGain();
+                this._reverbSend.gain.value = 1;
+                if (typeof ctx.createConvolver === 'function' && typeof ctx.createBuffer === 'function') {
+                    const conv = ctx.createConvolver();
+                    conv.buffer = this._makeImpulse(2.1, 2.6);
+                    const tone = ctx.createBiquadFilter();
+                    tone.type = 'lowpass';
+                    tone.frequency.value = 5200;
+                    const wet = ctx.createGain();
+                    wet.gain.value = 0.3;
+                    this._reverbSend.connect(tone);
+                    tone.connect(conv);
+                    conv.connect(wet);
+                    wet.connect(master);
+                }
+
+                // 干声总线
+                this._bus = ctx.createGain();
+                this._bus.gain.value = 1;
+                this._bus.connect(master);
+
+                // 白噪声缓冲（敲击 / 爆裂 / 气流共用）
+                const len = Math.floor(ctx.sampleRate * 1.5);
+                const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                this._noiseBuffer = buf;
+            }
+
+            // 程序化混响脉冲：立体声、指数衰减、高频随时间变暗
+            _makeImpulse(seconds, decay) {
+                const ctx = this.ctx;
+                const rate = ctx.sampleRate;
+                const len = Math.floor(rate * seconds);
+                const buf = ctx.createBuffer(2, len, rate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const data = buf.getChannelData(ch);
+                    let lp = 0;
+                    for (let i = 0; i < len; i++) {
+                        const t = i / len;
+                        const env = Math.pow(1 - t, decay);
+                        const n = Math.random() * 2 - 1;
+                        lp += (n - lp) * (0.16 + 0.5 * (1 - t));
+                        data[i] = lp * env * (i < 180 ? i / 180 : 1);
+                    }
+                }
+                return buf;
+            }
+
+            _f(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+            _route(node, pan, send) {
+                const ctx = this.ctx;
+                const extras = [];
+                let out = node;
+                if (pan !== undefined && pan !== null && Math.abs(pan) > 0.001 && typeof ctx.createStereoPanner === 'function') {
+                    const p = ctx.createStereoPanner();
+                    p.pan.value = Math.max(-1, Math.min(1, pan));
+                    node.connect(p);
+                    out = p;
+                    extras.push(p);
+                }
+                out.connect(this._bus);
+                if (send && this._reverbSend) {
+                    const s = ctx.createGain();
+                    s.gain.value = send;
+                    out.connect(s);
+                    s.connect(this._reverbSend);
+                    extras.push(s);
+                }
+                return extras;
+            }
+
+            // 振荡器音符：ADSR + 可选滤波扫频 / 滑音 / 声像 / 混响发送
+            _note(opts) {
+                const ctx = this.ctx;
+                const t0 = (opts.at !== undefined ? opts.at : ctx.currentTime) + (opts.delay || 0);
+                const osc = ctx.createOscillator();
+                osc.type = opts.type || 'sine';
+                const freq = Math.max(1, opts.freq);
+                osc.frequency.setValueAtTime(freq, t0);
+                if (opts.freqEnd) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(1, opts.freqEnd), t0 + (opts.glide || 0.2));
+                }
+                if (opts.detune) osc.detune.setValueAtTime(opts.detune, t0);
+                const g = ctx.createGain();
+                const peak = Math.max(0.0002, opts.gain !== undefined ? opts.gain : 0.15);
+                const attack = Math.max(0.001, opts.attack !== undefined ? opts.attack : 0.004);
+                const decay = Math.max(0.02, opts.decay !== undefined ? opts.decay : 0.2);
+                const release = Math.max(0.01, opts.release !== undefined ? opts.release : 0.05);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(peak, t0 + attack);
+                let stopAt;
+                if (opts.hold) {
+                    const sustain = Math.max(0.0002, peak * opts.hold);
+                    const sustainEnd = t0 + attack + decay + (opts.sustainTime || 0);
+                    g.gain.exponentialRampToValueAtTime(sustain, t0 + attack + decay);
+                    g.gain.setValueAtTime(sustain, sustainEnd);
+                    g.gain.exponentialRampToValueAtTime(0.0001, sustainEnd + release);
+                    stopAt = sustainEnd + release + 0.03;
+                } else {
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+                    stopAt = t0 + attack + decay + 0.03;
+                }
+                let node = osc;
+                let filterNode = null;
+                if (opts.filter) {
+                    filterNode = ctx.createBiquadFilter();
+                    filterNode.type = opts.filter.type || 'lowpass';
+                    filterNode.frequency.setValueAtTime(Math.max(20, opts.filter.freq || 2000), t0);
+                    if (opts.filter.end) {
+                        filterNode.frequency.exponentialRampToValueAtTime(Math.max(20, opts.filter.end), t0 + (opts.filter.time || (attack + decay)));
+                    }
+                    filterNode.Q.value = opts.filter.q !== undefined ? opts.filter.q : 0.8;
+                    node.connect(filterNode);
+                    node = filterNode;
+                }
+                node.connect(g);
+                const extras = this._route(g, opts.pan, opts.send);
+                osc.onended = () => {
+                    try {
+                        osc.disconnect();
+                        if (filterNode) filterNode.disconnect();
+                        g.disconnect();
+                        for (let i = 0; i < extras.length; i++) extras[i].disconnect();
+                    } catch (e) {}
+                };
+                osc.start(t0);
+                osc.stop(stopAt);
+            }
+
+            // 噪声层：白噪声 + 滤波 + 包络（用于敲击 / 爆裂 / 气流）
+            _noise(opts) {
+                const ctx = this.ctx;
+                if (!this._noiseBuffer) return;
+                const t0 = (opts.at !== undefined ? opts.at : ctx.currentTime) + (opts.delay || 0);
+                const src = ctx.createBufferSource();
+                src.buffer = this._noiseBuffer;
+                src.loop = true;
+                if (opts.rate) src.playbackRate.value = opts.rate;
+                const g = ctx.createGain();
+                const peak = Math.max(0.0002, opts.gain !== undefined ? opts.gain : 0.15);
+                const attack = Math.max(0.001, opts.attack !== undefined ? opts.attack : 0.002);
+                const decay = Math.max(0.02, opts.decay !== undefined ? opts.decay : 0.2);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(peak, t0 + attack);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+                let node = src;
+                let filterNode = null;
+                if (opts.filter) {
+                    filterNode = ctx.createBiquadFilter();
+                    filterNode.type = opts.filter.type || 'bandpass';
+                    filterNode.frequency.setValueAtTime(Math.max(20, opts.filter.freq || 1000), t0);
+                    if (opts.filter.end) {
+                        filterNode.frequency.exponentialRampToValueAtTime(Math.max(20, opts.filter.end), t0 + (opts.filter.time || attack + decay));
+                    }
+                    filterNode.Q.value = opts.filter.q !== undefined ? opts.filter.q : 0.8;
+                    node.connect(filterNode);
+                    node = filterNode;
+                }
+                node.connect(g);
+                const extras = this._route(g, opts.pan, opts.send);
+                const stopAt = t0 + attack + decay + 0.05;
+                src.onended = () => {
+                    try {
+                        src.disconnect();
+                        if (filterNode) filterNode.disconnect();
+                        g.disconnect();
+                        for (let i = 0; i < extras.length; i++) extras[i].disconnect();
+                    } catch (e) {}
+                };
+                src.start(t0, Math.random() * 1.2);
+                src.stop(stopAt);
+            }
+
+            // FM 钟 / 钢片琴：调制指数随时间衰减，得到"叮"的金属起音
+            _fm(opts) {
+                const ctx = this.ctx;
+                const t0 = (opts.at !== undefined ? opts.at : ctx.currentTime) + (opts.delay || 0);
+                const freq = Math.max(1, opts.freq);
+                const dur = Math.max(0.05, opts.dur !== undefined ? opts.dur : 0.5);
+                const gain = Math.max(0.0002, opts.gain !== undefined ? opts.gain : 0.12);
+                const attack = Math.max(0.001, opts.attack !== undefined ? opts.attack : 0.004);
+                const ratio = opts.ratio || 3.5;
+                const index = opts.index !== undefined ? opts.index : 2.2;
+                const carrier = ctx.createOscillator();
+                carrier.type = 'sine';
+                carrier.frequency.setValueAtTime(freq, t0);
+                const mod = ctx.createOscillator();
+                mod.type = 'sine';
+                mod.frequency.setValueAtTime(freq * ratio, t0);
+                const modGain = ctx.createGain();
+                modGain.gain.setValueAtTime(Math.max(0.01, freq * index), t0);
+                modGain.gain.exponentialRampToValueAtTime(Math.max(0.01, freq * index * 0.03), t0 + attack + dur * 0.7);
+                mod.connect(modGain);
+                modGain.connect(carrier.frequency);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(gain, t0 + attack);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur);
+                carrier.connect(g);
+                const extras = this._route(g, opts.pan, opts.send);
+                const stopAt = t0 + attack + dur + 0.05;
+                carrier.onended = () => {
+                    try {
+                        carrier.disconnect();
+                        mod.disconnect();
+                        modGain.disconnect();
+                        g.disconnect();
+                        for (let i = 0; i < extras.length; i++) extras[i].disconnect();
+                    } catch (e) {}
+                };
+                carrier.start(t0);
+                mod.start(t0);
+                carrier.stop(stopAt);
+                mod.stop(stopAt);
+            }
+
+            // 非谐泛音钟声（基音 + 2 / 2.76 / 5.4 / 8.93 倍泛音）
+            _partials(opts) {
+                const ratios = [1, 2.0, 2.76, 5.4, 8.93];
+                const amps = [1, 0.42, 0.26, 0.14, 0.08];
+                const decays = [1, 0.72, 0.5, 0.34, 0.22];
+                const dur = opts.dur || 0.9;
+                const gain = opts.gain !== undefined ? opts.gain : 0.12;
+                for (let i = 0; i < ratios.length; i++) {
+                    this._note({
+                        at: opts.at, delay: opts.delay,
+                        freq: opts.freq * ratios[i], type: 'sine',
+                        gain: gain * amps[i], attack: 0.003,
+                        decay: Math.max(0.08, dur * decays[i]),
+                        pan: opts.pan, send: opts.send
+                    });
+                }
+            }
+
+            // ---- 乐器 ----
+            _marimba(freq, gain, at, pan, send) {
+                this._note({ at, freq, type: 'sine', gain, attack: 0.002, decay: 0.24, pan, send });
+                this._note({ at, freq: freq * 4, type: 'sine', gain: gain * 0.22, attack: 0.001, decay: 0.055, pan, send });
+                this._noise({ at, gain: gain * 0.35, attack: 0.001, decay: 0.022, filter: { type: 'bandpass', freq: 2800, q: 1.2 }, pan, send: 0.08 });
+            }
+
+            _celesta(freq, gain, at, pan, send) {
+                this._fm({ at, freq, dur: 0.55, gain, ratio: 4, index: 1.5, pan, send });
+                this._note({ at, freq: freq * 2, type: 'sine', gain: gain * 0.16, attack: 0.002, decay: 0.18, pan, send });
+            }
+
+            _harp(freq, gain, at, pan, send) {
+                this._note({ at, freq, type: 'triangle', gain, attack: 0.002, decay: 0.42, filter: { type: 'lowpass', freq: Math.min(6000, freq * 5), q: 0.6 }, pan, send });
+                this._note({ at, freq: freq * 2, type: 'sine', gain: gain * 0.28, attack: 0.001, decay: 0.16, pan, send });
+                this._noise({ at, gain: gain * 0.2, attack: 0.001, decay: 0.02, filter: { type: 'bandpass', freq: Math.min(5000, freq * 3), q: 1 }, pan, send: 0.08 });
+            }
+
+            _pad(midis, gain, at, dur, send) {
+                for (let idx = 0; idx < midis.length; idx++) {
+                    const freq = this._f(midis[idx]);
+                    for (let i = 0; i < 2; i++) {
+                        this._note({
+                            at, delay: idx * 0.012,
+                            freq, type: 'sawtooth', detune: i === 0 ? -5 : 5,
+                            gain: gain * 0.5, attack: 0.16, decay: 0.22, hold: 0.75,
+                            sustainTime: Math.max(0.1, dur), release: 0.5,
+                            filter: { type: 'lowpass', freq: Math.min(2200, freq * 3), q: 0.5 },
+                            pan: i === 0 ? -0.3 : 0.3, send
+                        });
+                    }
+                }
+            }
+
+            _brass(freq, gain, at, dur, pan, send) {
+                for (let i = 0; i < 2; i++) {
+                    this._note({
+                        at, freq, type: 'sawtooth', detune: i === 0 ? -6 : 6,
+                        gain: gain * 0.5, attack: 0.035, decay: 0.09, hold: 0.82,
+                        sustainTime: Math.max(0.04, dur - 0.13), release: 0.14,
+                        filter: { type: 'lowpass', freq: Math.min(4200, freq * 2.8), q: 0.9 },
+                        pan: pan !== undefined ? pan + (i === 0 ? -0.16 : 0.16) : undefined, send
+                    });
+                }
+            }
+
+            _timpani(freq, gain, at, send) {
+                this._note({ at, freq: freq * 1.6, freqEnd: freq, glide: 0.09, type: 'sine', gain, attack: 0.004, decay: 0.85, send });
+                this._noise({ at, gain: gain * 0.4, attack: 0.002, decay: 0.09, filter: { type: 'lowpass', freq: 220, q: 0.7 }, send: 0.2 });
+            }
+
+            _sparkle(midis, gain, at, step, send) {
+                for (let i = 0; i < midis.length; i++) {
+                    this._fm({ at: at + i * step, freq: this._f(midis[i]), dur: 0.4, gain, ratio: 5.2, index: 1.1, pan: i % 2 ? 0.35 : -0.35, send });
+                }
+            }
+
+            // ---- 事件音效 ----
+            play(type, opts) {
+                if (!this.ready || !this.ctx) return;
+                const ctx = this.ctx;
+                const isOffline = typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
+                if (!isOffline && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+                    try {
+                        const p = ctx.resume();
+                        if (p && p.catch) p.catch(() => {});
+                    } catch (e) {}
+                }
+                const o = opts || {};
+                const gates = {
+                    click: 28, reveal: 32, firstReveal: 200, flag: 36, expandSuccess: 70, expandFail: 90,
+                    explosion: 70, win: 500, stage: 350, combo: 120, special: 120, powerup: 140,
+                    item: 160, achievement: 300, event: 200, theme: 200, save: 120, error: 150,
+                    hint: 150, lose: 400, pause: 120, resume: 120
+                };
+                const gap = gates[type] !== undefined ? gates[type] : 40;
+                const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+                if (nowMs - (this._last[type] || 0) < gap) return;
+                this._last[type] = nowMs;
+                if (nowMs - this._burstAt > 140) {
+                    this._burstAt = nowMs;
+                    this._burstCount = 0;
+                }
+                if (this._burstCount >= 18) return;
+                this._burstCount++;
+                const t = ctx.currentTime + 0.01;
+                switch (type) {
+                    case 'click': this._sClick(t); break;
+                    case 'reveal': this._sReveal(t, o); break;
+                    case 'firstReveal': this._sFirstReveal(t); break;
+                    case 'flag': this._sFlag(t); break;
+                    case 'expandSuccess': this._sExpandSuccess(t); break;
+                    case 'expandFail': this._sExpandFail(t); break;
+                    case 'explosion': this._sExplosion(t); break;
+                    case 'win': this._sWin(t); break;
+                    case 'stage': this._sStage(t); break;
+                    case 'combo': this._sCombo(t, o); break;
+                    case 'special': this._sSpecial(t); break;
+                    case 'powerup': this._sPowerup(t); break;
+                    case 'item': this._sItem(t); break;
+                    case 'achievement': this._sAchievement(t); break;
+                    case 'event': this._sEvent(t); break;
+                    case 'theme': this._sTheme(t); break;
+                    case 'save': this._sSave(t); break;
+                    case 'error': this._sError(t); break;
+                    case 'hint': this._sHint(t); break;
+                    case 'lose': this._sLose(t); break;
+                    case 'pause': this._sPause(t); break;
+                    case 'resume': this._sResume(t); break;
+                }
+            }
+
+            _sClick(t) {
+                this._noise({ at: t, gain: 0.11, attack: 0.001, decay: 0.024, filter: { type: 'bandpass', freq: 2600, q: 1.4 }, send: 0.06 });
+                this._note({ at: t, freq: this._f(86), type: 'sine', gain: 0.16, attack: 0.002, decay: 0.065, send: 0.1 });
+            }
+
+            _sReveal(t, o) {
+                // 马林巴 + 钢片琴泛音；连击越高音区越高，五声音阶内轻微游走
+                const penta = [74, 76, 78, 81, 83, 86, 88, 90];
+                const combo = o.combo || 0;
+                const tier = Math.min(4, Math.floor(combo / 5));
+                this._revealSeq = (this._revealSeq + 1) % 3;
+                const idx = Math.min(penta.length - 1, tier + this._revealSeq + Math.floor(Math.random() * 2));
+                const freq = this._f(penta[idx] + (Math.random() - 0.5) * 0.35);
+                const pan = (Math.random() - 0.5) * 0.3;
+                this._marimba(freq, 0.26, t, pan, 0.22);
+                this._celesta(freq * 2, 0.05, t + 0.005, pan, 0.3);
+            }
+
+            _sFirstReveal(t) {
+                // 首次揭开：D 大调上行琶音 + 弦乐铺底 + 星尘
+                const arp = [62, 66, 69, 74, 78];
+                for (let i = 0; i < arp.length; i++) {
+                    this._celesta(this._f(arp[i]), 0.125, t + i * 0.072, (i - 2) * 0.12, 0.3);
+                }
+                this._pad([50, 62, 66, 69], 0.055, t + 0.04, 0.55, 0.5);
+                this._sparkle([86, 90, 93], 0.045, t + 0.33, 0.055, 0.45);
+                this._noise({ at: t + 0.08, gain: 0.03, attack: 0.1, decay: 0.45, filter: { type: 'highpass', freq: 5200, q: 0.6 }, send: 0.5 });
+            }
+
+            _sFlag(t) {
+                // 落旗：木质感 "tok" + 小钟
+                this._note({ at: t, freq: 220, freqEnd: 118, glide: 0.055, type: 'sine', gain: 0.26, attack: 0.002, decay: 0.085, send: 0.1 });
+                this._noise({ at: t, gain: 0.11, attack: 0.001, decay: 0.028, filter: { type: 'bandpass', freq: 1900, q: 1.5 }, send: 0.08 });
+                this._fm({ at: t + 0.02, freq: this._f(81), dur: 0.24, gain: 0.07, ratio: 4, index: 1.2, send: 0.32 });
+            }
+
+            _sExpandSuccess(t) {
+                const seq = [69, 74, 78, 81];
+                for (let i = 0; i < seq.length; i++) {
+                    this._celesta(this._f(seq[i]), 0.105, t + i * 0.042, (i - 1.5) * 0.12, 0.3);
+                }
+                this._sparkle([90], 0.035, t + 0.18, 0.02, 0.35);
+            }
+
+            _sExpandFail(t) {
+                this._note({ at: t, freq: this._f(64), freqEnd: this._f(61), glide: 0.1, type: 'triangle', gain: 0.09, attack: 0.008, decay: 0.13, filter: { type: 'lowpass', freq: 850, q: 0.7 }, send: 0.1 });
+                this._note({ at: t + 0.11, freq: this._f(59), freqEnd: this._f(57), glide: 0.1, type: 'triangle', gain: 0.075, attack: 0.008, decay: 0.17, filter: { type: 'lowpass', freq: 650, q: 0.7 }, send: 0.1 });
+            }
+
+            _sExplosion(t) {
+                // 踩雷：低频下潜 + 低通扫频噪声 + 中频炸裂 + 碎屑余响
+                this._note({ at: t, freq: 135, freqEnd: 34, glide: 0.6, type: 'sine', gain: 0.6, attack: 0.004, decay: 0.85, send: 0.35 });
+                this._noise({ at: t, gain: 0.48, attack: 0.003, decay: 0.62, filter: { type: 'lowpass', freq: 2800, end: 130, time: 0.5, q: 0.8 }, send: 0.4 });
+                this._noise({ at: t, gain: 0.2, attack: 0.001, decay: 0.09, filter: { type: 'bandpass', freq: 1500, end: 480, time: 0.08, q: 0.9 }, send: 0.25 });
+                for (let i = 0; i < 4; i++) {
+                    this._noise({ at: t + 0.09 + Math.random() * 0.24, gain: 0.05 + Math.random() * 0.04, attack: 0.001, decay: 0.045 + Math.random() * 0.06, filter: { type: 'bandpass', freq: 800 + Math.random() * 1500, q: 2 }, pan: (Math.random() - 0.5) * 0.8, send: 0.3 });
+                }
+            }
+
+            _sCombo(t, o) {
+                // 连击：随连击档位升高的钟琴琶音
+                const combo = o.combo || 5;
+                const tier = Math.max(0, Math.min(4, Math.floor(combo / 5) - 1));
+                const sets = [
+                    [74, 78, 81],
+                    [76, 81, 83],
+                    [78, 81, 86],
+                    [79, 83, 88],
+                    [81, 86, 90]
+                ];
+                const notes = sets[tier];
+                for (let i = 0; i < notes.length; i++) {
+                    this._fm({ at: t + i * 0.055, freq: this._f(notes[i]), dur: 0.5, gain: 0.11, ratio: 3.5, index: 1.8, pan: (i - 1) * 0.25, send: 0.35 });
+                }
+                this._sparkle([98, 102], 0.035, t + 0.17, 0.045, 0.45);
+                this._noise({ at: t, gain: 0.025, attack: 0.05, decay: 0.3, filter: { type: 'highpass', freq: 6000, q: 0.5 }, send: 0.5 });
+            }
+
+            _sSpecial(t) {
+                // 特殊格：钟音 + 竖琴上行 + 星尘
+                this._fm({ at: t, freq: this._f(74), dur: 0.7, gain: 0.12, ratio: 3.5, index: 2.2, send: 0.4 });
+                this._fm({ at: t + 0.07, freq: this._f(81), dur: 0.75, gain: 0.1, ratio: 3.5, index: 2.0, pan: 0.2, send: 0.4 });
+                this._harp(this._f(86), 0.09, t + 0.13, -0.15, 0.35);
+                this._harp(this._f(90), 0.075, t + 0.19, 0.15, 0.35);
+                this._sparkle([93, 98], 0.04, t + 0.24, 0.05, 0.5);
+            }
+
+            _sPowerup(t) {
+                const seq = [62, 69, 74, 78];
+                for (let i = 0; i < seq.length; i++) {
+                    this._celesta(this._f(seq[i]), 0.1, t + i * 0.058, (i - 1.5) * 0.12, 0.32);
+                }
+                this._pad([50, 62, 66, 69], 0.045, t + 0.02, 0.35, 0.5);
+                this._sparkle([86, 90], 0.035, t + 0.22, 0.05, 0.45);
+            }
+
+            _sItem(t) {
+                // 生存道具：上升气流 + 双钟音
+                this._noise({ at: t, gain: 0.05, attack: 0.16, decay: 0.3, filter: { type: 'bandpass', freq: 600, end: 3600, time: 0.34, q: 1.1 }, send: 0.4 });
+                this._fm({ at: t + 0.16, freq: this._f(81), dur: 0.55, gain: 0.11, ratio: 4, index: 1.6, pan: -0.15, send: 0.4 });
+                this._fm({ at: t + 0.23, freq: this._f(86), dur: 0.6, gain: 0.1, ratio: 4, index: 1.5, pan: 0.15, send: 0.4 });
+                this._sparkle([90, 93], 0.035, t + 0.3, 0.045, 0.5);
+            }
+
+            _sAchievement(t) {
+                // 成就解锁：铜管上行 + 钟琴 + 星尘
+                const seq = [74, 78, 81, 86];
+                for (let i = 0; i < seq.length; i++) {
+                    this._brass(this._f(seq[i]), 0.08, t + i * 0.09, 0.12, (i - 1.5) * 0.15, 0.4);
+                    this._fm({ at: t + i * 0.09, freq: this._f(seq[i] + 12), dur: 0.5, gain: 0.065, ratio: 4, index: 1.4, send: 0.4 });
+                }
+                this._pad([50, 62, 66, 69], 0.04, t, 0.5, 0.5);
+                this._sparkle([98, 102], 0.04, t + 0.36, 0.05, 0.5);
+            }
+
+            _sEvent(t) {
+                // 随机事件：低沉钟声 + 神秘上升气流
+                this._partials({ at: t, freq: this._f(50), gain: 0.13, dur: 1.1, send: 0.5 });
+                this._noise({ at: t, gain: 0.045, attack: 0.22, decay: 0.42, filter: { type: 'bandpass', freq: 300, end: 2400, time: 0.5, q: 1.6 }, send: 0.5 });
+                this._fm({ at: t + 0.2, freq: this._f(62), dur: 0.8, gain: 0.075, ratio: 2.8, index: 2.4, send: 0.45 });
+            }
+
+            _sTheme(t) {
+                // 主题切换：柔和气流 + 两音确认
+                this._noise({ at: t, gain: 0.04, attack: 0.12, decay: 0.32, filter: { type: 'bandpass', freq: 500, end: 2600, time: 0.35, q: 0.9 }, send: 0.45 });
+                this._celesta(this._f(74), 0.085, t + 0.1, -0.12, 0.35);
+                this._celesta(this._f(81), 0.075, t + 0.2, 0.12, 0.35);
+            }
+
+            _sSave(t) {
+                this._harp(this._f(74), 0.09, t, -0.1, 0.3);
+                this._harp(this._f(81), 0.08, t + 0.075, 0.1, 0.3);
+            }
+
+            _sError(t) {
+                // 教程误操作：柔和的不协和低音，不刺耳
+                this._note({ at: t, freq: this._f(53), type: 'triangle', gain: 0.11, attack: 0.006, decay: 0.16, filter: { type: 'lowpass', freq: 700, q: 0.8 }, send: 0.12 });
+                this._note({ at: t + 0.09, freq: this._f(52), type: 'triangle', gain: 0.1, attack: 0.006, decay: 0.2, filter: { type: 'lowpass', freq: 600, q: 0.8 }, send: 0.12 });
+            }
+
+            _sHint(t) {
+                // 提示：钟琴三音（A5 → D6 → F#6）
+                this._celesta(this._f(81), 0.09, t, -0.1, 0.4);
+                this._celesta(this._f(86), 0.085, t + 0.13, 0.1, 0.4);
+                this._fm({ at: t + 0.26, freq: this._f(90), dur: 0.5, gain: 0.045, ratio: 4, index: 1.2, send: 0.45 });
+            }
+
+            _sStage(t) {
+                // 阶段庆祝：短促上行号角 + 定音鼓
+                const seq = [62, 66, 69, 74];
+                for (let i = 0; i < seq.length; i++) {
+                    this._brass(this._f(seq[i]), 0.065, t + i * 0.075, 0.1, (i - 1.5) * 0.12, 0.38);
+                    this._celesta(this._f(seq[i] + 12), 0.06, t + i * 0.075, (i - 1.5) * 0.12, 0.35);
+                }
+                this._timpani(this._f(50), 0.16, t + 0.3, 0.3);
+                this._sparkle([86, 90, 93], 0.04, t + 0.3, 0.045, 0.45);
+            }
+
+            _sWin(t) {
+                // 胜利号角：D 大调 Ⅰ–Ⅳ–Ⅴ–Ⅰ，弦乐 + 竖琴 + 铜管旋律 + 定音鼓 + 钟声
+                const chords = [
+                    { at: 0.0, pad: [50, 62, 66, 69], harp: [62, 69, 74, 78], bass: 50 },
+                    { at: 0.42, pad: [55, 59, 62, 67], harp: [59, 62, 67, 71], bass: 55 },
+                    { at: 0.84, pad: [57, 61, 64, 69], harp: [57, 61, 64, 69], bass: 57 },
+                    { at: 1.26, pad: [50, 57, 62, 66, 69, 74], harp: [62, 66, 69, 74, 78, 81], bass: 50 }
+                ];
+                for (let ci = 0; ci < chords.length; ci++) {
+                    const c = chords[ci];
+                    const at = t + c.at;
+                    const isLast = ci === chords.length - 1;
+                    this._pad(c.pad, isLast ? 0.06 : 0.05, at, isLast ? 0.9 : 0.32, 0.5);
+                    for (let i = 0; i < c.harp.length; i++) {
+                        this._harp(this._f(c.harp[i]), isLast ? 0.075 : 0.06, at + i * 0.042, (i - c.harp.length / 2) * 0.1, 0.35);
+                    }
+                    this._timpani(this._f(c.bass), isLast ? 0.2 : 0.13, at, 0.35);
+                }
+                this._brass(this._f(74), 0.085, t + 0.0, 0.3, -0.1, 0.4);
+                this._brass(this._f(78), 0.085, t + 0.42, 0.3, 0.05, 0.4);
+                this._brass(this._f(81), 0.09, t + 0.84, 0.3, -0.05, 0.4);
+                this._brass(this._f(86), 0.1, t + 1.26, 0.85, 0.0, 0.45);
+                this._brass(this._f(90), 0.07, t + 1.26, 0.85, 0.18, 0.45);
+                this._partials({ at: t + 1.26, freq: this._f(74), gain: 0.11, dur: 1.5, send: 0.55 });
+                this._sparkle([86, 90, 93, 98], 0.05, t + 1.34, 0.07, 0.5);
+                this._noise({ at: t + 1.3, gain: 0.03, attack: 0.2, decay: 0.9, filter: { type: 'highpass', freq: 5600, q: 0.5 }, send: 0.55 });
+            }
+
+            _sLose(t) {
+                // 失败：稍作延迟的低沉下行乐句（A3 → G3 → F3 → D3），接在爆炸之后
+                const start = t + 0.3;
+                const seq = [57, 55, 53, 50];
+                for (let i = 0; i < seq.length; i++) {
+                    const at = start + i * 0.22;
+                    this._note({ at, freq: this._f(seq[i]), type: 'triangle', gain: 0.12, attack: 0.02, decay: 0.5, filter: { type: 'lowpass', freq: 620, q: 0.6 }, pan: -0.12, send: 0.4 });
+                    this._note({ at, freq: this._f(seq[i] - 12), type: 'sine', gain: 0.1, attack: 0.02, decay: 0.6, send: 0.35 });
+                }
+                this._pad([38, 50, 53], 0.05, start + 0.5, 0.7, 0.5);
+                this._timpani(this._f(38), 0.14, start + 0.66, 0.4);
+            }
+
+            _sPause(t) {
+                this._celesta(this._f(81), 0.075, t, -0.1, 0.3);
+                this._celesta(this._f(76), 0.065, t + 0.09, 0.1, 0.3);
+            }
+
+            _sResume(t) {
+                this._celesta(this._f(76), 0.075, t, 0.1, 0.3);
+                this._celesta(this._f(81), 0.07, t + 0.09, -0.1, 0.3);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             class MinesweeperUltimate {
                 constructor() {
@@ -6094,8 +6727,7 @@ function createDefaultSurvivalItems() {
                     };
                     this.speedRankings = this.loadFromStorage('speed_rankings', []);
                     this.survivalTotalScore = this.loadFromStorage('survival_total_score', 0);
-                    this.audioContext = null;
-                    this.sounds = {};
+                    this.soundEngine = null;
                     this.savedGames = [];
                     this.init();
                     this.tempSaves = [];
@@ -6287,8 +6919,8 @@ showTutorialErrorFeedback(expectedAction, actualAction) {
     
     document.body.appendChild(feedback);
     
-    // 播放错误音效
-    this.playSound('explosion');
+    // 播放错误音效（柔和的不协和低音，不再复用踩雷爆炸）
+    this.playSound('error');
     
     // 3秒后自动移除
     setTimeout(() => {
@@ -6659,7 +7291,7 @@ saveCurrentGame() {
     };
     this.savedGames.push(saveData);
     this.saveSavedGames();
-    this.playSound('powerup');
+    this.playSound('save');
     this.showFloatingMessage('💾 游戏已保存！（自动扫雷已暂停）');
 }
 
@@ -6794,7 +7426,7 @@ async loadSavedGameFromData(saveData) {
         
         this.updateBestTimeDisplay();
         
-        this.playSound('powerup');
+        this.playSound('save');
         
         // 根据游戏状态显示不同的提示
         if (this.gameState.gameOver) {
@@ -7357,97 +7989,20 @@ decompressBoardData(compressed) {
                     }
                 }
 
-                // 音频系统
+                // 音频系统：交给 SoundEngine（Web Audio 实时合成，D 大调乐器组 + 程序化卷积混响）
                 initAudio() {
                     try {
-                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                        this.sounds = {
-                            reveal: this.createSound(200, 0.1, 'sine'),
-                            flag: this.createSound(400, 0.1, 'triangle'),
-                            explosion: this.createSound(100, 0.3, 'sawtooth'),
-                            win: this.createSound(800, 0.5, 'sine'),
-                            click: this.createSound(600, 0.05, 'sine'),
-                            powerup: this.createSound(1000, 0.2, 'triangle'),
-                            combo: this.createSound(1200, 0.3, 'sine'),
-                            special: this.createSound(800, 0.2, 'triangle'),
-                            hint: this.createSound(880, 0.3, 'sine'),
-                            firstReveal: this.createMultiToneSound([
-                                { freq: 261, dur: 0.08, delay: 0 },
-                                { freq: 329, dur: 0.08, delay: 0.08 },
-                                { freq: 392, dur: 0.08, delay: 0.16 },
-                                { freq: 523, dur: 0.25, delay: 0.24 }
-                            ]),
-                            expandSuccess: this.createMultiToneSound([
-                                { freq: 659, dur: 0.1, delay: 0 },
-                                { freq: 784, dur: 0.15, delay: 0.08 }
-                            ]),
-                            expandFail: this.createMultiToneSound([
-                                { freq: 300, dur: 0.15, delay: 0, type: 'triangle' },
-                                { freq: 220, dur: 0.18, delay: 0.1, type: 'triangle' }
-                            ])
-                        };
+                        if (!this.soundEngine) this.soundEngine = new SoundEngine();
+                        this.soundEngine.init();
                     } catch (e) {
                         console.log('音频初始化失败:', e);
                     }
                 }
 
-                createSound(frequency, duration, type) {
-                    return () => {
-                        if (!this.audioContext || !this.gameState.soundEnabled) return;
-
-                        try {
-                            const oscillator = this.audioContext.createOscillator();
-                            const gainNode = this.audioContext.createGain();
-
-                            oscillator.connect(gainNode);
-                            gainNode.connect(this.audioContext.destination);
-
-                            oscillator.frequency.value = frequency;
-                            oscillator.type = type;
-
-                            gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
-                            gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
-
-                            oscillator.start(this.audioContext.currentTime);
-                            oscillator.stop(this.audioContext.currentTime + duration);
-                        } catch (e) {
-                            console.log('音频播放失败:', e);
-                        }
-                    };
-                }
-
-                createMultiToneSound(notes) {
-                    return () => {
-                        if (!this.audioContext || !this.gameState.soundEnabled) return;
-
-                        try {
-                            notes.forEach(({ freq, dur, delay, type }) => {
-                                const oscillator = this.audioContext.createOscillator();
-                                const gainNode = this.audioContext.createGain();
-
-                                oscillator.connect(gainNode);
-                                gainNode.connect(this.audioContext.destination);
-
-                                oscillator.frequency.value = freq;
-                                oscillator.type = type || 'sine';
-
-                                const startTime = this.audioContext.currentTime + delay;
-                                gainNode.gain.setValueAtTime(0, startTime);
-                                gainNode.gain.linearRampToValueAtTime(0.25, startTime + 0.01);
-                                gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + dur);
-
-                                oscillator.start(startTime);
-                                oscillator.stop(startTime + dur);
-                            });
-                        } catch (e) {
-                            console.log('音频播放失败:', e);
-                        }
-                    };
-                }
-
-                playSound(type) {
-                    if (this.sounds[type]) {
-                        this.sounds[type]();
+                playSound(type, opts) {
+                    if (!this.gameState || !this.gameState.soundEnabled) return;
+                    if (this.soundEngine && this.soundEngine.ready) {
+                        this.soundEngine.play(type, opts || {});
                     }
                 }
 
@@ -8662,7 +9217,7 @@ updateMinimapBatch(cells) {
 
                     // 扣除得分
                     this.gameState.survivalScore -= item.cost;
-                    this.playSound('powerup');
+                    this.playSound('item');
                     this.haptic('item');
 
                     // 记录道具使用
@@ -8947,7 +9502,7 @@ showFloatingMessage(message) {
                     this.gameState.survivalRandomEvents = (this.gameState.survivalRandomEvents || 0) + 1;
 
                     this.showRandomEventNotification(event.name, event.color, event.description);
-                    this.playSound('powerup');
+                    this.playSound('event');
 
                     switch (event.type) {
                         case 'mineStorm':
@@ -9262,8 +9817,8 @@ showFloatingMessage(message) {
                     el.className = 'stage-celebration';
                     el.innerHTML = `${formatIcons(title)}<br><span style="font-size:20px">${formatIcons(reward)}</span>`;
                     document.body.appendChild(el);
-                    this.playSound('win');
-                    this.createVictoryGlow();
+                    this.playSound('stage');
+                    this.createVictoryGlow(null, true);
                     this._spawnConfetti(window.innerWidth / 2, window.innerHeight / 2, 30);
                     announceToScreenReader(`${title} ${reward}`);
                     setTimeout(() => el.remove(), 2500);
@@ -10323,7 +10878,7 @@ revealCell(startRow, startCol) {
             this.playSound('firstReveal');
             this.gameState.firstRevealPlayed = true;
         } else if (!this.gameState.batchRevealing && !this.gameState.firstRevealExpanding) {
-            this.playSound('reveal');
+            this.playSound('reveal', { combo: this.gameState.combo });
         }
 
         if (!this.tutorialState.active) {
@@ -10333,7 +10888,7 @@ revealCell(startRow, startCol) {
                 this.showComboIndicator(this.gameState.combo);
                 this.haptic('combo');
                 if (!this.gameState.batchRevealing && this.gameState.firstRevealPlayed && !this.gameState.firstRevealExpanding) {
-                    this.playSound('combo');
+                    this.playSound('combo', { combo: this.gameState.combo });
                 }
             }
 
@@ -10820,6 +11375,7 @@ gameOver(won) {
     this.haptic(won ? 'win' : 'lose');
     this.gameState.gameOver = true;
     this.gameState.won = won;
+    if (!won) this.playSound('lose');
     this.gameState.autoSolving = false;
     this.gameState.batchRevealing = false;
     this.gameState.firstRevealExpanding = false;
@@ -11226,7 +11782,7 @@ gameOver(won) {
         if (!this.isShowingAchievement) {
             this.processAchievementQueue();
         }
-        this.playSound('powerup');
+        this.playSound('achievement');
         this.updateAchievementDisplay(); // 解锁后立即更新主页显示
     }
 }
@@ -12327,11 +12883,13 @@ pause() {
     if (this.gameState.gameOver || this.gameState.firstClick) return;
     this.gameState.paused = true;
     this.clearHints();
+    this.playSound('pause');
     this.openModal('pause-modal');
 }
 
                 resume() {
                     this.gameState.paused = false;
+                    this.playSound('resume');
                     this.closeModal('pause-modal');
                 }
 
@@ -12394,7 +12952,7 @@ undo() {
     // 降级：无 WAAPI 或用户要求减少动效时直接切换
     if (Motion.isReduced() || typeof Element.prototype.animate !== 'function') {
         commit();
-        this.playSound('powerup');
+        this.playSound('theme');
         return;
     }
 
@@ -12438,7 +12996,7 @@ undo() {
         setTimeout(finish, 540);
     }
 
-    this.playSound('powerup');
+    this.playSound('theme');
 }
 
 
@@ -12951,12 +13509,12 @@ renderGameOverCharts() {
                 }
 
                 // 特效系统
-                createVictoryGlow(onComplete) {
+                createVictoryGlow(onComplete, silent = false) {
                     const board = document.getElementById('game-board');
                     if (!board) { if (onComplete) onComplete(); return; }
                     // 降级：减少动效时跳过 canvas 涟漪，直接进入结算
                     if (Motion.isReduced()) {
-                        this.playSound('win');
+                        if (!silent) this.playSound('win');
                         if (onComplete) onComplete();
                         return;
                     }
@@ -13198,8 +13756,8 @@ renderGameOverCharts() {
 
                     animId = requestAnimationFrame(animate);
 
-                    // 播放胜利音效
-                    this.playSound('win');
+                    // 播放胜利音效（阶段庆祝触发的静默光效不重复播放）
+                    if (!silent) this.playSound('win');
                 }
 
                 createExplosion(cell, intensity = 1) {

@@ -73,6 +73,16 @@
             --tag-unrec-bg: #f5f3ff;
             --tag-unrec-text: #6d28d9;
             --tag-unrec-border: #c4b5fd;
+            /* 虚拟「总题库」卡（某科目全部章节合集）：浅薄荷绿实心强调，与绿白黑主色一致，区别于普通章节卡 */
+            --sum-bg-1: #c4efe8;
+            --sum-bg-2: #8fdcd2;
+            --sum-bg-1-hover: #d3f5ef;
+            --sum-bg-2-hover: #9fe4db;
+            --sum-border: #4bb3a8;
+            --sum-text: #08433f;
+            --sum-ring: rgba(47, 125, 119, 0.24);
+            --sum-check-bg: #0f766e;
+            --sum-check-fg: #ffffff;
             /* 开关 chip（自动下一题 off 态等） */
             --chip-hover-bg: #ccfbf1;
             --chip-off-bg: #f8fafc;
@@ -171,6 +181,15 @@
             --tag-unrec-bg: rgba(139, 92, 246, 0.16);
             --tag-unrec-text: #c4b5fd;
             --tag-unrec-border: rgba(196, 181, 253, 0.35);
+            --sum-bg-1: #1f5a56;
+            --sum-bg-2: #143d3a;
+            --sum-bg-1-hover: #276e69;
+            --sum-bg-2-hover: #1a4a46;
+            --sum-border: rgba(111, 211, 201, 0.5);
+            --sum-text: #e8f5f3;
+            --sum-ring: rgba(111, 211, 201, 0.3);
+            --sum-check-bg: #6fd3c9;
+            --sum-check-fg: #03201e;
             --chip-hover-bg: rgba(204, 251, 241, 0.12);
             --chip-off-bg: #1e293b;
             --chip-off-text: #64748b;
@@ -3804,18 +3823,6 @@
             text-overflow: ellipsis;
         }
 
-        .ex-subject-count {
-            flex-shrink: 0;
-            font-size: 0.68rem;
-            font-weight: 400;
-            color: var(--text-secondary);
-            opacity: 0.8;
-        }
-
-        .ex-subject.active .ex-subject-count {
-            color: var(--primary);
-        }
-
         .ex-content {
             flex: 1;
             min-width: 0;
@@ -3827,9 +3834,9 @@
 
         .ex-content-head {
             display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 10px;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
             margin-bottom: 10px;
             padding: 0 2px;
         }
@@ -3845,10 +3852,19 @@
         }
 
         .ex-content-sub {
-            font-size: 0.72rem;
+            font-size: 0.68rem;
+            font-weight: 500;
+            line-height: 1.5;
             color: var(--text-secondary);
+            background: var(--bg-secondary);
+            padding: 1px 8px;
+            border-radius: 999px;
             white-space: nowrap;
             flex-shrink: 0;
+        }
+
+        .ex-content-sub:empty {
+            display: none;
         }
 
         .ex-chapters {
@@ -3931,12 +3947,6 @@
             border-color: var(--tag-multi-border);
         }
 
-        .ex-pill.total {
-            background: var(--bg-secondary);
-            color: var(--text-secondary);
-            border-color: var(--border);
-        }
-
         .ex-chapter-check {
             position: absolute;
             top: 9px;
@@ -3967,6 +3977,32 @@
             stroke-width: 2.8;
             stroke-linecap: round;
             stroke-linejoin: round;
+        }
+
+        /* 虚拟「总题库」卡（各科全部章节合集）：深青绿实心强调，一眼区别于白色普通章节卡 */
+        .ex-chapter.ex-chapter-virtual {
+            border-color: var(--sum-border);
+            background: linear-gradient(135deg, var(--sum-bg-1), var(--sum-bg-2));
+        }
+
+        .ex-chapter.ex-chapter-virtual .ex-chapter-name {
+            color: var(--sum-text);
+        }
+
+        .ex-chapter.ex-chapter-virtual:hover {
+            border-color: var(--sum-border);
+            background: linear-gradient(135deg, var(--sum-bg-1-hover), var(--sum-bg-2-hover));
+        }
+
+        .ex-chapter.ex-chapter-virtual.selected {
+            border-color: var(--sum-text);
+            background: linear-gradient(135deg, var(--sum-bg-1-hover), var(--sum-bg-2-hover));
+            box-shadow: 0 0 0 3px var(--sum-ring);
+        }
+
+        .ex-chapter.ex-chapter-virtual .ex-chapter-check {
+            background: var(--sum-check-bg);
+            color: var(--sum-check-fg);
         }
 
         @keyframes exCardIn {
@@ -4143,13 +4179,27 @@
                 display: none;
             }
 
+            /* 手机端同样双列网格：整行留白更少，一屏可见更多章节 */
             .ex-chapters {
-                grid-template-columns: 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 8px;
             }
 
             .ex-chapter {
-                padding: 11px 12px;
+                padding: 10px 11px;
+                gap: 6px;
+            }
+
+            .ex-chapter-name {
+                font-size: 0.8rem;
+                line-height: 1.4;
+                /* 窄列下长章节名允许 3 行，避免「社会主义现代化建设…」等标题被截断 */
+                -webkit-line-clamp: 3;
+            }
+
+            .ex-pill {
+                font-size: 0.64rem;
+                padding: 1px 6px;
             }
 
             .ex-footer {
@@ -9582,13 +9632,12 @@
         return { single, multi, total };
     }
 
-    /** 题型 pills HTML；includeTotal 为真时额外输出「共 N 题」（虚拟总题库卡用） */
-    function _exPillsHtml(sum, includeTotal) {
+    /** 题型 pills HTML（只列单选/多选分项，总数由分项相加即可，避免重复显示） */
+    function _exPillsHtml(sum) {
         const pills = [];
         if (sum.single > 0) pills.push(`<span class="ex-pill single">单选 ${sum.single}</span>`);
         if (sum.multi > 0) pills.push(`<span class="ex-pill multi">多选 ${sum.multi}</span>`);
         if (!pills.length && sum.total > 0) pills.push(`<span class="ex-pill single">${sum.total} 题</span>`);
-        if (includeTotal && sum.total > 0) pills.push(`<span class="ex-pill total">共 ${sum.total} 题</span>`);
         return pills.join('');
     }
 
@@ -9596,7 +9645,7 @@
     function _exVirtualCardHtml(key, name, sum, selected, i) {
         return `<button type="button" class="ex-chapter ex-chapter-virtual${selected ? ' selected' : ''}" data-ex-key="${escapeHtml(key)}" style="--i:${Math.min(i, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
                 <span class="ex-chapter-name">${escapeHtml(name)}</span>
-                <span class="ex-chapter-meta">${_exPillsHtml(sum, true)}</span>
+                <span class="ex-chapter-meta">${_exPillsHtml(sum)}</span>
                 <span class="ex-chapter-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
             </button>`;
     }
@@ -9818,23 +9867,17 @@
     function _renderExampleSidebar() {
         const el = document.getElementById('exSidebar');
         if (!el) return;
+        // 侧栏只负责科目导航：数量汇总统一在弹窗头部徽标与右侧内容区显示，避免多处重复
         let html = _exGroups.map(g => {
             const active = g.subject === _exActiveSubject;
-            const qCount = g.items.reduce((n, it) => n + (it.count || 0), 0);
-            const meta = qCount > 0 ? `${g.items.length}章·${qCount}题` : `${g.items.length}章`;
             return `<button type="button" class="ex-subject${active ? ' active' : ''}" data-subject="${escapeHtml(g.subject)}" role="tab" aria-selected="${active ? 'true' : 'false'}">
                 <span class="ex-subject-name">${escapeHtml(g.subject)}</span>
-                <span class="ex-subject-count">${meta}</span>
             </button>`;
         }).join('');
         if (_exGroups.length) {
             const allActive = _exActiveSubject === EX_ALL_SUBJECT;
-            const chapterCount = _exGroups.reduce((n, g) => n + g.items.length, 0);
-            const qCount = _exGroups.reduce((n, g) => n + g.items.reduce((m, it) => m + (it.count || 0), 0), 0);
-            const meta = qCount > 0 ? `${chapterCount}章·${qCount}题` : `${chapterCount}章`;
             html += `<button type="button" class="ex-subject${allActive ? ' active' : ''}" data-subject="${EX_ALL_SUBJECT}" role="tab" aria-selected="${allActive ? 'true' : 'false'}">
                 <span class="ex-subject-name">全部科目</span>
-                <span class="ex-subject-count">${meta}</span>
             </button>`;
         }
         el.innerHTML = html;
@@ -9851,7 +9894,8 @@
             const sum = _exSumCounts(items);
             const selected = !!(_exVirtualSel && _exVirtualSel.type === 'all');
             if (titleEl) titleEl.textContent = '全部科目';
-            if (subEl) subEl.textContent = `${items.length} 个章节` + (sum.total > 0 ? ` · 共 ${sum.total} 题` : '');
+            // 全部科目的总套数/总题量已在弹窗头部徽标展示，副标题不再重复
+            if (subEl) subEl.textContent = '';
             if (!listEl) return;
             listEl.innerHTML = _exVirtualCardHtml('a', '总题库', sum, selected, 0);
             return;
@@ -9864,9 +9908,9 @@
             return;
         }
         _exActiveSubject = group.subject;
-        const groupTotal = group.items.reduce((n, it) => n + (it.count || 0), 0);
         if (titleEl) titleEl.textContent = group.subject;
-        if (subEl) subEl.textContent = `${group.items.length} 个章节` + (groupTotal > 0 ? ` · 共 ${groupTotal} 题` : '');
+        // 这里只提示章节数；单章/总题库卡已给出单选、多选分项，不再重复「共 N 题」
+        if (subEl) subEl.textContent = `${group.items.length} 个章节`;
         if (!listEl) return;
         const virtualSelected = !!(_exVirtualSel && _exVirtualSel.type === 'subject' && _exVirtualSel.subject === group.subject);
         const cards = [_exVirtualCardHtml('s|' + group.subject, '总题库', _exSumCounts(group.items), virtualSelected, 0)];

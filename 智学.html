@@ -5793,16 +5793,31 @@
             color: #15803d;
             border: 1px solid var(--success-border);
         }
-        html[data-theme="dark"] .zx-toast { color: var(--on-primary); }
+        /* 暗色主题 Toast：四类统一为实心高对比色块 + 深色文字，避免 info/success 低透明度融进深色背景 */
+        html[data-theme="dark"] .zx-toast {
+            color: var(--on-primary);
+            border-color: rgba(255, 255, 255, 0.22);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+        }
         html[data-theme="dark"] .zx-toast.info {
-            background: rgba(111, 211, 201, 0.14);
-            color: #a7e3dc;
-            border-color: rgba(111, 211, 201, 0.28);
+            background: var(--primary);
+            color: var(--on-primary);
+            border-color: rgba(111, 211, 201, 0.6);
         }
         html[data-theme="dark"] .zx-toast.success {
-            background: rgba(52, 211, 153, 0.14);
-            color: #86efac;
-            border-color: #1f6b4f;
+            background: var(--success);
+            color: #052e16;
+            border-color: rgba(52, 211, 153, 0.6);
+        }
+        html[data-theme="dark"] .zx-toast.error {
+            background: var(--error);
+            color: #450a0a;
+            border-color: rgba(248, 113, 113, 0.6);
+        }
+        html[data-theme="dark"] .zx-toast.warning {
+            background: var(--warning);
+            color: #451a03;
+            border-color: rgba(251, 191, 36, 0.6);
         }
 
         /* 移动端：更紧凑的头部与更稳的触控尺寸 */

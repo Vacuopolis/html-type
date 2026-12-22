@@ -3947,6 +3947,12 @@
             border-color: var(--tag-multi-border);
         }
 
+        .ex-pill.total {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border-color: var(--border);
+        }
+
         .ex-chapter-check {
             position: absolute;
             top: 9px;
@@ -9632,12 +9638,13 @@
         return { single, multi, total };
     }
 
-    /** 题型 pills HTML（只列单选/多选分项，总数由分项相加即可，避免重复显示） */
-    function _exPillsHtml(sum) {
+    /** 题型 pills HTML；includeTotal 为真时额外输出「共 N 题」（虚拟总题库卡保留总数） */
+    function _exPillsHtml(sum, includeTotal) {
         const pills = [];
         if (sum.single > 0) pills.push(`<span class="ex-pill single">单选 ${sum.single}</span>`);
         if (sum.multi > 0) pills.push(`<span class="ex-pill multi">多选 ${sum.multi}</span>`);
         if (!pills.length && sum.total > 0) pills.push(`<span class="ex-pill single">${sum.total} 题</span>`);
+        if (includeTotal && sum.total > 0) pills.push(`<span class="ex-pill total">共 ${sum.total} 题</span>`);
         return pills.join('');
     }
 
@@ -9645,7 +9652,7 @@
     function _exVirtualCardHtml(key, name, sum, selected, i) {
         return `<button type="button" class="ex-chapter ex-chapter-virtual${selected ? ' selected' : ''}" data-ex-key="${escapeHtml(key)}" style="--i:${Math.min(i, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
                 <span class="ex-chapter-name">${escapeHtml(name)}</span>
-                <span class="ex-chapter-meta">${_exPillsHtml(sum)}</span>
+                <span class="ex-chapter-meta">${_exPillsHtml(sum, true)}</span>
                 <span class="ex-chapter-check" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
             </button>`;
     }

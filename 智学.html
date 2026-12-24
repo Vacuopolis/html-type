@@ -3188,14 +3188,27 @@
         .wrong-modal-overlay {
             position: fixed;
             inset: 0;
-            background: var(--modal-overlay);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
             z-index: 10000;
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+
+        /* 遮罩的底色 + 毛玻璃放在 ::before 上：伪元素没有子元素，弹窗里的滚动列表不再位于
+           backdrop-filter 元素内部。Chromium/WebView 下「滚动列表在 backdrop-filter 元素里」
+           会出现滚动后上方整片卡片不重绘、点击/改窗口大小才刷出来的瓦片失效问题。
+           视觉与直接写在遮罩上一致：同一 --modal-overlay 底色 + blur(10px) saturate(1.1)，
+           淡入淡出也由 ::before 承担（遮罩自身透明，动画期间不会成为 backdrop root 掐掉模糊）。 */
+        .wrong-modal-overlay::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: var(--modal-overlay);
+            -webkit-backdrop-filter: blur(10px) saturate(1.1);
+            backdrop-filter: blur(10px) saturate(1.1);
             animation: wrongModalFadeIn 0.2s ease;
+            pointer-events: none;
         }
 
         @keyframes wrongModalFadeIn {
@@ -3210,8 +3223,11 @@
         }
 
         .wrong-modal-overlay.closing {
-            animation: wrongModalFadeOut 0.18s ease forwards;
             pointer-events: none;
+        }
+
+        .wrong-modal-overlay.closing::before {
+            animation: wrongModalFadeOut 0.18s ease forwards;
         }
 
         .wrong-modal-overlay.closing .wrong-modal {
@@ -3660,7 +3676,7 @@
             flex-direction: column;
             overflow: hidden;
             animation: exPanelIn 0.28s var(--ease-spring-soft);
-            will-change: transform, opacity;
+            /* 不常驻 will-change：常驻 transform 合成层会让内部 .ex-content 滚动时瓦片不刷新（手机端空白卡） */
         }
 
         @keyframes exPanelIn {
@@ -4101,8 +4117,10 @@
                 border-radius: var(--radius-lg) var(--radius-lg) 0 0;
                 padding-bottom: env(safe-area-inset-bottom, 0px);
                 /* 显式贝塞尔：不用 --ease-spring-soft（被 @supports 覆盖成带过冲的 linear()，
-                   692px 的位移会过冲约 5px 再回落，手机上看起来像抽一下） */
-                animation: exSheetIn 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+                   692px 的位移会过冲约 5px 再回落，手机上看起来像抽一下）。
+                   淡入由面板自己承担（原先由遮罩整体 opacity 动画带入；遮罩底色/模糊移到 ::before 后
+                   ::before 只负责背景淡入，面板需保留同样的 0.2s 淡入） */
+                animation: exSheetIn 0.34s cubic-bezier(0.16, 1, 0.3, 1), wrongModalFadeIn 0.2s ease;
             }
 
             @keyframes exSheetIn {
@@ -4116,7 +4134,7 @@
             }
 
             .example-picker-overlay.closing .example-picker-panel {
-                animation: exSheetOut 0.16s ease forwards;
+                animation: exSheetOut 0.16s ease forwards, wrongModalFadeOut 0.18s ease forwards;
             }
 
             .ex-sheet-handle {
@@ -4894,8 +4912,8 @@
 
         /* 不支持 backdrop-filter 的浏览器/低端 GPU：加深遮罩保证前景可读性 */
         @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-            .wrong-modal-overlay { background: rgba(15, 23, 42, 0.62); }
-            html[data-theme="dark"] .wrong-modal-overlay { background: rgba(0, 0, 0, 0.75); }
+            .wrong-modal-overlay::before { background: rgba(15, 23, 42, 0.62); }
+            html[data-theme="dark"] .wrong-modal-overlay::before { background: rgba(0, 0, 0, 0.75); }
         }
 
         /* 解析预览全量渲染分支启用绘制跳过；虚拟滚动分支不启用，避免干扰 vs 高度测量 */
@@ -4910,8 +4928,10 @@
         }
 
         /* ================= 玻璃材质与光影层次 =================
-           backdrop-filter 只允许出现在固定/悬浮层（页头、历史下拉、示例/错题弹窗遮罩、
-           AI 面板与 FAB、Toast），滚动内容（.card / .question-card / .sheet-item）一律不加，避免合成开销。 */
+           backdrop-filter 只允许出现在固定/悬浮层（页头、历史下拉、
+           AI 面板与 FAB、Toast、弹窗遮罩 ::before），滚动内容（.card / .question-card / .sheet-item）一律不加，避免合成开销。
+           弹窗遮罩的模糊放在 .wrong-modal-overlay::before（无子元素），不要直接写在遮罩上：
+           遮罩内部有滚动列表，滚动内容位于 backdrop-filter 元素内部时移动端会出现滚动后空白卡。 */
         :root { --card-border: rgba(15, 23, 42, 0.08); }
         html[data-theme="dark"] { --card-border: rgba(255, 255, 255, 0.10); }
 
@@ -5769,11 +5789,6 @@
         .ai-quick-btn { border-radius: 999px; }
 
         /* 弹窗与选择器 */
-        .wrong-modal-overlay {
-            background: var(--modal-overlay);
-            backdrop-filter: blur(10px) saturate(1.1);
-            -webkit-backdrop-filter: blur(10px) saturate(1.1);
-        }
         .wrong-modal, .example-picker-panel {
             border-radius: 22px;
             border: 1px solid var(--border);

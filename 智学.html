@@ -1789,6 +1789,16 @@
             flex-shrink: 0;
         }
 
+        .q-image {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,.14);
+            background: rgba(0,0,0,.15);
+        }
+
         /* 刷题选项 */
         .quiz-options {
             display: flex;
@@ -6880,14 +6890,14 @@
         parts.push(`<button class="q-edit-btn" onclick="openQuestionEditor(${realIdx})" title="编辑此题（修正题型/答案/文本）" aria-label="编辑第${q.number}题">${icon('pencil')}</button>`);
         parts.push(`</div>`);
         parts.push(`<div class="q-body">`);
-        parts.push(`<div class="q-text">${_hl(formatStem(escapeHtml(q.text)), _parseSearchTerm)}</div>`);
+        parts.push(`<div class="q-text">${renderRichText(q.text, _parseSearchTerm, true)}</div>`);
         if (q.options.length > 0) {
             parts.push(`<div class="options-list">`);
             for (const opt of q.options) {
                 const isCorrect = q.answer && q.answer.includes(opt.label);
                 parts.push(`<div class="option-item ${isCorrect ? 'correct' : ''}">`);
                 parts.push(`<span class="opt-label">${opt.label}</span>`);
-                parts.push(`<span class="opt-text">${_hl(escapeHtml(opt.content), _parseSearchTerm)}</span>`);
+                parts.push(`<span class="opt-text">${renderRichText(opt.content, _parseSearchTerm, false)}</span>`);
                 if (isCorrect) parts.push('<span class="opt-check" style="color:var(--success);">✓</span>');
                 parts.push(`</div>`);
             }
@@ -7133,6 +7143,37 @@
         return text.replace(/[（(]\s*[）)]/g, '<span class="q-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
     }
 
+    /** 渲染题干/选项富文本：支持 ![说明](https://...) 图片语法；文本段分别转义，避免 HTML 注入 */
+    function renderRichText(raw, searchTerm, stemFormat) {
+        const src = String(raw == null ? '' : raw);
+        const renderSeg = (seg) => {
+            if (!seg) return '';
+            let html = escapeHtml(seg);
+            if (stemFormat) html = formatStem(html);
+            return _hl(html, searchTerm);
+        };
+        const re = /!\[([^\]]*)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g;
+        let out = '', last = 0, m;
+        while ((m = re.exec(src)) !== null) {
+            out += renderSeg(src.slice(last, m.index));
+            out += `<img class="q-image" src="${escapeHtml(resolveRichImageUrl(m[2]))}" alt="${escapeHtml(m[1] || '题目图片')}" loading="lazy">`;
+            last = re.lastIndex;
+        }
+        out += renderSeg(src.slice(last));
+        return out;
+    }
+
+    /** 学习通图片有防盗链，统一走 /api/image 代理（服务端补 Referer） */
+    function resolveRichImageUrl(url) {
+        try {
+            const u = new URL(url, location.href);
+            if (u.protocol === 'https:' && (u.hostname === 'chaoxing.com' || u.hostname.endsWith('.chaoxing.com'))) {
+                return IMAGE_PROXY_URL + encodeURIComponent(u.href);
+            }
+        } catch (e) { /* 非法 URL 原样返回 */ }
+        return url;
+    }
+
     function updateStats() {
         const total = state.questions.length;
         let single = 0, multi = 0, unrecognized = 0, noAnswer = 0;
@@ -7253,10 +7294,10 @@
                 const q = state.questions[realIdx];
                 if (!q) return;
                 const textEl = card.querySelector('.q-text');
-                if (textEl) textEl.innerHTML = _hl(formatStem(escapeHtml(q.text)), _parseSearchTerm);
+                if (textEl) textEl.innerHTML = renderRichText(q.text, _parseSearchTerm, true);
                 const optEls = card.querySelectorAll('.option-item .opt-text');
                 for (let i = 0; i < optEls.length && i < q.options.length; i++) {
-                    optEls[i].innerHTML = _hl(escapeHtml(q.options[i].content), _parseSearchTerm);
+                    optEls[i].innerHTML = renderRichText(q.options[i].content, _parseSearchTerm, false);
                 }
             });
         }
@@ -8243,7 +8284,7 @@
             </div>`;
         }
         html += `<div class="quiz-progress">${progressText} ${typeHint}<label class="quiz-progress-toggle${state.autoNextEnabled ? '' : ' off'}" title="答对后自动跳转到下一题"><input type="checkbox" ${state.autoNextEnabled ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" onclick="event.stopPropagation()">答对时自动下一题</label><span class="quiz-progress-tools" style="margin-left:auto;display:inline-flex;align-items:center;gap:2px;"><button class="quiz-search-trigger" onclick="toggleQuizSearch(true)" title="搜索题目 (Ctrl+F)" aria-label="搜索题目">${icon('search')}</button><span id="quizTimer" style="display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:600;font-size:0.8125rem;">${_getQuizElapsedMs() > 0 ? icon('clock') + ' ' + _formatDuration(_getQuizElapsedMs()) : ''}</span></span></div>`;
-        html += `<div class="quiz-stem">${_hl(formatStem(escapeHtml(q.text)))}</div>`;
+        html += `<div class="quiz-stem">${renderRichText(q.text, undefined, true)}</div>`;
 
         // 选项区域 - 使用 shuffledOptions
         if (shuffled.length > 0) {
@@ -8277,7 +8318,7 @@
 
                 html += `<div class="${cls}" ${clickAttr} data-label="${opt.label}"${clickAttr ? ' role="button" tabindex="0"' : ''}>
                     <span class="opt-label">${opt.label}</span>
-                    <span class="opt-text">${_hl(escapeHtml(opt.content))}</span>
+                    <span class="opt-text">${renderRichText(opt.content, undefined, false)}</span>
                     ${isSubmitted && shuffledAnswer && shuffledAnswer.includes(opt.label) ? '<span class="opt-check" style="margin-left:auto;color:var(--success);">✓</span>' : ''}
                     ${isSubmitted && myAns.includes(opt.label) && !(shuffledAnswer && shuffledAnswer.includes(opt.label)) ? '<span class="opt-check" style="margin-left:auto;color:var(--error);">✗</span>' : ''}
                 </div>`;
@@ -9530,6 +9571,7 @@
     let _exVirtualSel = null;          // 虚拟「总题库」选中态：null | { type:'subject', subject } | { type:'all' }（与 exampleSelectedIndex 互斥）
 
     const EXAMPLES_API = 'https://vacuopolis.qzz.io/api/examples';
+    const IMAGE_PROXY_URL = 'https://vacuopolis.qzz.io/api/image?url=';
     const EXAMPLE_LAST_KEY = 'zhixue_example_last';
     const EX_ALL_SUBJECT = '__all__';  // 侧栏「全部科目」虚拟分组值，避免与真实科目名冲突
     // 合并总题库时丢弃的分节标题行（如「一、单项选择题」「二、多项选择题」）
@@ -11696,11 +11738,11 @@
         const shuffledAnswer = getShuffledAnswer(realIdx);
         const isSubmitted = status !== 'unanswered';
 
-        let html = `<p><span class="label">题目：</span>${escapeHtml(q.text)}</p>`;
+        let html = `<p><span class="label">题目：</span>${renderRichText(q.text, undefined, true)}</p>`;
 
         if (shuffled.length > 0) {
             html += '<p><span class="label">选项：</span>';
-            html += shuffled.map(o => `${o.label}. ${escapeHtml(o.content)}`).join('　');
+            html += shuffled.map(o => `${o.label}. ${renderRichText(o.content, undefined, false)}`).join('　');
             html += '</p>';
         }
 
@@ -13603,7 +13645,7 @@ ${listText}
                     let optIcon = '';
                     if (isCorrectOpt) optIcon = ' ✓';
                     if (isUserWrongOpt) optIcon = ' ✗';
-                    optsHtml += `<div class="${cls}">${opt.label}. ${escapeHtml(opt.content)}${optIcon}</div>`;
+                    optsHtml += `<div class="${cls}">${opt.label}. ${renderRichText(opt.content, undefined, false)}${optIcon}</div>`;
                 });
             }
 
@@ -13612,7 +13654,7 @@ ${listText}
                     <span class="wrong-q-num">${icon('clipboardCheck')} 第 ${q.number} 题</span>
                     <span class="wrong-q-type">${q.type === 'multi' ? '多选' : '单选'}</span>
                 </div>
-                <div class="wrong-q-text">${escapeHtml(q.text)}</div>
+                <div class="wrong-q-text">${renderRichText(q.text, undefined, true)}</div>
                 ${optsHtml ? `<div class="wrong-q-options">${optsHtml}</div>` : ''}
                 <div class="wrong-q-answer">
                     你的答案: <span class="user-ans">${item.userAnswer || '未作答'}</span>

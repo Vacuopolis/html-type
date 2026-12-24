@@ -2177,7 +2177,10 @@
         .btn-danger  { background: var(--error); color: #fff; }
         .btn-warn    { background: var(--warning); color: #fff; }
 
-        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25); }
+        /* 悬停背景统一交给下方「按钮体系」分区的 .btn-primary:hover（渐变 + brightness），
+           这里不再写 background，否则 :hover 的优先级高于 .btn-primary 的渐变，会把 background-image 置 none，
+           悬停瞬间渐变消失、只剩 background-color 从透明过渡，出现一帧发白/变暗的跳变 */
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25); }
         .btn-danger:hover { background: #b91c1c; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25); }
         .btn-warn:hover { background: #b45309; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25); }
 
@@ -5045,7 +5048,7 @@
             .stat-filterable, .stat-batch-btn, .btn-manage) {
             transition: scale var(--dur-release) var(--ease-spring-release),
                         transform var(--dur-release) var(--ease-spring-release),
-                        color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+                        color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, filter 0.2s;
         }
 
         :is(.btn, .score-action-btn, .mode-tab, .history-tab, .theme-tab, .sheet-chip,
@@ -5056,7 +5059,7 @@
             scale: var(--press-scale);
             transition: scale var(--dur-press) var(--ease-spring-press),
                         transform var(--dur-press) var(--ease-spring-press),
-                        color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+                        color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, filter 0.2s;
         }
 
         .sheet-item:active, .quiz-search-nav:active, .quiz-search-close:active,
@@ -5481,6 +5484,8 @@
             box-shadow: 0 6px 18px rgba(47, 125, 119, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
         }
         .btn-primary:hover {
+            /* 显式重申渐变：避免任何 :hover 规则把 background-image 置 none 造成悬停瞬间跳色 */
+            background: linear-gradient(135deg, var(--primary), var(--miku-dark));
             filter: brightness(1.03);
             transform: translateY(-1px);
             box-shadow: 0 10px 24px rgba(47, 125, 119, 0.26);

@@ -4100,29 +4100,70 @@
             height: 0.95em;
         }
 
-        /* 手机端：居中固定弹窗（与桌面一致） + 顶部横向科目 chips + 双列章节。
-           面板高度固定为 82dvh：切换学科（或历史记录条数变化）时面板、科目 chips、
-           底部按钮位置完全不动，只需左右点选；不再用贴底自适应的 Bottom Sheet（高度随章节数上下跳）。
-           拖动条 .ex-sheet-handle 保持 display:none（不再支持下拉关闭，改点遮罩 / × / Esc）。 */
+        /* 手机端：Bottom Sheet 上滑面板 + 顶部横向科目 chips + 单列章节 */
         .ex-sheet-handle {
             display: none;
         }
 
         @media (max-width: 600px) {
             .example-picker-overlay {
-                align-items: center;
-                padding: 12px;
+                align-items: flex-end;
             }
 
             .example-picker-panel {
-                width: min(680px, 92vw);
+                width: 100%;
                 max-width: 100%;
+                /* 固定高度（原先是 height:auto + max-height:82dvh，面板高度随章节数变化，
+                   底部对齐时顶部标题与科目 chips 会上下移动）。固定为 82dvh 后切换学科零位移，
+                   章节少的学科在列表区下方留白；与桌面端固定 min(540px,84vh) 行为一致 */
                 height: 82vh;
                 height: 82dvh;
+                max-height: 82vh;
                 max-height: 82dvh;
-                border-radius: var(--radius-lg);
-                /* 与桌面同款入场（exPanelIn 自带 0.2s 淡入 + 轻微上移缩放），不再从底部滑入 */
-                animation: exPanelIn 0.28s var(--ease-spring-soft);
+                border: none;
+                border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+                /* 显式贝塞尔：不用 --ease-spring-soft（被 @supports 覆盖成带过冲的 linear()，
+                   692px 的位移会过冲约 5px 再回落，手机上看起来像抽一下）。
+                   淡入由面板自己承担（原先由遮罩整体 opacity 动画带入；遮罩底色/模糊移到 ::before 后
+                   ::before 只负责背景淡入，面板需保留同样的 0.2s 淡入） */
+                animation: exSheetIn 0.34s cubic-bezier(0.16, 1, 0.3, 1), wrongModalFadeIn 0.2s ease;
+            }
+
+            @keyframes exSheetIn {
+                from { transform: translate3d(0, 100%, 0); }
+                to { transform: none; }
+            }
+
+            @keyframes exSheetOut {
+                from { transform: none; }
+                to { transform: translate3d(0, 100%, 0); }
+            }
+
+            .example-picker-overlay.closing .example-picker-panel {
+                animation: exSheetOut 0.16s ease forwards, wrongModalFadeOut 0.18s ease forwards;
+            }
+
+            .ex-sheet-handle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 8px 0 2px;
+                flex-shrink: 0;
+                cursor: grab;
+                touch-action: none;
+            }
+
+            .ex-sheet-handle::before {
+                content: '';
+                width: 40px;
+                height: 4px;
+                border-radius: 999px;
+                background: var(--border);
+            }
+
+            .ex-sheet-handle:active {
+                cursor: grabbing;
             }
 
             .ex-head {
@@ -5824,6 +5865,7 @@
             .example-picker-trigger { min-height: 42px; }
             main { padding: 14px 12px 20px; }
             .card { border-radius: 18px; }
+            .example-picker-panel { border: none; }
             .card-header { padding: 14px 16px; }
             .card-body { padding: 16px; }
             .quiz-content { padding: 20px 16px 18px; }

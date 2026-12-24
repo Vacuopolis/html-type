@@ -7143,7 +7143,8 @@
         return text.replace(/[（(]\s*[）)]/g, '<span class="q-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
     }
 
-    /** 渲染题干/选项富文本：支持 ![说明](https://...) 图片语法；文本段分别转义，避免 HTML 注入 */
+    /** 渲染题干/选项富文本：支持 ![说明](https://...) 图片语法；文本段分别转义，避免 HTML 注入
+     *  题干图片统一渲染在题干文字下方（对应“下图/下图所示”描述），选项内图片保持原位 */
     function renderRichText(raw, searchTerm, stemFormat) {
         const src = String(raw == null ? '' : raw);
         const renderSeg = (seg) => {
@@ -7152,11 +7153,20 @@
             if (stemFormat) html = formatStem(html);
             return _hl(html, searchTerm);
         };
+        const imgHtml = (alt, url) => `<img class="q-image" src="${escapeHtml(resolveRichImageUrl(url))}" alt="${escapeHtml(alt || '题目图片')}" loading="lazy">`;
         const re = /!\[([^\]]*)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g;
+        if (stemFormat) {
+            const imgs = [];
+            const textOnly = src.replace(re, (m, alt, url) => {
+                imgs.push(imgHtml(alt, url));
+                return '';
+            });
+            return renderSeg(textOnly.trim()) + imgs.join('');
+        }
         let out = '', last = 0, m;
         while ((m = re.exec(src)) !== null) {
             out += renderSeg(src.slice(last, m.index));
-            out += `<img class="q-image" src="${escapeHtml(resolveRichImageUrl(m[2]))}" alt="${escapeHtml(m[1] || '题目图片')}" loading="lazy">`;
+            out += imgHtml(m[1], m[2]);
             last = re.lastIndex;
         }
         out += renderSeg(src.slice(last));

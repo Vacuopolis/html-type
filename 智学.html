@@ -1497,6 +1497,13 @@
             color: var(--tag-unrec-text);
         }
 
+        .q-type.essay{background:var(--tag-multi-bg);color:var(--tag-multi-text);border:1px solid var(--tag-multi-border)}
+        .answer-tag.essay-tag{background:var(--tag-single-bg);border-color:var(--tag-single-border);color:var(--tag-single-text)}
+        .ref-answer{margin-top:4px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-secondary)}
+        .ref-answer>summary{padding:8px 12px;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--primary)}
+        .ref-answer-text{padding:0 12px 12px;font-size:.88rem;line-height:1.75;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+        .ref-answer-empty{font-size:.85rem;color:var(--text-secondary)}
+
         .q-body {
             padding: 14px 16px;
         }
@@ -1676,7 +1683,7 @@
         }
 
         .quiz-content {
-            padding: 32px;
+            padding: 32px 32px 0;
             flex: 1;
             width: 100%;
             display: flex;
@@ -1686,6 +1693,7 @@
             word-break: break-word;
             overflow-wrap: break-word;
             min-width: 0;
+            min-height: 0;
             max-width: 100%;
             box-sizing: border-box;
         }
@@ -1772,6 +1780,8 @@
             color: var(--tag-unrec-text);
             border: 1px solid var(--tag-unrec-border);
         }
+
+        .quiz-type-hint.essay{background:var(--tag-multi-bg);color:var(--tag-multi-text);border:1px solid var(--tag-multi-border)}
 
         .quiz-type-hint.confirmed {
             animation: none;
@@ -1905,17 +1915,19 @@
             color: #fff;
         }
 
-        /* 刷题操作区 */
+        /* 刷题操作区：吸底跟随滚动；padding-bottom 充当底部留白并盖住滚动内容，避免从按钮栏下方漏出 */
         .quiz-actions {
             position: sticky;
             bottom: 0;
             background: var(--card-bg);
             z-index: 10;
             margin-top: auto;
+            flex-shrink: 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding-top: 20px;
+            padding-bottom: 28px;
             border-top: 1px solid var(--border);
             gap: 12px;
             flex-wrap: wrap;
@@ -1930,6 +1942,27 @@
             text-align: center;
             line-height: 1.5;
         }
+
+        .essay-input{width:100%;min-height:170px;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius);background:var(--card-bg);color:var(--text);font-family:inherit;font-size:.95rem;line-height:1.7;resize:vertical;outline:none;box-sizing:border-box}
+        .essay-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:.8rem;color:var(--text-secondary)}
+        .essay-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+        .essay-error-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;border:1px solid var(--error);border-radius:var(--radius);background:var(--error-bg);color:var(--error);font-size:.85rem;line-height:1.5}
+        .essay-pending-bar{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-secondary);color:var(--text-secondary);font-size:clamp(.76rem,3.4vw,.88rem);line-height:1.6}
+        .essay-pending-bar > .essay-pending-text{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .essay-grade-card{border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:var(--radius);background:var(--bg-secondary);padding:14px 16px;margin-bottom:20px;overflow-wrap:anywhere;word-break:break-word}
+        .essay-grade-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+        .essay-grade-score{font-size:1.5rem;font-weight:700;color:var(--primary)}
+        .essay-grade-score span{font-size:.9rem;color:var(--text-secondary);font-weight:500}
+        .essay-grade-level{padding:2px 10px;border-radius:999px;background:var(--tag-multi-bg);color:var(--tag-multi-text);border:1px solid var(--tag-multi-border);font-size:.8rem;font-weight:600}
+        .essay-grade-summary{font-size:.9rem;line-height:1.7;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+        .essay-grade-section{margin-top:10px}
+        .essay-grade-title{font-size:.82rem;font-weight:700;color:var(--text-secondary);margin-bottom:4px}
+        .essay-grade-section ul{margin:0;padding-left:20px;font-size:.88rem;line-height:1.7}
+        .essay-grade-meta{margin-top:10px;font-size:.75rem;color:var(--text-secondary)}
+        .essay-user-answer{margin-top:12px;padding:10px 12px;border-radius:var(--radius);background:var(--card-bg);border:1px solid var(--border);min-width:0}
+        /* 长作答恢复内层滚动（限高，避免评分卡被超长答案撑高）；滚到边界后由 setupNestedScrollBridge 接管到外层 */
+        .essay-user-answer-text{font-size:.88rem;line-height:1.75;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;max-height:min(45vh,360px);overflow-y:auto;overflow-x:hidden;padding-right:4px;-webkit-overflow-scrolling:touch}
+        .essay-answer-area{flex:0 0 auto;min-width:0;max-width:100%}
 
         /* 答题卡 */
         .answer-sheet {
@@ -2071,22 +2104,36 @@
         .score-panel .score-info {
             display: flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
+            max-width: 100%;
         }
 
         .score-panel .score-text {
             display: flex;
             flex-direction: column;
+            align-items: center;
+            text-align: center;
             gap: 2px;
             min-width: 0;
+            max-width: 100%;
         }
 
         .score-num {
-            font-size: 1.1rem;
+            font-size: clamp(0.95rem, 4.2vw, 1.1rem);
             font-weight: 800;
-            line-height: 1.2;
-            white-space: nowrap;
+            line-height: 1.3;
+            white-space: normal;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 2px 6px;
+            max-width: 100%;
+            word-break: break-word;
         }
+        .score-num > span { min-width: 0; max-width: 100%; }
+        .score-num .icon-svg { flex-shrink: 0; }
 
         .score-panel.good .score-num {
             color: var(--success);
@@ -4271,6 +4318,9 @@
                 height: auto;
             }
 
+            /* 内层滚动保留（不再用 overflow:visible 直接删掉）：滚到边界后由 setupNestedScrollBridge
+               按阈值把滚轮/触摸/键盘输入平滑转交给外层 main 或文档滚动体，手势无需中断 */
+
             .quiz-sidebar .card {
                 max-height: 40vh;
                 height: auto;
@@ -4343,7 +4393,7 @@
             }
 
             .quiz-content {
-                padding: 16px;
+                padding: 16px 16px 0;
             }
 
             .quiz-main {
@@ -4372,6 +4422,7 @@
                 flex-direction: column;
                 gap: 10px;
                 padding-top: 16px;
+                padding-bottom: 18px;
             }
 
             .quiz-actions .btn {
@@ -4823,9 +4874,11 @@
         /* 切题两阶段：只动 transform + opacity（合成属性），不带 blur / scale——
            大段文字上的 filter: blur 与分数缩放会逐帧重新光栅化，正是"卡卡的"来源 */
         #quizContentArea.nav-out-next > .quiz-stem,
-        #quizContentArea.nav-out-next > .quiz-options { animation: quizExitNext 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
+        #quizContentArea.nav-out-next > .quiz-options,
+        #quizContentArea.nav-out-next > .essay-answer-area { animation: quizExitNext 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
         #quizContentArea.nav-out-prev > .quiz-stem,
-        #quizContentArea.nav-out-prev > .quiz-options { animation: quizExitPrev 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
+        #quizContentArea.nav-out-prev > .quiz-options,
+        #quizContentArea.nav-out-prev > .essay-answer-area { animation: quizExitPrev 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; will-change: transform, opacity; }
 
         @keyframes quizExitNext {
             to { opacity: 0; transform: translate3d(-56px, 0, 0); }
@@ -4836,12 +4889,14 @@
         }
 
         #quizContentArea.nav-next > .quiz-stem,
-        #quizContentArea.nav-next > .quiz-options {
+        #quizContentArea.nav-next > .quiz-options,
+        #quizContentArea.nav-next > .essay-answer-area {
             animation: quizEnterNext var(--nav-dur, 0.34s) var(--nav-ease, var(--ease-spring-soft)), quizFadeIn 0.16s ease-out;
             will-change: transform, opacity;
         }
         #quizContentArea.nav-prev > .quiz-stem,
-        #quizContentArea.nav-prev > .quiz-options {
+        #quizContentArea.nav-prev > .quiz-options,
+        #quizContentArea.nav-prev > .essay-answer-area {
             animation: quizEnterPrev var(--nav-dur, 0.34s) var(--nav-ease, var(--ease-spring-soft)), quizFadeIn 0.16s ease-out;
             will-change: transform, opacity;
         }
@@ -5141,7 +5196,8 @@
         /* D. 滑动手势：纵向交给原生滚动（保留双指缩放），横向交给 JS */
         #quizContentArea { touch-action: pan-y pinch-zoom; }
         #quizContentArea.swiping > .quiz-stem,
-        #quizContentArea.swiping > .quiz-options { will-change: transform, opacity; }
+        #quizContentArea.swiping > .quiz-options,
+        #quizContentArea.swiping > .essay-answer-area { will-change: transform, opacity; }
 
         /* E. 渐进增强：支持 linear() 时用真弹簧曲线覆盖兜底 cubic-bezier */
         @supports (transition-timing-function: linear(0, 1)) {
@@ -5438,6 +5494,9 @@
             letter-spacing: 0.01em;
         }
         .card-header h2 .icon-svg { color: var(--primary); }
+        .quiz-sidebar .card-header { padding: 14px 12px; flex-wrap: wrap; gap: 4px 6px; }
+        .quiz-sidebar .card-header h2 { white-space: nowrap; flex-shrink: 0; }
+        #quizScore { font-size: 0.78rem; white-space: nowrap; margin-left: auto; }
         .card-header .badge {
             font-family: var(--font-display);
             font-variant-numeric: tabular-nums;
@@ -5627,7 +5686,7 @@
         .empty-state .icon { color: var(--primary); opacity: 0.8; }
 
         /* 刷题模式 */
-        .quiz-content { padding: 34px 38px 28px; }
+        .quiz-content { padding: 34px 38px 0; }
         .quiz-main.card { position: relative; overflow: hidden; }
         .quiz-main.card::before {
             content: '';
@@ -5868,7 +5927,7 @@
             .example-picker-panel { border: none; }
             .card-header { padding: 14px 16px; }
             .card-body { padding: 16px; }
-            .quiz-content { padding: 20px 16px 18px; }
+            .quiz-content { padding: 20px 16px 0; }
             .quiz-stem { font-size: 1.08rem; }
             .quiz-option { padding: 14px 14px; min-height: 48px; }
             .btn { min-height: 44px; }
@@ -5878,6 +5937,43 @@
         @media (prefers-reduced-motion: reduce) {
             .quiz-main.card::before { transition: none; }
             .question-card:hover, .quiz-option:hover, .btn:hover { transform: none; }
+        }
+
+        /* ================= 嵌套滚动阈值接管（setupNestedScrollBridge） =================
+           内层滚到边界后继续滚动：累计溢出超过阈值 → 释放给外层并平滑滚动。
+           提示层是独立 fixed 覆盖层（不参与布局、pointer-events:none、默认不可见）：
+           .nsb-edge 贴内层边缘渐隐光晕；.nsb-pill 为带内联 SVG 箭头的小胶囊（位置由 JS 避让后写入 --nsb-pill-x/y）。
+           --nsb-p 由 JS 按阈值累计进度写入（0→1）；颜色只用既有变量，深浅主题自动适配；不含 emoji。 */
+        .nsb-fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; visibility: hidden; --nsb-p: 0; transition: opacity 0.18s ease; }
+        .nsb-fx.is-on { opacity: 1; visibility: visible; }
+        .nsb-fx.is-release { opacity: 0; visibility: visible; transition: opacity 0.24s ease 0.04s; }
+        .nsb-edge { position: absolute; border-radius: 16px; pointer-events: none; opacity: calc(var(--nsb-p) * 0.95); background: linear-gradient(to top, rgb(var(--primary-rgb) / 0.2), rgb(var(--primary-rgb) / 0.06) 44%, transparent 80%); border-bottom: 1px solid rgb(var(--primary-rgb) / 0.42); transition: opacity 0.12s linear; }
+        .nsb-fx[data-dir="up"] .nsb-edge { background: linear-gradient(to bottom, rgb(var(--primary-rgb) / 0.2), rgb(var(--primary-rgb) / 0.06) 44%, transparent 80%); border-bottom: 0; border-top: 1px solid rgb(var(--primary-rgb) / 0.42); }
+        .nsb-pill { position: absolute; left: var(--nsb-pill-x, 50%); top: var(--nsb-pill-y, 100%); transform: translate(-50%, -50%) scale(calc(0.88 + var(--nsb-p) * 0.12)); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 8px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; line-height: 1; letter-spacing: 0.03em; white-space: nowrap; color: var(--primary); background: color-mix(in srgb, var(--card-bg) 82%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border)); box-shadow: 0 8px 24px rgb(var(--primary-rgb) / 0.18), inset 0 1px 0 var(--glass-highlight); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); opacity: calc(0.3 + var(--nsb-p) * 0.7); pointer-events: none; }
+        .nsb-pill::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--primary), var(--miku)); transform-origin: left center; transform: scaleX(var(--nsb-p)); opacity: 0.8; }
+        .nsb-fx[data-dir="up"] .nsb-pill::after { transform-origin: right center; }
+        .nsb-ico { display: inline-flex; width: 16px; height: 16px; color: var(--primary); --nsb-nudge: 2px; }
+        .nsb-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .nsb-fx[data-dir="up"] .nsb-ico { transform: rotate(180deg); --nsb-nudge: -2px; }
+        .nsb-fx.is-arming .nsb-pill { animation: nsbBreath 1.5s ease-in-out infinite; }
+        .nsb-fx.is-arming .nsb-ico { animation: nsbNudge 1.1s ease-in-out infinite; }
+        @keyframes nsbBreath {
+            0%, 100% { box-shadow: 0 8px 22px rgb(var(--primary-rgb) / 0.14), inset 0 1px 0 var(--glass-highlight); }
+            50% { box-shadow: 0 10px 30px rgb(var(--primary-rgb) / 0.3), inset 0 1px 0 var(--glass-highlight); }
+        }
+        @keyframes nsbNudge {
+            0%, 100% { translate: 0 0; }
+            50% { translate: 0 var(--nsb-nudge); }
+        }
+        .nsb-fx.is-release .nsb-pill { transform: translate(-50%, calc(-50% + 8px)) scale(1.06); opacity: 0; transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.25, 1.05), opacity 0.2s ease; }
+        .nsb-fx[data-dir="up"].is-release .nsb-pill { transform: translate(-50%, calc(-50% - 8px)) scale(1.06); }
+        .nsb-fx.is-release .nsb-edge { opacity: 0; }
+        @media (prefers-reduced-motion: reduce) {
+            .nsb-fx.is-arming .nsb-pill,
+            .nsb-fx.is-arming .nsb-ico { animation: none; }
+            .nsb-pill,
+            .nsb-fx.is-release .nsb-pill,
+            .nsb-fx[data-dir="up"].is-release .nsb-pill { transform: translate(-50%, -50%); }
         }
 
     </style>
@@ -5972,6 +6068,7 @@
                 <span class="stat-filterable" id="statTotalWrap" onclick="setPreviewFilter('all')" title="显示全部题目">总计: <b class="stat-num" id="statTotal">0</b> 题</span>
                 <span class="stat-filterable" id="statSingleWrap" onclick="setPreviewFilter('single')" title="点击在下方筛选出单选题">单选: <b class="stat-num" id="statSingle">0</b></span>
                 <span class="stat-filterable" id="statMultiWrap" onclick="setPreviewFilter('multi')" title="点击在下方筛选出多选题">多选: <b class="stat-num" id="statMulti">0</b></span>
+                <span class="stat-filterable" id="statEssayWrap" onclick="setPreviewFilter('essay')" title="点击在下方筛选出简答题">简答: <b class="stat-num" id="statEssay">0</b></span>
                 <span class="stat-filterable" id="statNoAnswerWrap" onclick="setPreviewFilter('noanswer')" title="点击在下方筛选出没有识别到答案的题目">无答案: <b class="stat-num" id="statNoAnswer">0</b></span>
                 <span class="stat-filterable" id="statUnrecWrap" onclick="setPreviewFilter('unrecognized')" title="点击在下方筛选出未识别题型（无选项）的题目">未识别: <b class="stat-num" id="statUnrecognized">0</b></span>
                 <button class="stat-batch-btn" id="btnBatchAnswer" onclick="openBatchAnswerModal()" title="粘贴一列答案（如 1.B 2.C 或 BACDA），按题号自动补齐缺失的答案">批量补答案</button>
@@ -6025,7 +6122,7 @@
             <div class="card">
                 <div class="card-header">
                     <h2><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>答题卡</h2>
-                    <span id="quizScore" style="font-size: 0.875rem; font-weight: 600; color: var(--success);"></span>
+                    <span id="quizScore" style="font-weight: 600; color: var(--success);"></span>
                 </div>
                 <div class="card-body" style="padding: 16px;">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 8px 12px; background: var(--sheet-item-bg); border-radius: var(--radius); border: 1px solid var(--border);">
@@ -6128,6 +6225,10 @@
             <button class="ai-quick-btn" onclick="aiQuickAsk('explain')"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>解析本题<span class="shortcut-hint"> Ctrl+E</span></button>
 
             <button class="ai-quick-btn" onclick="aiQuickAsk('knowledge')"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>相关知识点</button>
+
+            <button class="ai-quick-btn" id="aiEssayCommentBtn" onclick="aiQuickAsk('essay_comment')" style="display:none;" title="让 AI 点评当前简答题作答"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>点评作答</button>
+
+            <button class="ai-quick-btn" id="aiEssayMissingBtn" onclick="aiQuickAsk('essay_missing')" style="display:none;" title="让 AI 补充当前简答题的缺失要点"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M2 12h20"/></svg></span>补充缺失要点</button>
 
             <button class="ai-quick-btn" id="aiWrongAnalysisBtn" onclick="aiQuickAsk('wrong_analysis')" style="display:none;" title="把本次刷题的全部错题交给 AI 做错误模式分析"><span class="icon-svg" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect width="4" height="10" x="7" y="7" rx="0.5"/><rect width="4" height="14" x="13" y="3" rx="0.5"/><rect width="4" height="7" x="19" y="10" rx="0.5"/></svg></span>分析错题</button>
         </div>
@@ -6306,6 +6407,8 @@
         // 刷题模式
         quizIndex: 0,            // 当前题目索引（在随机序列中的位置）
         userAnswers: [],         // 用户作答: [['A'], ['B','C'], [], ...]  (存储的是随机后的label)
+        essayAnswers: [],        // 简答题作答: [realIdx] = 用户输入的文本（默认 ''）
+        essayGrades: [],         // 简答题评分结果: [realIdx] = 评分对象或 null
         quizStatus: [],          // 'unanswered' | 'correct' | 'incorrect'
         shuffleEnabled: true,    // 是否启用随机做题（默认开启）
         autoNextEnabled: true,   // 答对时自动下一题
@@ -6386,12 +6489,20 @@
         for (const q of questions) {
             const fp = questionFingerprint(q);
             if (seen.has(fp)) {
-                // 合并：如果已有题目没答案而新题有答案，则补充答案
+                // 合并：如果已有题目没答案而新题有答案，则补充答案；参考答案同理补齐
                 const existingIdx = seen.get(fp);
                 const existing = result[existingIdx];
                 if (!existing.answer && q.answer) {
                     existing.answer = q.answer;
                     existing.type = q.type;
+                }
+                if (!existing.referenceAnswer && q.referenceAnswer) {
+                    existing.referenceAnswer = q.referenceAnswer;
+                }
+                if (existing.type === 'essay' || q.type === 'essay') {
+                    existing.type = 'essay';
+                    existing.options = [];
+                    existing.answer = '';
                 }
                 dupCount++;
             } else {
@@ -6455,6 +6566,8 @@
 
             state.questions = questions;
             state.userAnswers = questions.map(() => []);
+            state.essayAnswers = questions.map(() => '');
+            state.essayGrades = questions.map(() => null);
             state.quizStatus = questions.map(() => 'unanswered');
             state.quizIndex = 0;
             state.quizOrder = generateQuizOrder(state.shuffleEnabled);
@@ -6480,8 +6593,10 @@
             updateStats();
             await _yieldToBrowser();   // 卡片先上屏，再做历史快照（JSON 深拷贝）
             addHistory(questions);
+            if (_essaySyncJobsToState()) saveCurrentProgress();
+            _essayApplyPendingResults();
 
-            const noAnswer = questions.filter(q => !q.answer).length;
+            const noAnswer = questions.filter(q => !q.answer && q.type !== 'essay').length;
             let msg = `成功解析 ${questions.length} 道试题`;
             if (dupCount > 0) msg += `（已合并 ${dupCount} 道重复题）`;
             if (noAnswer > 0) msg += `（${noAnswer} 题未识别答案）`;
@@ -6503,14 +6618,48 @@
         let currentQ = null;
         const pendingAnswers = [];
         const CHUNK = 600;
-
+        // 参考答案块状态机：块内空行保留，连续编号行（1. 2.）按正文处理，不触发题目解析
+        let refBlock = null;
+        const flushRefBlock = () => {
+            if (!refBlock) return;
+            const raw = refBlock.lines.join('\n').replace(/^\n+|\n+$/g, '').trim();
+            if (refBlock.target && raw) refBlock.target.referenceAnswer = raw;
+            refBlock = null;
+        };
         for (let i = 0; i < lines.length; i++) {
             if (i > 0 && i % CHUNK === 0) {
                 if (onProgress) onProgress(i / lines.length);
                 await _yieldToBrowser();
             }
             const line = lines[i].replace(/[\u00A0\u3000]+/g, ' ').trim();
+            if (refBlock) {
+                if (/^【\s*\/\s*(?:参考)?答案\s*】\s*$/.test(line)) { flushRefBlock(); continue; }
+                if (!line) { refBlock.lines.push(''); continue; }
+                const eq = tryMatchQuestion(line);
+                const marked = /[（(]\s*(?:单选题|多选题|判断题|填空题|简答题|论述题|综合题)\s*[）)]/.test(line);
+                const blank = /[（(]\s*(?:[A-Ha-h]{1,8})?\s*[）)]/.test(line);
+                const tNum = refBlock.target ? refBlock.target.number : (currentQ ? currentQ.number : 0);
+                const nm = /^(\d+)\s*[.、．]/.exec(line);
+                const seq = !!nm && parseInt(nm[1]) === refBlock.nextNum;
+                // 仅题型分节标题（如「二、简答题」）视为新分节；参考答案内部的「一、临床表现」不算
+                const examSec = /^[一二三四五六七八九十]+\s*[、.．]\s*(?:单项?选择|多项?选择|判断题|填空题|简答题|论述题|综合题|名词解释)/.test(line);
+                if (examSec || (eq && (marked || blank || (!seq && eq.number > tNum)))) {
+                    flushRefBlock();
+                } else {
+                    refBlock.lines.push(line);
+                    if (seq) refBlock.nextNum++;
+                    continue;
+                }
+            }
             if (!line) continue;
+            const refStart = line.match(/^【\s*(参考答案|答案)\s*】\s*(.*)$/);
+            if (refStart && currentQ) {
+                const restText = refStart[2].trim();
+                if (!(refStart[1] === '答案' && /^[A-Za-z]{1,8}$/.test(restText))) {
+                    refBlock = { target: currentQ, lines: restText ? [restText] : [], nextNum: 1 };
+                    continue;
+                }
+            }
 
             // 尝试提取独立答案行
             const standaloneAns = tryExtractStandaloneAnswer(line);
@@ -6541,6 +6690,7 @@
                     answer: qMatch.answer || '',
                     type: qMatch.answer ? (qMatch.answer.length > 1 ? 'multi' : 'single') : 'single'
                 };
+                if (qMatch.isEssay) currentQ._essayFlag = true;
 
                 // 消费待分配答案
                 while (pendingAnswers.length > 0 && !currentQ.answer) {
@@ -6578,6 +6728,8 @@
             }
         }
 
+        // 文件结束时仍未遇到闭合标记：把已收集内容绑定到当前题
+        flushRefBlock();
         if (currentQ) {
             finalizeQuestion(currentQ);
             questions.push(currentQ);
@@ -6619,6 +6771,9 @@
 
                 // 去除题目前的题型/分数标记
                 qText = qText.replace(/^[（(]\s*(?:单选题|多选题|判断题|填空题|简答题|论述题|综合题)\s*[,，]\s*\d+(?:\.\d+)?\s*分?\s*[）)]\s*/, '');
+                // （简答题）/ (简答题) 标记：从显示题干中移除，并标记为简答题
+                const isEssay = /[（(]\s*简答题\s*[）)]/.test(qText);
+                if (isEssay) qText = qText.replace(/[（(]\s*简答题\s*[）)]\s*/g, '').trim();
 
                 const embedded = tryExtractEmbeddedAnswer(qText);
                 let answer = '';
@@ -6631,7 +6786,7 @@
 
                 const options = optPart ? tryExtractOptions(optPart) : [];
 
-                return { number: num, text: qText, answer, options };
+                return { number: num, text: qText, answer, options, isEssay };
             }
         }
         return null;
@@ -6762,14 +6917,45 @@
                                      .replace(/\s+/g, ' ').trim();
         });
 
+        // 去除题干中的 （简答题）/ (简答题) 标记，并识别显式简答标记
+        const explicitEssay = !!q._essayFlag || /[（(]\s*简答题\s*[）)]/.test(q.text);
+        if (explicitEssay) {
+            q.text = q.text.replace(/[（(]\s*简答题\s*[）)]\s*/g, '').replace(/\s+/g, ' ').trim();
+        }
+        delete q._essayFlag;
+        const refAnswer = typeof q.referenceAnswer === 'string' ? q.referenceAnswer.trim() : '';
+        if (explicitEssay || refAnswer) {
+            // 简答题：可作答（AI 评分），保持 schema 的 answer 为字符串，不保留选项
+            q.type = 'essay';
+            q.options = [];
+            q.answer = '';
+            if (refAnswer) q.referenceAnswer = refAnswer;
+            else delete q.referenceAnswer;
+            return;
+        }
+        if (q.referenceAnswer !== undefined) delete q.referenceAnswer;
+
         // 判断题型
         if (q.options.length === 0) {
-            // 无选项时无法交互作答，标记为主观题
+            // 无选项且无简答标记/参考答案时无法交互作答，标记为主观题（未识别）
             q.type = 'subjective';
         } else if (q.answer && q.answer.length > 1) {
             q.type = 'multi';
         }
         // else: type 保持 tryMatchQuestion 中设置的 'single'
+    }
+
+    /** 题型判定辅助：可作答题 = 单选 + 多选 + 简答；客观题 = 单选 + 多选 */
+    function isEssayQuestion(q) {
+        return !!q && q.type === 'essay';
+    }
+
+    function isAnswerableQuestion(q) {
+        return !!q && q.type !== 'subjective';
+    }
+
+    function isObjectiveQuestion(q) {
+        return !!q && (q.type === 'single' || q.type === 'multi');
     }
 
     // ==================== 模式切换 ====================
@@ -6779,9 +6965,9 @@
             return;
         }
         if (mode === 'quiz') {
-            const objectiveCount = state.questions.filter(q => q.type !== 'subjective').length;
-            if (objectiveCount === 0) {
-                showToast('当前题库没有客观题，刷题模式需要至少一道选择题', 'warning');
+            const answerableCount = state.questions.filter(isAnswerableQuestion).length;
+            if (answerableCount === 0) {
+                showToast('当前题库没有可作答的题目（单选/多选/简答），无法进入刷题模式', 'warning');
                 return;
             }
         }
@@ -6818,10 +7004,12 @@
             if (state.shuffledOptions.length === 0) {
                 state.shuffledOptions = generateShuffledOptions(state.shuffleEnabled);
             }
+            if (_essaySyncJobsToState()) saveCurrentProgress();
             renderQuizView();
             renderAnswerSheet();
             scrollQuizToTop(true);
             _refreshQuizSearch();   // 题库/题序可能已变化（如继续答题），搜索结果同步刷新
+            _essayApplyPendingResults();
         }
         const aiFab = document.getElementById('aiFab');
         if (aiFab) aiFab.style.display = state.questions.length > 0 ? 'flex' : 'none';
@@ -6900,8 +7088,9 @@
     /** 生成单道题目的 HTML（realIdx 为题目在 state.questions 中的真实索引，用于编辑定位）
      *  enterIdx 传入时附加错峰入场动画（解析完成 / 切换筛选） */
     function vsRenderQuestion(q, realIdx, enterIdx) {
-        const typeClass = q.type === 'multi' ? 'multi' : q.type === 'subjective' ? 'unrecognized' : 'single';
-        const typeLabel = q.type === 'multi' ? '多选' : q.type === 'subjective' ? '未识别' : '单选';
+        const isEssay = q.type === 'essay';
+        const typeClass = q.type === 'multi' ? 'multi' : isEssay ? 'essay' : q.type === 'subjective' ? 'unrecognized' : 'single';
+        const typeLabel = q.type === 'multi' ? '多选' : isEssay ? '简答' : q.type === 'subjective' ? '未识别' : '单选';
         const parts = [];
         const enterAttr = (enterIdx === undefined || enterIdx === null)
             ? ''
@@ -6910,7 +7099,14 @@
         parts.push(`<div class="q-header">`);
         parts.push(`<span class="q-num">第${q.number}题</span>`);
         parts.push(`<span class="q-type ${typeClass}">${typeLabel}</span>`);
-        parts.push(q.answer ? `<span class="answer-tag">${q.answer}</span>` : '<span class="no-answer-tag">未识别答案</span>');
+        if (isEssay) {
+            const g = state.essayGrades && state.essayGrades[realIdx];
+            if (g && g.pending) parts.push('<span class="answer-tag essay-tag">AI 评分中</span>');
+            else if (g && !g.error && typeof g.score === 'number') parts.push(`<span class="answer-tag essay-tag">得分 ${g.score} / ${g.maxScore || ESSAY_MAX_SCORE} 分</span>`);
+            else if (q.referenceAnswer) parts.push('<span class="answer-tag essay-tag">含参考答案</span>');
+        } else {
+            parts.push(q.answer ? `<span class="answer-tag">${q.answer}</span>` : '<span class="no-answer-tag">未识别答案</span>');
+        }
         parts.push(`<button class="q-edit-btn" onclick="openQuestionEditor(${realIdx})" title="编辑此题（修正题型/答案/文本）" aria-label="编辑第${q.number}题">${icon('pencil')}</button>`);
         parts.push(`</div>`);
         parts.push(`<div class="q-body">`);
@@ -6926,11 +7122,27 @@
                 parts.push(`</div>`);
             }
             parts.push(`</div>`);
+        } else if (isEssay) {
+            if (q.referenceAnswer) {
+                parts.push(`<details class="ref-answer" ontoggle="onRefAnswerToggle()"><summary>查看参考答案</summary><div class="ref-answer-text">${renderRichText(q.referenceAnswer, _parseSearchTerm, false)}</div></details>`);
+            } else {
+                parts.push('<div class="ref-answer-empty">（暂无参考答案）</div>');
+            }
         } else {
             parts.push('<div style="color: var(--text-secondary); font-size: 0.9rem;">（未识别题型，无标准选项）</div>');
         }
         parts.push(`</div></div>`);
         return parts.join('');
+    }
+
+    /** 解析预览里展开/收起参考答案后重新测量虚拟滚动高度，避免卡片重叠 */
+    function onRefAnswerToggle() {
+        requestAnimationFrame(function () {
+            if (vs.initialized && vs.content) {
+                vsMeasureItems();
+                vsRenderVisible();
+            }
+        });
     }
 
     /** 根据滚动位置渲染可见区域的题目 */
@@ -7104,6 +7316,7 @@
             const filterLabels = {
                 single: '单选题',
                 multi: '多选题',
+                essay: '简答题',
                 noanswer: '没有识别到答案',
                 unrecognized: '未识别题型（无选项或无答案）',
             };
@@ -7210,9 +7423,10 @@
 
     function updateStats() {
         const total = state.questions.length;
-        let single = 0, multi = 0, unrecognized = 0, noAnswer = 0;
+        let single = 0, multi = 0, essay = 0, unrecognized = 0, noAnswer = 0;
 
         state.questions.forEach(q => {
+            if (q.type === 'essay') { essay++; return; }   // 简答题可作答，不算未识别/无答案
             if (!q.answer) noAnswer++;
             if (!q.answer || q.type === 'subjective') unrecognized++;
             else if (q.type === 'multi') multi++;
@@ -7222,17 +7436,20 @@
         document.getElementById('statTotal').textContent = total;
         document.getElementById('statSingle').textContent = single;
         document.getElementById('statMulti').textContent = multi;
+        const essayEl = document.getElementById('statEssay');
+        if (essayEl) essayEl.textContent = essay;
         document.getElementById('statNoAnswer').textContent = noAnswer;
         document.getElementById('statUnrecognized').textContent = unrecognized;
         document.getElementById('questionCount').textContent = `${total} 题`;
         // 批量补答案按钮：没有缺答案的题时隐藏
         const batchBtn = document.getElementById('btnBatchAnswer');
         if (batchBtn) batchBtn.style.display = noAnswer > 0 ? '' : 'none';
-        // 同步筛选高亮（五个统计项均对应一种筛选状态）
+        // 同步筛选高亮（各统计项均对应一种筛选状态）
         const filterWrapIds = {
             all: 'statTotalWrap',
             single: 'statSingleWrap',
             multi: 'statMultiWrap',
+            essay: 'statEssayWrap',
             noanswer: 'statNoAnswerWrap',
             unrecognized: 'statUnrecWrap',
         };
@@ -7263,10 +7480,11 @@
     /** 按当前筛选条件返回题目列表（带真实索引），统计口径与 updateStats 一致 */
     function _getFilteredQuestions() {
         const withIdx = state.questions.map((q, i) => ({ q, realIdx: i }));
-        if (previewFilter === 'noanswer') return withIdx.filter(x => !x.q.answer);
-        if (previewFilter === 'unrecognized') return withIdx.filter(x => x.q.type === 'subjective' || !x.q.answer);
-        if (previewFilter === 'single') return withIdx.filter(x => x.q.answer && x.q.type !== 'subjective' && x.q.type !== 'multi');
+        if (previewFilter === 'noanswer') return withIdx.filter(x => x.q.type !== 'essay' && !x.q.answer);
+        if (previewFilter === 'unrecognized') return withIdx.filter(x => x.q.type === 'subjective' || (x.q.type !== 'essay' && !x.q.answer));
+        if (previewFilter === 'single') return withIdx.filter(x => x.q.answer && x.q.type !== 'subjective' && x.q.type !== 'multi' && x.q.type !== 'essay');
         if (previewFilter === 'multi') return withIdx.filter(x => x.q.answer && x.q.type === 'multi');
+        if (previewFilter === 'essay') return withIdx.filter(x => x.q.type === 'essay');
         return withIdx;
     }
 
@@ -7333,6 +7551,8 @@
                 for (let i = 0; i < optEls.length && i < q.options.length; i++) {
                     optEls[i].innerHTML = renderRichText(q.options[i].content, _parseSearchTerm, false);
                 }
+                const refEl = card.querySelector('.ref-answer-text');
+                if (refEl && q.referenceAnswer) refEl.innerHTML = renderRichText(q.referenceAnswer, _parseSearchTerm, false);
             });
         }
         _refreshParseSearch();
@@ -7353,7 +7573,7 @@
         const lower = term.toLowerCase();
         _parseSearchMatchIdxs = [];
         state.questions.forEach((q, realIdx) => {
-            const hay = q.text + ' ' + (q.options || []).map(o => o.label + '.' + o.content).join(' ') + ' ' + (q.answer || '');
+            const hay = q.text + ' ' + (q.options || []).map(o => o.label + '.' + o.content).join(' ') + ' ' + (q.answer || '') + ' ' + (q.referenceAnswer || '');
             if (hay.toLowerCase().includes(lower)) _parseSearchMatchIdxs.push(realIdx);
         });
         if (_parseSearchCursor >= _parseSearchMatchIdxs.length) _parseSearchCursor = 0;
@@ -7460,7 +7680,7 @@
     // ==================== 批量补答案 ====================
     /** 打开批量补答案弹窗 */
     function openBatchAnswerModal() {
-        const noAnswerCount = state.questions.filter(q => !q.answer).length;
+        const noAnswerCount = state.questions.filter(q => !q.answer && q.type !== 'essay').length;
         if (state.questions.length === 0) {
             showToast('题库为空', 'info');
             return;
@@ -7517,6 +7737,7 @@
             const byNumber = new Map();
             numberedMatches.forEach(m => byNumber.set(parseInt(m[1]), m[2].toUpperCase()));
             state.questions.forEach((q, i) => {
+                if (q.type === 'essay') return;   // 简答题由 AI 评分，不补选项字母答案
                 if (q.answer) return;  // 已有答案不覆盖
                 const ans = byNumber.get(q.number);
                 if (ans) {
@@ -7534,6 +7755,7 @@
             }
             let cursor = 0;
             state.questions.forEach((q) => {
+                if (q.type === 'essay') return;
                 if (q.answer) return;
                 if (cursor >= letters.length) return;
                 const ans = letters[cursor++];
@@ -7580,7 +7802,7 @@
     function _rejudgeAllAnswers() {
         state.questions.forEach((q, realIdx) => {
             if (state.quizStatus[realIdx] === 'unanswered') return;
-            if (q.type === 'subjective' || !q.answer) return;
+            if (q.type === 'subjective' || q.type === 'essay' || !q.answer) return;
             const shuffledAnswer = getShuffledAnswer(realIdx);
             const myAns = state.userAnswers[realIdx] || [];
             const isCorrect = shuffledAnswer &&
@@ -7596,7 +7818,20 @@
         const q = state.questions[realIdx];
         if (!q) return;
 
+        const isEssay = q.type === 'essay';
         const optionsText = (q.options || []).map(o => `${o.label}. ${o.content}`).join('\n');
+        const optionsLabel = isEssay
+            ? '选项（简答题不使用选项，保持为空）'
+            : '选项（每行一个，格式 <b>A. 内容</b>；不带字母前缀时按顺序自动分配 A、B、C…；清空则视为无选项的主观题）';
+        const answerLabel = isEssay
+            ? '答案（简答题无需填写）'
+            : '答案（如 <b>B</b> 或多选 <b>AC</b>；留空表示无答案）';
+        const essayField = isEssay
+            ? `<div class="qe-field">
+                        <label for="qeReferenceAnswer">参考答案（支持多行、编号与空行；评分完成后才会展示给作答者）</label>
+                        <textarea id="qeReferenceAnswer" rows="8">${escapeHtml(q.referenceAnswer || '')}</textarea>
+                    </div>`
+            : '';
         const modalHtml = `<div class="wrong-modal-overlay" onclick="closeWrongModal(event)">
             <div class="wrong-modal" onclick="event.stopPropagation()" style="max-width:640px;">
                 <div class="wrong-modal-header">
@@ -7609,12 +7844,13 @@
                         <textarea id="qeText" rows="4">${escapeHtml(q.text)}</textarea>
                     </div>
                     <div class="qe-field">
-                        <label for="qeOptions">选项（每行一个，格式 <b>A. 内容</b>；不带字母前缀时按顺序自动分配 A、B、C…；清空则视为无选项的主观题）</label>
-                        <textarea id="qeOptions" rows="6">${escapeHtml(optionsText)}</textarea>
+                        <label for="qeOptions">${optionsLabel}</label>
+                        <textarea id="qeOptions" rows="${isEssay ? 2 : 6}">${escapeHtml(optionsText)}</textarea>
                     </div>
+                    ${essayField}
                     <div class="qe-field">
-                        <label for="qeAnswer">答案（如 <b>B</b> 或多选 <b>AC</b>；留空表示无答案）</label>
-                        <input type="text" id="qeAnswer" value="${escapeHtml(q.answer || '')}" placeholder="如 B 或 AC" oninput="_updateQeTypePreview()">
+                        <label for="qeAnswer">${answerLabel}</label>
+                        <input type="text" id="qeAnswer" value="${escapeHtml(q.answer || '')}" placeholder="${isEssay ? '简答题无需填写' : '如 B 或 AC'}" oninput="_updateQeTypePreview()">
                     </div>
                     <div class="qe-type-preview">题型预览：<b id="qeTypePreview"></b></div>
                 </div>
@@ -7640,6 +7876,8 @@
     function _updateQeTypePreview() {
         const previewEl = document.getElementById('qeTypePreview');
         if (!previewEl) return;
+        const refEl = document.getElementById('qeReferenceAnswer');
+        if (refEl) { previewEl.textContent = '简答题'; return; }
         const optionsText = (document.getElementById('qeOptions')?.value || '').trim();
         const answer = (document.getElementById('qeAnswer')?.value || '').replace(/[^A-Za-z]/g, '').toUpperCase();
         const hasOptions = optionsText.length > 0;
@@ -7657,11 +7895,32 @@
         const textEl = document.getElementById('qeText');
         const optionsEl = document.getElementById('qeOptions');
         const answerEl = document.getElementById('qeAnswer');
+        const refEl = document.getElementById('qeReferenceAnswer');
         if (!textEl || !optionsEl || !answerEl) return;
 
         const newText = textEl.value.trim();
         if (!newText) {
             showToast('题干不能为空', 'error');
+            return;
+        }
+
+        // 简答题保留 essay 类型，仅更新题干与参考答案
+        if (q.type === 'essay' || refEl) {
+            const nr = refEl ? refEl.value.replace(/\r\n/g, '\n').trim() : (q.referenceAnswer || '');
+            q.text = newText; q.type = 'essay'; q.options = []; q.answer = '';
+            if (nr) q.referenceAnswer = nr; else delete q.referenceAnswer;
+            if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+            if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
+            if (state.essayAnswers[realIdx] === undefined) state.essayAnswers[realIdx] = '';
+            if (state.essayGrades[realIdx] === undefined) state.essayGrades[realIdx] = null;
+            if (!Array.isArray(state.shuffledOptions) || state.shuffledOptions[realIdx] === undefined) state.shuffledOptions[realIdx] = [];
+            closeWrongModal(); renderParsePreview(); updateStats();
+            if (state.currentMode === 'quiz') {
+                if (state.quizIndex >= state.quizOrder.length) state.quizIndex = Math.max(0, state.quizOrder.length - 1);
+                renderQuizView(); renderAnswerSheet(); updateAIQuestionInfo(); _refreshQuizSearch();
+            }
+            saveCurrentProgress();
+            showToast(`第 ${q.number} 题已更新`, 'success');
             return;
         }
 
@@ -7786,6 +8045,9 @@
             existing.options = q.options;
             existing.answer = q.answer;
             existing.type = q.type;
+            if (q.referenceAnswer) existing.referenceAnswer = q.referenceAnswer;
+            existing.essayAnswer = (state.essayAnswers && state.essayAnswers[realIdx]) || '';
+            existing.essayGrade = (state.essayGrades && state.essayGrades[realIdx]) || null;
         } else {
             items.unshift({
                 fp,
@@ -7794,6 +8056,9 @@
                 options: q.options,
                 answer: q.answer,
                 type: q.type,
+                referenceAnswer: q.referenceAnswer || '',
+                essayAnswer: (state.essayAnswers && state.essayAnswers[realIdx]) || '',
+                essayGrade: (state.essayGrades && state.essayGrades[realIdx]) || null,
                 wrongCount: 1,
                 lastWrongTime: now,
                 lastWrongSrc: state.currentBankSource ? state.currentBankSource.name : null,
@@ -7822,20 +8087,27 @@
     /** 打开错题本弹窗 */
     function viewWrongBook() {
         const items = loadWrongBook();
-        const buildCard = (it, i) => `<div class="wrong-q-card">
+        const buildCard = (it, i) => {
+            const isEssayEntry = it.type === 'essay';
+                const gradeText = it.essayGrade && typeof it.essayGrade.score === 'number' ? `最近得分 ${it.essayGrade.score} / ${it.essayGrade.maxScore || ESSAY_MAX_SCORE} 分` : '尚未评分';
+            const answerHtml = isEssayEntry
+                ? `<span>${escapeHtml(gradeText)}</span>${it.referenceAnswer ? `<span style="color:var(--text-secondary);">参考答案: ${escapeHtml(it.referenceAnswer.slice(0, 60))}${it.referenceAnswer.length > 60 ? '…' : ''}</span>` : ''}`
+                : `<span>正确答案: <b>${escapeHtml(it.answer || '未知')}</b></span>`;
+            return `<div class="wrong-q-card">
                     <div class="wrong-q-header">
-                        <span class="wrong-q-num">${icon('bookOpen')} 第 ${it.number} 题</span>
+                        <span class="wrong-q-num">${icon('bookOpen')} 第 ${it.number} 题${isEssayEntry ? ' · 简答' : ''}</span>
                         <span style="display:flex;align-items:center;gap:8px;">
                             <span class="wrong-q-type" style="color:var(--error);font-weight:600;">错 ${it.wrongCount} 次</span>
                             <button class="btn btn-sm btn-outline btn-outline-error" onclick="deleteWrongBookEntry(${i})" style="padding:2px 8px;font-size:0.75rem;" title="从错题本移除">${icon('x')}</button>
                         </span>
                     </div>
                     <div class="wrong-q-text">${escapeHtml(it.text)}</div>
-                    <div class="wrong-q-answer" style="font-size:0.78rem;">
-                        <span>正确答案: <b>${escapeHtml(it.answer || '未知')}</b></span>
+                    <div class="wrong-q-answer" style="font-size:0.78rem;flex-wrap:wrap;">
+                        ${answerHtml}
                         <span style="margin-left:auto;color:var(--text-secondary);">最近错误: ${escapeHtml(it.lastWrongTime || '')}</span>
                     </div>
                 </div>`;
+        };
         const emptyHtml = items.length === 0
             ? '<div class="wrong-modal-empty">错题本还是空的<br>刷题中答错的题目会自动累积到这里</div>' : '';
 
@@ -7888,14 +8160,20 @@
         closeHistoryDropdown();
 
         // 构建专项题库（深拷贝，重编号）
-        state.questions = items.map((it, i) => ({
-            number: i + 1,
-            text: it.text,
-            options: JSON.parse(JSON.stringify(it.options || [])),
-            answer: it.answer,
-            type: it.type || 'single',
-        }));
+        state.questions = items.map((it, i) => {
+            const obj = {
+                number: i + 1,
+                text: it.text,
+                options: JSON.parse(JSON.stringify(it.options || [])),
+                answer: it.answer,
+                type: it.type || 'single',
+            };
+            if (it.referenceAnswer) obj.referenceAnswer = it.referenceAnswer;
+            return obj;
+        });
         state.userAnswers = state.questions.map(() => []);
+        state.essayAnswers = state.questions.map(() => '');
+        state.essayGrades = state.questions.map(() => null);
         state.quizStatus = state.questions.map(() => 'unanswered');
         state.quizIndex = 0;
         state.wrongRedoMode = false;
@@ -7958,6 +8236,18 @@
             });
         });
         const overallPct = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+        // 简答题平均得分（跨历史记录，按已评分题聚合）
+        let essayGradedTotal = 0, essayScoreSum = 0;
+        records.forEach(r => {
+            if (!Array.isArray(r.essayGrades)) return;
+            r.essayGrades.forEach(g => {
+                if (g && typeof g.score === 'number' && isFinite(g.score)) {
+                    essayGradedTotal++;
+                    essayScoreSum += g.score;
+                }
+            });
+        });
+        const essayAvgText = essayGradedTotal > 0 ? (essayScoreSum / essayGradedTotal).toFixed(1) + ' / 10' : null;
 
         // ---- 按题库来源分组正确率 ----
         const bySource = new Map();  // name -> { answered, correct, count }
@@ -8008,6 +8298,7 @@
             ${statItem('累计作答', totalAnswered + ' 题次')}
             ${statItem('累计答对', totalCorrect + ' 题次')}
             ${statItem('总体正确率', overallPct + '%')}
+            ${essayAvgText !== null ? statItem('简答平均分', essayAvgText) : ''}
         </div>`;
 
         // 来源分组
@@ -8058,6 +8349,7 @@
 
     // ==================== 随机做题 ====================
     function isUnrecognizedQuestion(q) {
+        if (q.type === 'essay') return false;   // 简答题为可作答的已识别题，不排到未识别尾部
         return q.type === 'subjective' || !q.answer;
     }
 
@@ -8290,6 +8582,31 @@
     // 滑动提交时的预渲染缓存：{ index, html }，由 renderQuizView 消费一次后清空
     let _prebuiltQuizHtml = null;
 
+    // 简答题异步评分：本地任务队列 + 待应用结果池 + 完成提醒（状态仍写入 state.essayAnswers/essayGrades）
+    let _essayGradingRealIdx = null;
+    let _essayError = null;
+    let _essayDraftTimer = null;
+    const ESSAY_GRADE_URL = 'https://polisvacuo.qzz.io/api/essay/grade';
+    const ESSAY_GRADE_START_URL = 'https://polisvacuo.qzz.io/api/essay/grade/start';
+    const ESSAY_GRADE_POLL_URL = 'https://polisvacuo.qzz.io/api/essay/grade/poll';
+    const ESSAY_MAX_SCORE = 10;
+    /** 统一简答题分数文案，避免 “1 / 10” 被误读成 “第1题 / 共10题” */
+    function _fmtEssayScore(score, maxScore) {
+        const mx = (typeof maxScore === 'number' && maxScore > 0) ? maxScore : ESSAY_MAX_SCORE;
+        const sc = (typeof score === 'number' && isFinite(score)) ? score : 0;
+        return `得分 ${sc} / ${mx} 分`;
+    }
+    const ESSAY_JOBS_STORE = 'zhixue_essay_jobs_v1';
+    const ESSAY_RESULTS_STORE = 'zhixue_essay_results_v1';
+    const ESSAY_POLL_MS = 1800;
+    const ESSAY_JOB_TTL_MS = 600000;
+    let _essayJobs = [];
+    let _essayResults = [];
+    let _essayPollBusy = false;
+    let _essayPollTimer = null;
+    let _essayNotices = [];
+    let _essayNoticeSeq = 0;
+
     /** 构建指定题目的刷题区 HTML（不碰 DOM）：renderQuizView 与滑动提交时的预渲染共用 */
     function buildQuizHTML(quizIndex) {
         const realIdx = getRealIndex(quizIndex);
@@ -8299,8 +8616,9 @@
         const isSubmitted = status !== 'unanswered';
         const shuffled = state.shuffledOptions[realIdx] || [];
         const shuffledAnswer = getShuffledAnswer(realIdx);
+        const isEssay = q.type === 'essay';
 
-        let typeHint = q.type === 'multi' ? '<span class="quiz-type-hint multi">多选题</span>' : q.type === 'subjective' ? '<span class="quiz-type-hint unrecognized">未识别题型</span>' : '<span class="quiz-type-hint single">单选题</span>';
+        let typeHint = q.type === 'multi' ? '<span class="quiz-type-hint multi">多选题</span>' : isEssay ? '<span class="quiz-type-hint essay">简答题</span>' : q.type === 'subjective' ? '<span class="quiz-type-hint unrecognized">未识别题型</span>' : '<span class="quiz-type-hint single">单选题</span>';
         // 已确认题型时去掉 fadeIn 动画，避免每次选择刷新
         if (state.confirmedTypes[realIdx]) {
             typeHint = typeHint.replace('class="quiz-type-hint', 'class="quiz-type-hint confirmed');
@@ -8319,6 +8637,19 @@
         }
         html += `<div class="quiz-progress">${progressText} ${typeHint}<label class="quiz-progress-toggle${state.autoNextEnabled ? '' : ' off'}" title="答对后自动跳转到下一题"><input type="checkbox" ${state.autoNextEnabled ? 'checked' : ''} onchange="toggleAutoNext(this.checked)" onclick="event.stopPropagation()">答对时自动下一题</label><span class="quiz-progress-tools" style="margin-left:auto;display:inline-flex;align-items:center;gap:2px;"><button class="quiz-search-trigger" onclick="toggleQuizSearch(true)" title="搜索题目 (Ctrl+F)" aria-label="搜索题目">${icon('search')}</button><span id="quizTimer" style="display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:600;font-size:0.8125rem;">${_getQuizElapsedMs() > 0 ? icon('clock') + ' ' + _formatDuration(_getQuizElapsedMs()) : ''}</span></span></div>`;
         html += `<div class="quiz-stem">${renderRichText(q.text, undefined, true)}</div>`;
+
+        // 简答题：作答区 / 评分卡（不显示选项与客观题提交按钮）
+        if (isEssay) {
+            html += buildEssayAnswerHTML(realIdx, q);
+            html += '<div class="quiz-actions">';
+            html += `<button class="btn btn-outline" onclick="prevQuestion()" ${quizIndex === 0 ? 'disabled' : ''} title="快捷键: ←">← 上一题<span class="shortcut-hint"> (←)</span></button>`;
+            if (isSubmitted) {
+                html += '<button class="btn btn-outline" onclick="resetEssayAnswer()" title="清空本题评分与作答，重新作答">重新作答</button>';
+            }
+            html += `<button class="btn btn-outline" onclick="nextQuestion()" ${quizIndex >= state.quizOrder.length - 1 ? 'disabled' : ''} title="快捷键: →">下一题 →<span class="shortcut-hint"> (→)</span></button>`;
+            html += '</div>';
+            return html;
+        }
 
         // 选项区域 - 使用 shuffledOptions
         if (shuffled.length > 0) {
@@ -8383,6 +8714,537 @@
         html += '</div>';
         return html;
     }
+
+    function buildEssayAnswerHTML(realIdx, q) {
+        const grade = (state.essayGrades && state.essayGrades[realIdx]) || null;
+        const job = _essayFindJobForQuestion(realIdx, q);
+        const pending = !!(grade && grade.pending) || !!(job && job.status === 'pending');
+        const err = (job && job.status === 'error' && job.lastError) || (grade && grade.error) || '';
+        const graded = !pending && !err && !!grade && typeof grade.score === 'number' && state.quizStatus[realIdx] !== 'unanswered';
+        const draft = (state.essayAnswers && state.essayAnswers[realIdx]) || (pending && job ? job.userAnswer : '') || '';
+        let h = '<div class="essay-answer-area">';
+        if (pending) {
+            const snap = (job && job.userAnswer) || (grade && grade.userAnswer) || draft;
+            h += `<div class="essay-pending-bar" role="status" title="可继续作答其他题，完成后会有提醒">${icon('clock')}<span class="essay-pending-text">AI 评分中…（完成后提醒）</span></div><textarea id="essayInput" class="essay-input" disabled>${escapeHtml(snap)}</textarea>`;
+            return h + '</div>';
+        }
+        if (err) h += `<div class="essay-error-bar" role="alert"><span>评分失败：${escapeHtml(err)}</span></div>`;
+        if (graded) h += buildEssayGradeHTML(realIdx, q, grade);
+        else {
+            const cnt = draft.replace(/\s/g, '').length;
+            h += `<textarea id="essayInput" class="essay-input" maxlength="5000" placeholder="在此输入你的答案…" oninput="onEssayInput(this)" onkeydown="onEssayKeydown(event)" aria-label="简答题作答输入">${escapeHtml(draft)}</textarea><div class="essay-meta"><span>支持多行输入 · 满分 ${ESSAY_MAX_SCORE} 分</span><span id="essayWordCount">${cnt} 字</span><span id="essayDraftStatus">草稿自动保存</span></div><div class="essay-toolbar"><button type="button" class="btn btn-sm btn-outline" onclick="clearEssayInput()">清空</button><button type="button" class="btn btn-primary" id="essaySubmitBtn" onclick="submitEssayAnswer()" title="快捷键: Ctrl+Enter">${err ? '重新提交' : '提交作答（AI 评分）<span class="shortcut-hint"> Ctrl+Enter</span>'}</button></div>`;
+        }
+        return h + '</div>';
+    }
+    function buildEssayGradeHTML(realIdx, q, grade) {
+        const mx = (typeof grade.maxScore === 'number' && grade.maxScore > 0) ? grade.maxScore : ESSAY_MAX_SCORE;
+        const sc = (typeof grade.score === 'number' && isFinite(grade.score)) ? grade.score : 0;
+        const fmt = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+        const pass = sc >= 0.6 * mx;
+        const list = (t, a) => Array.isArray(a) && a.length ? `<div class="essay-grade-section"><div class="essay-grade-title">${t}</div><ul>${a.map(x => `<li>${escapeHtml(String(x))}</li>`).join('')}</ul></div>` : '';
+        const ua = grade.userAnswer || (state.essayAnswers && state.essayAnswers[realIdx]) || '';
+        const lvl = grade.level || (pass ? '及格' : '待提高');
+        return `<div class="essay-grade-card" data-score="${fmt(sc)}"><div class="essay-grade-head"><span class="essay-grade-score"><em style="font-style:normal;font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-right:4px;">得分</em>${fmt(sc)}<span> / ${fmt(mx)} 分</span></span><span class="essay-grade-level" style="color:${pass ? 'var(--success)' : 'var(--error)'};">${escapeHtml(lvl)}</span></div>${grade.summary ? `<div class="essay-grade-summary">${escapeHtml(grade.summary)}</div>` : ''}${list('优点', grade.strengths)}${list('缺失要点', grade.missing)}${list('改进建议', grade.suggestions)}<div class="essay-grade-meta">评分时间：${escapeHtml(grade.gradedAt || '')}${grade.model ? ' · 模型：' + escapeHtml(grade.model) : ''}</div><div class="essay-user-answer"><div class="essay-grade-title">我的作答</div><div class="essay-user-answer-text">${escapeHtml(ua || '（未作答）')}</div></div>${q.referenceAnswer ? `<details class="ref-answer"><summary>查看参考答案</summary><div class="ref-answer-text">${escapeHtml(q.referenceAnswer)}</div></details>` : ''}</div>`;
+    }
+    function _essayIsPending(ri, q) {
+        const g = state.essayGrades && state.essayGrades[ri];
+        const job = q ? _essayFindJobForQuestion(ri, q) : null;
+        return (!!(g && g.pending)) || !!(job && job.status === 'pending');
+    }
+    function onEssayInput(el) {
+        const ri = getRealIndex(state.quizIndex), q = state.questions[ri];
+        if (!q || q.type !== 'essay' || !el || _essayIsPending(ri, q)) return;
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        state.essayAnswers[ri] = el.value;
+        const c = document.getElementById('essayWordCount'), s = document.getElementById('essayDraftStatus');
+        if (c) c.textContent = el.value.replace(/\s/g, '').length + ' 字';
+        if (s) s.textContent = '保存中…';
+        clearTimeout(_essayDraftTimer);
+        _essayDraftTimer = setTimeout(() => { _essayDraftTimer = null; saveCurrentProgress(); flushHistorySave(); const st = document.getElementById('essayDraftStatus'); if (st) st.textContent = '草稿已保存'; updateAIQuestionInfo(); }, 400);
+    }
+    function onEssayKeydown(e) {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); submitEssayAnswer(); }
+    }
+    function clearEssayInput() {
+        const ri = getRealIndex(state.quizIndex), q = state.questions[ri];
+        if (!q || q.type !== 'essay' || _essayIsPending(ri, q)) return;
+        const job = _essayFindJobForQuestion(ri, q);
+        const wasErr = (job && job.status === 'error') || (state.essayGrades && state.essayGrades[ri] && state.essayGrades[ri].error);
+        if (wasErr) { _essayRemoveJobsForQuestion(ri, q); if (Array.isArray(state.essayGrades)) state.essayGrades[ri] = null; }
+        const el = document.getElementById('essayInput');
+        if (el) { el.value = ''; el.focus(); }
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        state.essayAnswers[ri] = '';
+        const c = document.getElementById('essayWordCount'), s = document.getElementById('essayDraftStatus');
+        if (c) c.textContent = '0 字';
+        if (s) s.textContent = '已清空';
+        saveCurrentProgress(); updateAIQuestionInfo();
+        if (wasErr) { renderQuizView(); patchAnswerSheetItem(ri); }
+    }
+    function resetEssayAnswer() {
+        const ri = getRealIndex(state.quizIndex), q = state.questions[ri];
+        if (!q || q.type !== 'essay') return;
+        _essayRemoveJobsForQuestion(ri, q);
+        _essayDismissNoticesForQuestion(q);
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
+        state.essayAnswers[ri] = ''; state.essayGrades[ri] = null; state.quizStatus[ri] = 'unanswered';
+        _essayError = null;
+        saveCurrentProgress(); flushHistorySave(); patchAnswerSheetItem(ri); renderQuizView(); updateAIQuestionInfo();
+        showToast('已重置本题', 'info');
+    }
+    function retryEssayGrade() { submitEssayAnswer(); }
+    /** 提交简答题：立即置为评分中并持久化本地任务，后台 /start + /poll（旧后端 404/405/501 降级同步） */
+    function submitEssayAnswer() {
+        const ri = getRealIndex(state.quizIndex), q = state.questions[ri];
+        if (!q || q.type !== 'essay') return;
+        if (_essayIsPending(ri, q)) { showToast('评分尚未完成，请稍候…', 'info'); return; }
+        const inp = document.getElementById('essayInput');
+        const answer = String((inp ? inp.value : (state.essayAnswers[ri] || '')) || '').trim();
+        if (answer.length < 2) { showToast('请至少输入 2 个字的作答后再提交', 'error'); return; }
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
+        _essayRemoveJobsForQuestion(ri, q);
+        _essayError = null;
+        state.essayAnswers[ri] = answer;
+        const now = Date.now();
+        const job = {
+            id: 'ej_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 8),
+            jobId: '', question: q.text, referenceAnswer: q.referenceAnswer || '', userAnswer: answer,
+            maxScore: ESSAY_MAX_SCORE, realIdx: ri, qNum: q.number,
+            qFp: questionFingerprint(q), stem: normalizeText(q.text),
+            bankId: state._activeHistoryId != null ? String(state._activeHistoryId) : '',
+            status: 'pending', startedAt: now, lastError: ''
+        };
+        _essayJobs.push(job);
+        state.essayGrades[ri] = { pending: true, startedAt: now, userAnswer: answer };
+        _essaySaveJobs();
+        saveCurrentProgress(); flushHistorySave();
+        if (state.currentMode === 'quiz' && getRealIndex(state.quizIndex) === ri) renderQuizView();
+        updateAIQuestionInfo();
+        _essayKickPoll(false);
+    }
+    function _syncEssaySubmitUI() {
+        const btn = document.getElementById('essaySubmitBtn');
+        if (!btn) return;
+        const ri = getRealIndex(state.quizIndex);
+        const busy = _essayIsPending(ri, state.questions[ri]);
+        btn.disabled = busy;
+        btn.innerHTML = busy ? '评分中…' : '提交作答（AI 评分）<span class="shortcut-hint"> Ctrl+Enter</span>';
+    }
+
+    // ---- 异步任务持久化 / 匹配 / 应用 ----
+    function _essayStoreRead(name) {
+        try { const raw = localStorage.getItem(name); const v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; } catch (_) { return []; }
+    }
+    function _essayStoreWrite(name, val) {
+        try { localStorage.setItem(name, JSON.stringify(val)); } catch (e) { console.warn('保存简答题评分任务失败:', e); }
+    }
+    function _essaySaveJobs() { _essayStoreWrite(ESSAY_JOBS_STORE, _essayJobs); }
+    function _essaySaveResults() { _essayStoreWrite(ESSAY_RESULTS_STORE, _essayResults); }
+    function _essayInitJobs() {
+        _essayJobs = _essayStoreRead(ESSAY_JOBS_STORE).filter(j => j && j.id && (j.status === 'pending' || j.status === 'error'));
+        _essayResults = _essayStoreRead(ESSAY_RESULTS_STORE).filter(r => r && r.grade && typeof r.grade.score === 'number' && isFinite(r.grade.score));
+        _essaySaveJobs();
+        // 上次离开期间已完成但尚未应用的结果：进入时先提醒
+        _essayResults.slice().reverse().forEach(rec => {
+            const g = rec.grade || {};
+            _essayPushNotice({ type: 'done', realIdx: rec.realIdx, qFp: rec.qFp || '', stem: rec.stem || _essayStemOf(rec.question || ''), question: rec.question, qNum: rec.qNum, bankId: rec.bankId || '', scoreText: _fmtEssayScore(g.score, g.maxScore), level: g.level || '' });
+        });
+        _essayKickPoll(true);
+    }
+    function _essayStemOf(v) { return normalizeText(typeof v === 'string' ? v : (v && v.text ? v.text : '')); }
+    function _essayJobKey(rec) { return (rec && (rec.qFp || rec.stem || _essayStemOf(rec.question || ''))) || ''; }
+    function _essayMatchInQuestions(qs, rec) {
+        if (!rec || !Array.isArray(qs) || !qs.length) return -1;
+        const recFp = rec.qFp || '', recStem = rec.stem || _essayStemOf(rec.question || '');
+        const match = q => q && q.type === 'essay' && ((recFp && questionFingerprint(q) === recFp) || (recStem && normalizeText(q.text) === recStem));
+        const ri = rec.realIdx;
+        if (ri != null && qs[ri] && match(qs[ri])) return ri;
+        return qs.findIndex(match);
+    }
+    function _essayMatchIndex(rec) {
+        return _essayMatchInQuestions(state.questions || [], rec);
+    }
+    /** 在本地历史记录中定位包含该题的记录下标（最新记录优先）；找不到返回 -1 */
+    function _essayFindHistoryIndexForNotice(n) {
+        const rec = { realIdx: n.realIdx, qFp: n.qFp, stem: n.stem, question: n.question };
+        const list = state.historyRecords || [];
+        if (n.bankId) {
+            const byId = list.findIndex(r => r && String(r.id) === String(n.bankId));
+            if (byId >= 0 && _essayMatchInQuestions(list[byId].questions, rec) >= 0) return byId;
+        }
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && _essayMatchInQuestions(list[i].questions, rec) >= 0) return i;
+        }
+        return -1;
+    }
+    function _essayFindJobForQuestion(ri, q) {
+        if (!q) return null;
+        const fp = questionFingerprint(q), stem = normalizeText(q.text);
+        let best = null;
+        for (const j of _essayJobs) {
+            if (!j || (j.status !== 'pending' && j.status !== 'error')) continue;
+            const match = (j.qFp && j.qFp === fp) || (j.stem && j.stem === stem) || (!j.qFp && !j.stem && j.realIdx === ri && _essayStemOf(j.question) === stem);
+            if (!match) continue;
+            if (!best || (j.status === 'pending' && best.status !== 'pending') || (j.status === best.status && (j.startedAt || 0) > (best.startedAt || 0))) best = j;
+        }
+        return best;
+    }
+    function _essayRemoveJobsForQuestion(ri, q) {
+        if (!q) return;
+        const fp = questionFingerprint(q), stem = normalizeText(q.text);
+        const match = rec => rec && (((rec.qFp || '') === fp) || ((rec.stem || '') === stem) || (_essayStemOf(rec.question || '') === stem));
+        const nj = _essayJobs.filter(j => !match(j));
+        if (nj.length !== _essayJobs.length) { _essayJobs = nj; _essaySaveJobs(); }
+        const nr = _essayResults.filter(r => !match(r));
+        if (nr.length !== _essayResults.length) { _essayResults = nr; _essaySaveResults(); }
+    }
+    function _essayRemoveJobById(id) {
+        const nj = _essayJobs.filter(j => !j || j.id !== id);
+        if (nj.length !== _essayJobs.length) { _essayJobs = nj; _essaySaveJobs(); }
+    }
+    function _essayStorePendingResult(rec) {
+        const key = _essayJobKey(rec);
+        _essayResults = _essayResults.filter(r => r && _essayJobKey(r) !== key);
+        _essayResults.push({ id: rec.id || ('er_' + Date.now().toString(36)), jobId: rec.jobId || '', question: rec.question, stem: rec.stem || _essayStemOf(rec.question || ''), qFp: rec.qFp || '', realIdx: rec.realIdx, qNum: rec.qNum, bankId: rec.bankId || '', userAnswer: rec.userAnswer || '', startedAt: rec.startedAt || 0, grade: rec.grade });
+        _essaySaveResults();
+    }
+    /** 把本地 pending/error 任务同步到当前题库的 state（刷新/继续答题/重新解析后恢复“评分中/失败”界面） */
+    function _essaySyncJobsToState() {
+        if (!state.questions || !state.questions.length) return false;
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
+        let changed = false;
+        const pendingIdx = new Set();
+        for (const job of _essayJobs) {
+            if (!job || (job.status !== 'pending' && job.status !== 'error')) continue;
+            const idx = _essayMatchIndex(job);
+            if (idx < 0) continue;
+            if (job.status === 'pending') pendingIdx.add(idx);
+            const cur = state.essayGrades[idx];
+            const curT = cur ? (cur.startedAt || cur.gradedAtMs || 0) : 0;
+            if (cur && curT > (job.startedAt || 0)) continue;
+            if (job.status === 'pending') {
+                if (!cur || !cur.pending || cur.startedAt !== job.startedAt || cur.userAnswer !== (job.userAnswer || '')) {
+                    state.essayAnswers[idx] = job.userAnswer || state.essayAnswers[idx] || '';
+                    state.essayGrades[idx] = { pending: true, startedAt: job.startedAt, userAnswer: job.userAnswer || '' };
+                    state.quizStatus[idx] = 'unanswered';
+                    changed = true;
+                }
+            } else {
+                const err = job.lastError || '评分失败';
+                if (!cur || cur.pending || cur.error !== err || cur.startedAt !== job.startedAt) {
+                    state.essayAnswers[idx] = job.userAnswer || state.essayAnswers[idx] || '';
+                    state.essayGrades[idx] = { pending: false, error: err, startedAt: job.startedAt, userAnswer: job.userAnswer || '' };
+                    state.quizStatus[idx] = 'unanswered';
+                    changed = true;
+                }
+            }
+        }
+        state.essayGrades.forEach((g, i) => {
+            if (g && g.pending && !pendingIdx.has(i)) { state.essayGrades[i] = null; changed = true; }
+        });
+        return changed;
+    }
+    function _essayMakeGrade(res, userAnswer) {
+        if (!res || typeof res.score !== 'number' || !isFinite(res.score) || res.ok === false) throw new Error((res && res.error) ? String(res.error) : '评分服务返回数据格式异常');
+        const mx = (typeof res.maxScore === 'number' && res.maxScore > 0) ? res.maxScore : ESSAY_MAX_SCORE;
+        const sc = Math.max(0, Math.min(mx, res.score));
+        return { score: sc, maxScore: mx, level: typeof res.level === 'string' ? res.level : '', summary: typeof res.summary === 'string' ? res.summary : '', strengths: Array.isArray(res.strengths) ? res.strengths.map(String) : [], missing: Array.isArray(res.missing) ? res.missing.map(String) : [], suggestions: Array.isArray(res.suggestions) ? res.suggestions.map(String) : [], model: typeof res.model === 'string' ? res.model : '', gradedAt: new Date().toLocaleString('zh-CN'), gradedAtMs: Date.now(), userAnswer: userAnswer || '' };
+    }
+    /** 应用一条评分结果：按 realIdx+题干指纹校验，失败则按标准化题干查找；返回 idx，-1 未找到，-2 已被更新结果覆盖 */
+    function _essayApplyGradeRecord(rec, grade) {
+        const idx = _essayMatchIndex(rec);
+        if (idx < 0) return -1;
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
+        const cur = state.essayGrades[idx];
+        const recT = rec.startedAt || grade.startedAt || 0;
+        const curT = cur ? (cur.startedAt || cur.gradedAtMs || 0) : 0;
+        if (cur && curT > recT) return -2;
+        const q = state.questions[idx];
+        const g = Object.assign({}, grade, { startedAt: recT || Date.now(), userAnswer: grade.userAnswer || rec.userAnswer || '' });
+        state.essayAnswers[idx] = g.userAnswer || state.essayAnswers[idx] || '';
+        state.essayGrades[idx] = g;
+        const pass = g.score >= 0.6 * g.maxScore;
+        state.quizStatus[idx] = pass ? 'correct' : 'incorrect';
+        if (!state.quizTiming.startTs) state.quizTiming.startTs = Date.now();
+        if (pass) { if (state._wrongBookSession) removeWrongBookEntryByQuestion(q); } else addWrongBookEntry(idx);
+        saveCurrentProgress(); flushHistorySave();
+        if (state.currentMode === 'quiz') {
+            patchAnswerSheetItem(idx);
+            if (getRealIndex(state.quizIndex) === idx) renderQuizView();
+            updateAIQuestionInfo();
+            _maybeShowQuizSummary();
+        }
+        return idx;
+    }
+    /** 尝试把待应用结果池匹配到当前题库并应用 */
+    function _essayApplyPendingResults() {
+        if (!state.questions || !state.questions.length || !_essayResults.length) return;
+        let changed = false;
+        const list = [..._essayResults].sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+        for (const rec of list) {
+            const idx = _essayApplyGradeRecord(rec, rec.grade);
+            if (idx >= 0) {
+                changed = true;
+                _essayResults = _essayResults.filter(r => r !== rec);
+                _essayNotifyDone(idx, state.questions[idx], rec.grade);
+            } else if (idx === -2) {
+                changed = true;
+                _essayResults = _essayResults.filter(r => r !== rec);
+            }
+        }
+        if (changed) _essaySaveResults();
+    }
+    function _essayCompleteJob(job, grade) {
+        if (!job) return;
+        _essayRemoveJobById(job.id);
+        const rec = { id: job.id, jobId: job.jobId || '', realIdx: job.realIdx, qFp: job.qFp || '', stem: job.stem || _essayStemOf(job.question || ''), question: job.question, qNum: job.qNum, bankId: job.bankId || '', userAnswer: job.userAnswer || '', startedAt: job.startedAt || 0, grade };
+        const idx = _essayApplyGradeRecord(rec, grade);
+        if (idx === -1) {
+            _essayStorePendingResult(rec);
+            _essayPushNotice({ type: 'done', realIdx: job.realIdx, qFp: rec.qFp, stem: rec.stem, question: job.question, qNum: job.qNum, bankId: job.bankId || '', scoreText: _fmtEssayScore(grade.score, grade.maxScore), level: grade.level || '' });
+        } else if (idx >= 0) {
+            _essayNotifyDone(idx, state.questions[idx], grade);
+        }
+    }
+    function _essayFailJob(job, msg) {
+        if (!job || !_essayJobs.includes(job)) return;
+        const err = msg || '评分失败';
+        if (job.status === 'error' && job.lastError === err) return;
+        job.status = 'error'; job.lastError = err; job.failedAt = Date.now(); job._pollFails = 0;
+        _essaySaveJobs();
+        const idx = _essayMatchIndex(job);
+        if (idx >= 0) {
+            if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+            if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
+            const cur = state.essayGrades[idx];
+            const curT = cur ? (cur.startedAt || cur.gradedAtMs || 0) : 0;
+            if (cur && curT > (job.startedAt || 0)) { _essayRemoveJobById(job.id); return; }
+            state.essayAnswers[idx] = job.userAnswer || state.essayAnswers[idx] || '';
+            state.essayGrades[idx] = { pending: false, error: err, startedAt: job.startedAt, userAnswer: job.userAnswer || '' };
+            state.quizStatus[idx] = 'unanswered';
+            saveCurrentProgress(); flushHistorySave();
+            if (state.currentMode === 'quiz') {
+                patchAnswerSheetItem(idx);
+                if (getRealIndex(state.quizIndex) === idx) renderQuizView();
+                updateAIQuestionInfo();
+            }
+        }
+        const isCurrent = idx >= 0 && state.currentMode === 'quiz' && getRealIndex(state.quizIndex) === idx;
+        if (!isCurrent) _essayPushNotice({ type: 'error', realIdx: job.realIdx, qFp: job.qFp || '', stem: job.stem || _essayStemOf(job.question || ''), question: job.question, qNum: job.qNum, bankId: job.bankId || '', error: err });
+    }
+    async function _essayStartJob(job) {
+        if (!job || !_essayJobs.includes(job) || job.status !== 'pending') return;
+        const body = { question: job.question, referenceAnswer: job.referenceAnswer || '', userAnswer: job.userAnswer, maxScore: job.maxScore || ESSAY_MAX_SCORE };
+        let resp, timer = null;
+        try {
+            const ctrl = new AbortController();
+            timer = setTimeout(() => ctrl.abort(), 20000);
+            resp = await fetch(ESSAY_GRADE_START_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+        } catch (e) {
+            if (timer) clearTimeout(timer);
+            _essayFailJob(job, (e && e.name === 'AbortError') ? '启动评分任务超时，请重试' : '网络异常，无法连接评分服务');
+            return;
+        }
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+        if (resp.status === 404 || resp.status === 405 || resp.status === 501) { await _essaySyncGradeJob(job, body); return; }
+        if (!resp.ok) {
+            let m = '评分服务返回 HTTP ' + resp.status;
+            try { const d = await resp.json(); if (d && d.error) m = String(d.error); } catch (_) {}
+            _essayFailJob(job, m); return;
+        }
+        let data;
+        try { data = await resp.json(); } catch (_) { _essayFailJob(job, '启动评分任务失败：响应不是合法 JSON'); return; }
+        if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+        if (!data || data.ok === false || !data.jobId) { _essayFailJob(job, (data && data.error) ? String(data.error) : '启动评分任务失败：未返回 jobId'); return; }
+        job.jobId = String(data.jobId); job.startAt = Date.now(); job.status = 'pending'; job.lastError = '';
+        _essaySaveJobs();
+    }
+    async function _essaySyncGradeJob(job, body) {
+        if (!job || !_essayJobs.includes(job) || job.status !== 'pending') return;
+        let resp, timer = null;
+        try {
+            const ctrl = new AbortController();
+            timer = setTimeout(() => ctrl.abort(), 90000);
+            resp = await fetch(ESSAY_GRADE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+        } catch (e) {
+            if (timer) clearTimeout(timer);
+            _essayFailJob(job, (e && e.name === 'AbortError') ? 'AI 评分超时（90 秒），请检查网络后重试' : '网络异常，无法连接评分服务');
+            return;
+        }
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+        if (!resp.ok) {
+            let m = '评分服务返回 HTTP ' + resp.status;
+            try { const d = await resp.json(); if (d && d.error) m = String(d.error); } catch (_) {}
+            _essayFailJob(job, m); return;
+        }
+        let data;
+        try { data = await resp.json(); } catch (_) { _essayFailJob(job, '评分结果解析失败（响应不是合法 JSON）'); return; }
+        if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+        try { const grade = _essayMakeGrade(data, job.userAnswer); _essayCompleteJob(job, grade); } catch (e) { _essayFailJob(job, (e && e.message) || '评分失败'); }
+    }
+    async function _essayPollJob(job) {
+        if (!job || !_essayJobs.includes(job) || !job.jobId || job.status !== 'pending') return;
+        let resp, timer = null;
+        try {
+            const ctrl = new AbortController();
+            timer = setTimeout(() => ctrl.abort(), 15000);
+            resp = await fetch(ESSAY_GRADE_POLL_URL + '?id=' + encodeURIComponent(job.jobId), { method: 'GET', cache: 'no-store', signal: ctrl.signal });
+        } catch (_) {
+            if (timer) clearTimeout(timer);
+            if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+            job._pollFails = (job._pollFails || 0) + 1;
+            if (job._pollFails >= 3) _essayFailJob(job, '无法连接评分服务，请检查网络后重试');
+            return;
+        }
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+        if (resp.status === 404) {
+            if (Date.now() - (job.startAt || job.startedAt || 0) < 15000) return;
+            _essayFailJob(job, '评分任务不存在或已过期，请重新提交'); return;
+        }
+        if (!resp.ok) {
+            let m = '评分服务返回 HTTP ' + resp.status;
+            try { const d = await resp.json(); if (d && d.error) m = String(d.error); } catch (_) {}
+            _essayFailJob(job, m); return;
+        }
+        let data;
+        try { data = await resp.json(); } catch (_) { _essayFailJob(job, '评分结果解析失败（响应不是合法 JSON）'); return; }
+        if (!_essayJobs.includes(job) || job.status !== 'pending') return;
+        if (!data) { _essayFailJob(job, '评分服务返回空响应'); return; }
+        if (data.status === 'done') {
+            try { const grade = _essayMakeGrade(data.result || data, job.userAnswer); _essayCompleteJob(job, grade); } catch (e) { _essayFailJob(job, (e && e.message) || '评分结果异常'); }
+            return;
+        }
+        if (data.status === 'error' || data.ok === false) { _essayFailJob(job, data.error ? String(data.error) : '评分失败'); return; }
+        job._pollFails = 0;
+    }
+    function _essaySchedulePoll() {
+        if (_essayPollTimer) return;
+        if (!_essayJobs.some(j => j && j.status === 'pending')) return;
+        _essayPollTimer = setTimeout(() => { _essayPollTimer = null; _essayRunJobs(true); }, ESSAY_POLL_MS);
+    }
+    function _essayKickPoll(immediate) {
+        if (_essayPollTimer) { clearTimeout(_essayPollTimer); _essayPollTimer = null; }
+        if (_essayPollBusy) return;
+        if (_essayJobs.some(j => j && j.status === 'pending')) _essayRunJobs(!!immediate);
+    }
+    async function _essayRunJobs(immediate) {
+        if (_essayPollBusy) return;
+        _essayPollBusy = true;
+        try {
+            const list = _essayJobs.filter(j => j && j.status === 'pending');
+            for (const job of list) {
+                if (!_essayJobs.includes(job) || job.status !== 'pending') continue;
+                if (Date.now() - (job.startedAt || 0) > ESSAY_JOB_TTL_MS) { _essayFailJob(job, '评分任务已超时，请重新提交'); continue; }
+                if (!job.jobId) {
+                    await _essayStartJob(job);
+                    if (!job.jobId || job.status !== 'pending') continue;
+                    if (!immediate) continue;   // 新提交任务：start 后再等一个轮询周期
+                }
+                if (job.status === 'pending' && job.jobId) await _essayPollJob(job);
+            }
+        } finally {
+            _essayPollBusy = false;
+            if (_essayJobs.some(j => j && j.status === 'pending')) _essaySchedulePoll();
+        }
+    }
+
+    // ---- 评分完成/失败提醒（不阻塞页面；可点击跳转） ----
+    function _essayNotifyDone(idx, q, grade) {
+        if (!q) return;
+        const isCurrent = state.currentMode === 'quiz' && getRealIndex(state.quizIndex) === idx;
+        if (isCurrent) {
+            // 当前题评分卡已就地更新并展示分数，不再重复弹 toast
+            _essayDismissNoticesForQuestion(q);
+        } else {
+            _essayPushNotice({ type: 'done', realIdx: idx, qFp: questionFingerprint(q), stem: normalizeText(q.text), question: q.text, qNum: q.number, bankId: state._activeHistoryId != null ? String(state._activeHistoryId) : '', scoreText: _fmtEssayScore(grade.score, grade.maxScore), level: grade.level || '' });
+        }
+    }
+    function _essayDismissNoticesForQuestion(q) {
+        if (!q) return;
+        const fp = questionFingerprint(q), stem = normalizeText(q.text);
+        _essayNotices = _essayNotices.filter(n => {
+            if (n && ((n.qFp && n.qFp === fp) || (n.stem && n.stem === stem) || _essayStemOf(n.question || '') === stem)) { if (n.timer) clearTimeout(n.timer); return false; }
+            return true;
+        });
+        _essayRenderNotices();
+    }
+    function _essayPushNotice(n) {
+        const key = _essayJobKey(n);
+        const old = _essayNotices.find(x => _essayJobKey(x) === key);
+        if (old && old.timer) clearTimeout(old.timer);
+        _essayNotices = _essayNotices.filter(x => _essayJobKey(x) !== key);
+        n.id = 'en_' + (++_essayNoticeSeq) + '_' + Date.now().toString(36);
+        _essayNotices.unshift(n);
+        if (_essayNotices.length > 6) { const drop = _essayNotices.splice(6); drop.forEach(x => x.timer && clearTimeout(x.timer)); }
+        n.timer = setTimeout(function () { essayNoticeDismiss(n.id); }, n.type === 'error' ? 30000 : 20000);
+        _essayRenderNotices();
+        haptic('tick');
+    }
+    function _essayNoticeEl() {
+        let wrap = document.getElementById('essayNotifyStack');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.id = 'essayNotifyStack';
+            wrap.setAttribute('aria-live', 'polite');
+            wrap.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 24px));';
+            document.body.appendChild(wrap);
+        }
+        return wrap;
+    }
+    function _essayRenderNotices() {
+        const wrap = _essayNoticeEl();
+        if (!_essayNotices.length) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
+        wrap.style.display = 'flex';
+        const doneCount = _essayNotices.filter(n => n.type === 'done').length;
+        let html = doneCount > 1 ? `<div style="padding:6px 10px;font-size:.78rem;font-weight:600;color:var(--text);background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);">有 ${doneCount} 道简答题评分已完成</div>` : '';
+        html += _essayNotices.map(n => {
+            const isErr = n.type === 'error';
+            const title = `第${n.qNum || '?'}题 AI 评分${isErr ? '失败' : '完成'}`;
+            const sub = isErr ? (n.error || '请点击查看并重试') : `${n.scoreText || ''}${n.level ? ' · ' + n.level : ''}`;
+            return `<div role="status" style="display:flex;gap:8px;align-items:center;background:var(--card-bg);color:var(--text);border:1px solid var(--border);border-left:3px solid ${isErr ? 'var(--error)' : 'var(--success)'};border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;font-size:.85rem;"><div style="min-width:0;flex:1;"><div style="font-weight:600;">${title}</div><div style="font-size:.78rem;color:${isErr ? 'var(--error)' : 'var(--text-secondary)'};word-break:break-word;">${escapeHtml(sub)}</div></div><button type="button" class="btn btn-sm btn-primary" onclick="essayNoticeJump('${n.id}')" style="flex:0 0 auto;align-self:center;height:32px;min-height:0;padding:0 12px;font-size:.75rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;">${isErr ? '查看重试' : '查看'}</button><button type="button" class="btn btn-sm btn-outline" onclick="essayNoticeDismiss('${n.id}')" aria-label="关闭提醒" style="flex:0 0 auto;align-self:center;height:32px;min-height:0;width:32px;padding:0;font-size:1rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;">×</button></div>`;
+        }).join('');
+        wrap.innerHTML = html;
+    }
+    function essayNoticeDismiss(id) {
+        const n = _essayNotices.find(x => x.id === id);
+        if (!n) return;
+        if (n.timer) clearTimeout(n.timer);
+        _essayNotices = _essayNotices.filter(x => x.id !== id);
+        _essayRenderNotices();
+    }
+    function essayNoticeJump(id) {
+        const n = _essayNotices.find(x => x.id === id);
+        if (!n) return;
+        const rec = { realIdx: n.realIdx, qFp: n.qFp, stem: n.stem, question: n.question };
+        let idx = _essayMatchIndex(rec);
+        if (idx < 0) { _essayApplyPendingResults(); idx = _essayMatchIndex(rec); }
+        if (idx < 0) {
+            // 刷新后当前未加载题库：从本地解析历史恢复包含该题的题库（含作答与评分进度）
+            const hi = _essayFindHistoryIndexForNotice(n);
+            if (hi >= 0) {
+                continueHistory(hi);
+                _essaySyncJobsToState();
+                _essayApplyPendingResults();
+                idx = _essayMatchIndex(rec);
+            }
+        }
+        if (idx < 0) { showToast('本地历史中找不到该题所在的题库（可能已被删除或超过保存上限），请重新加载题库', 'warning'); return; }
+        essayNoticeDismiss(id);
+        _essayDismissNoticesForQuestion(state.questions[idx]);
+        if (state.currentMode !== 'quiz') switchMode('quiz');
+        let pos = state.quizOrder.indexOf(idx);
+        if (pos < 0) { state.quizOrder = generateQuizOrder(state.shuffleEnabled); pos = state.quizOrder.indexOf(idx); }
+        if (pos >= 0) { jumpToQuestion(pos); scrollQuizToTop(false, true); }
+    }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') _essayKickPoll(true); });
+    window.addEventListener('online', function () { _essayKickPoll(true); });
 
     function renderQuizView() {
         const contentArea = document.getElementById('quizContentArea');
@@ -8571,6 +9433,39 @@
         _sheetV.endRow = endRow;
     }
 
+    /** 刷题统计口径（渲染答题卡与增量更新共用）：
+     *  - 可作答题（完成判定）：single + multi + essay（简答评分 >= 60% 记 correct，否则 incorrect）
+     *  - 客观题正确率：仅 single + multi，简答题得分不混入客观题正确率
+     *  - 纯简答题库：顶部与评分面板展示简答题已评题数与平均得分（满分 10） */
+    function _calcQuizScoreStats() {
+        let answerableTotal = 0, objectiveTotal = 0, objectiveAnswered = 0, objectiveCorrect = 0;
+        let essayTotal = 0, essayGraded = 0, essayScoreSum = 0, essayMaxSum = 0, wrongTotal = 0;
+        state.questions.forEach((q, i) => {
+            if (q.type === 'subjective') return;
+            answerableTotal++;
+            const s = state.quizStatus[i] || 'unanswered';
+            if (s === 'incorrect') wrongTotal++;
+            if (q.type === 'essay') {
+                essayTotal++;
+                if (s !== 'unanswered') {
+                    essayGraded++;
+                    const g = state.essayGrades && state.essayGrades[i];
+                    if (g && typeof g.score === 'number' && isFinite(g.score)) {
+                        essayScoreSum += g.score;
+                        essayMaxSum += (typeof g.maxScore === 'number' && g.maxScore > 0) ? g.maxScore : ESSAY_MAX_SCORE;
+                    }
+                }
+            } else {
+                objectiveTotal++;
+                if (s !== 'unanswered') objectiveAnswered++;
+                if (s === 'correct') objectiveCorrect++;
+            }
+        });
+        const essayAvg = essayGraded > 0 ? (essayScoreSum / essayGraded) : null;
+        const essayAvgPct = (essayGraded > 0 && essayMaxSum > 0) ? Math.round((essayScoreSum / essayMaxSum) * 100) : null;
+        return { answerableTotal, objectiveTotal, objectiveAnswered, objectiveCorrect, essayTotal, essayGraded, essayAvg, essayAvgPct, wrongTotal };
+    }
+
     function renderAnswerSheet() {
         const counts = _getSheetCounts();
         const { total: totalInOrder, correct: correctCount, answered: answeredCount, unanswered: unansweredCount, wrong: wrongCount } = counts;
@@ -8612,21 +9507,29 @@
         }
 
         const wrongInCurrent = state.quizStatus.filter(s => s === 'incorrect').length;
+        const scoreStats = _calcQuizScoreStats();
 
-        // 正确率
+        // 顶部正确率：优先客观题正确率；纯简答题库显示简答平均分
         const scoreEl = document.getElementById('quizScore');
-        if (answeredCount > 0) {
-            scoreEl.textContent = `正确率: ${Math.round((correctCount / answeredCount) * 100)}%`;
+        if (scoreStats.objectiveAnswered > 0) {
+            scoreEl.textContent = `正确率: ${Math.round((scoreStats.objectiveCorrect / scoreStats.objectiveAnswered) * 100)}%`;
+        } else if (scoreStats.essayGraded > 0 && scoreStats.essayAvg !== null) {
+            scoreEl.textContent = `简答平均分: ${scoreStats.essayAvg.toFixed(1)} / 10`;
         } else {
             scoreEl.textContent = '';
         }
 
-        // 评分面板：仅统计客观题（排除主观题）
-        const objectiveCount = state.questions.filter(q => q.type !== 'subjective').length;
-        if (objectiveCount > 0 && answeredCount === objectiveCount && !state.wrongRedoMode) {
-            const pct = Math.round((correctCount / objectiveCount) * 100);
+        // 评分面板：可作答题（单选/多选/简答）全部完成后出现；客观题正确率不含简答题
+        if (scoreStats.answerableTotal > 0 && answeredCount === scoreStats.answerableTotal && !state.wrongRedoMode) {
+            const hasObjective = scoreStats.objectiveTotal > 0;
+            const pct = hasObjective
+                ? Math.round((scoreStats.objectiveCorrect / scoreStats.objectiveTotal) * 100)
+                : (scoreStats.essayAvgPct !== null ? scoreStats.essayAvgPct : 0);
             const panelCls = pct >= 80 ? 'good' : (pct >= 60 ? 'mid' : 'bad');
             const scoreIcon = pct >= 80 ? icon('trophy') : (pct >= 60 ? icon('target') : icon('trendingDown'));
+            const essayDetail = scoreStats.essayTotal > 0 && scoreStats.essayAvg !== null
+                ? `简答题 ${scoreStats.essayGraded}/${scoreStats.essayTotal} 已评，平均 ${scoreStats.essayAvg.toFixed(1)} / 10`
+                : '';
             let actionHtml = '';
             if (wrongInCurrent > 0) {
                 actionHtml = `<div class="score-actions">
@@ -8634,12 +9537,16 @@
                     <button class="score-action-btn btn-warn" onclick="redoWrongQuestions()">${icon('rotateCcw')} 错题重做 (${wrongInCurrent})</button>
                 </div>`;
             }
+            const mainNum = hasObjective
+                ? `${scoreIcon}<span>${scoreStats.objectiveCorrect} / ${scoreStats.objectiveTotal}</span><span>客观题正确率 ${pct}%</span>`
+                : `${scoreIcon}<span>简答平均 ${scoreStats.essayAvg !== null ? scoreStats.essayAvg.toFixed(1) : 0} / 10</span>`;
+            const detailText = [pct >= 80 ? '表现优秀！' : (pct >= 60 ? '继续加油！' : '需要多练习！'), essayDetail].filter(Boolean).join(' · ');
             document.getElementById('scorePanel').innerHTML = `
                 <div class="score-panel ${panelCls}">
                     <div class="score-info">
                         <div class="score-text">
-                            <div class="score-num">${scoreIcon} ${correctCount} / ${objectiveCount}　正确率 ${pct}%</div>
-                            <div class="score-detail">${pct >= 80 ? '表现优秀！' : (pct >= 60 ? '继续加油！' : '需要多练习！')}</div>
+                            <div class="score-num">${mainNum}</div>
+                            <div class="score-detail">${detailText}</div>
                         </div>
                     </div>
                     ${actionHtml}
@@ -8655,7 +9562,7 @@
                 <div class="score-panel ${panelCls}">
                     <div class="score-info">
                         <div class="score-text">
-                            <div class="score-num">${redoScoreIcon} ${correctCount} / ${answeredCount}　重做正确率 ${redoPct}%</div>
+                            <div class="score-num">${redoScoreIcon}<span>${correctCount} / ${answeredCount}</span><span>重做正确率 ${redoPct}%</span></div>
                             <div class="score-detail">${resultMsg}</div>
                         </div>
                     </div>
@@ -8695,14 +9602,19 @@
 
         const scoreEl = document.getElementById('quizScore');
         if (scoreEl) {
-            scoreEl.textContent = counts.answered > 0
-                ? `正确率: ${Math.round((counts.correct / counts.answered) * 100)}%`
-                : '';
+            const scoreStats = _calcQuizScoreStats();
+            if (scoreStats.objectiveAnswered > 0) {
+                scoreEl.textContent = `正确率: ${Math.round((scoreStats.objectiveCorrect / scoreStats.objectiveAnswered) * 100)}%`;
+            } else if (scoreStats.essayGraded > 0 && scoreStats.essayAvg !== null) {
+                scoreEl.textContent = `简答平均分: ${scoreStats.essayAvg.toFixed(1)} / 10`;
+            } else {
+                scoreEl.textContent = '';
+            }
         }
 
-        // 全部答完时评分面板必须出现：这一次退回全量渲染（每个题库只会发生一次）
-        const objectiveCount = state.questions.filter(q => q.type !== 'subjective').length;
-        const complete = (objectiveCount > 0 && counts.answered === objectiveCount && !state.wrongRedoMode)
+        // 全部可作答题答完时评分面板必须出现：这一次退回全量渲染（每个题库只会发生一次）
+        const answerableTotal = state.questions.filter(isAnswerableQuestion).length;
+        const complete = (answerableTotal > 0 && counts.answered === answerableTotal && !state.wrongRedoMode)
             || (state.wrongRedoMode && counts.answered === state.quizOrder.length);
         if (complete) renderAnswerSheet();
     }
@@ -8973,6 +9885,7 @@
     function selectOption(label) {
         const realIdx = getRealIndex(state.quizIndex);
         const q = state.questions[realIdx];
+        if (!q || q.type === 'essay' || q.type === 'subjective') return;
         let myAns = state.userAnswers[realIdx];
 
         if (q.type === 'single') {
@@ -9026,7 +9939,7 @@
         const realIdx = getRealIndex(state.quizIndex);
         const q = state.questions[realIdx];
         const status = state.quizStatus[realIdx];
-        if (!area || !q || status === 'unanswered') { renderQuizView(); return; }
+        if (!area || !q || q.type === 'essay' || status === 'unanswered') { renderQuizView(); return; }
 
         const myAns = state.userAnswers[realIdx] || [];
         const shuffledAnswer = getShuffledAnswer(realIdx);
@@ -9073,6 +9986,7 @@
     function submitAnswer() {
         const realIdx = getRealIndex(state.quizIndex);
         const q = state.questions[realIdx];
+        if (!q || q.type === 'essay' || q.type === 'subjective') return;   // 简答题走 submitEssayAnswer
         const myAns = state.userAnswers[realIdx];
 
         if (myAns.length === 0) {
@@ -9157,13 +10071,13 @@
         _maybeShowQuizSummary();
     }
 
-    /** 检测是否全部客观题已答完，是则弹出成绩总结弹窗 */
+    /** 检测是否全部可作答题（单选/多选/简答）已答完，是则弹出成绩总结弹窗 */
     function _maybeShowQuizSummary() {
         if (state.wrongRedoMode || state._summaryShown) return;
-        const objectiveCount = state.questions.filter(q => q.type !== 'subjective').length;
-        if (objectiveCount === 0) return;
+        const answerableTotal = state.questions.filter(isAnswerableQuestion).length;
+        if (answerableTotal === 0) return;
         const answeredCount = state.quizStatus.filter(s => s !== 'unanswered').length;
-        if (answeredCount < objectiveCount) return;
+        if (answeredCount < answerableTotal) return;
 
         state._summaryShown = true;
         _pauseQuizTiming();  // 答完全部题目，停止计时
@@ -9171,17 +10085,25 @@
         setTimeout(_renderQuizSummary, 500);
     }
 
-    /** 渲染刷题成绩总结弹窗（复用错题弹窗容器与样式） */
+    /** 渲染刷题成绩总结弹窗（复用错题弹窗容器与样式）
+     *  口径：主正确率只算客观题（single+multi）；简答题单独展示已评题数与平均得分，不混入客观题正确率 */
     function _renderQuizSummary() {
-        const objectiveTotal = state.questions.filter(q => q.type !== 'subjective').length;
-        const correctCount = state.quizStatus.filter(s => s === 'correct').length;
-        const wrongCount = state.quizStatus.filter(s => s === 'incorrect').length;
-        const pct = objectiveTotal > 0 ? Math.round((correctCount / objectiveTotal) * 100) : 0;
+        const stats = _calcQuizScoreStats();
+        const answerableTotal = stats.answerableTotal;
+        const objectiveTotal = stats.objectiveTotal;
+        const correctCount = stats.objectiveCorrect;
+        const wrongCount = stats.wrongTotal;
+        const objectivePct = objectiveTotal > 0 ? Math.round((correctCount / objectiveTotal) * 100) : null;
+        const essayTotal = stats.essayTotal;
+        const essayGraded = stats.essayGraded;
+        const essayAvg = stats.essayAvg;
+        const essayAvgText = essayAvg !== null ? essayAvg.toFixed(1) + ' / 10' : '—';
+        const pct = objectivePct !== null ? objectivePct : (stats.essayAvgPct !== null ? stats.essayAvgPct : 0);
 
-        // 单选 / 多选分项正确率
+        // 单选 / 多选分项正确率（不含简答题与未识别题）
         let singleC = 0, singleT = 0, multiC = 0, multiT = 0;
         state.questions.forEach((q, i) => {
-            if (q.type === 'subjective') return;
+            if (q.type === 'subjective' || q.type === 'essay') return;
             if (q.type === 'multi') { multiT++; if (state.quizStatus[i] === 'correct') multiC++; }
             else { singleT++; if (state.quizStatus[i] === 'correct') singleC++; }
         });
@@ -9189,10 +10111,13 @@
         const multiPct = multiT > 0 ? Math.round((multiC / multiT) * 100) : null;
 
         const elapsedMs = state.quizTiming.elapsedMs;
-        const avgSec = objectiveTotal > 0 ? Math.round(elapsedMs / 1000 / objectiveTotal) : 0;
+        const avgSec = answerableTotal > 0 ? Math.round(elapsedMs / 1000 / answerableTotal) : 0;
         const panelCls = pct >= 80 ? 'good' : (pct >= 60 ? 'mid' : 'bad');
         const scoreIcon = pct >= 80 ? icon('trophy') : (pct >= 60 ? icon('target') : icon('trendingDown'));
         const comment = pct >= 80 ? '表现优秀！' : (pct >= 60 ? '继续加油！' : '需要多练习！');
+        const heroComment = objectivePct !== null
+            ? `${scoreIcon} ${correctCount} / ${objectiveTotal} 客观题正确${essayTotal > 0 ? ` · 简答平均 ${essayAvgText}` : ''} · ${comment}`
+            : `${scoreIcon} 简答平均 ${essayAvgText}（${essayGraded}/${essayTotal} 已评） · ${comment}`;
 
         const statItem = (label, value) =>
             `<div class="summary-stat"><span class="summary-stat-label">${label}</span><span class="summary-stat-value">${value}</span></div>`;
@@ -9206,7 +10131,7 @@
                 <div class="wrong-modal-body">
                     <div class="quiz-summary-hero ${panelCls}">
                         <div class="summary-pct">${pct}<span class="summary-pct-unit">%</span></div>
-                        <div class="summary-comment">${scoreIcon} ${correctCount} / ${objectiveTotal} 题正确 · ${comment}</div>
+                        <div class="summary-comment">${heroComment}</div>
                     </div>
                     <div class="summary-stats">
                         ${statItem('总用时', _formatDuration(elapsedMs))}
@@ -9214,6 +10139,8 @@
                         ${statItem('错题数', wrongCount + ' 题')}
                         ${singlePct !== null ? statItem('单选正确率', singleC + '/' + singleT + '（' + singlePct + '%）') : ''}
                         ${multiPct !== null ? statItem('多选正确率', multiC + '/' + multiT + '（' + multiPct + '%）') : ''}
+                        ${essayTotal > 0 ? statItem('简答题数', `${essayGraded}/${essayTotal} 已评`) : ''}
+                        ${essayTotal > 0 ? statItem('简答平均分', essayAvgText) : ''}
                     </div>
                 </div>
                 <div class="wrong-modal-footer">
@@ -9236,7 +10163,10 @@
         if (!confirm('确定要重新开始吗？当前作答进度将清零，题目将重新乱序。')) return;
         closeWrongModal();
         state.userAnswers = state.questions.map(() => []);
+        state.essayAnswers = state.questions.map(() => '');
+        state.essayGrades = state.questions.map(() => null);
         state.quizStatus = state.questions.map(() => 'unanswered');
+        _essayError = null;
         state.quizOrder = generateQuizOrder(state.shuffleEnabled);
         state.shuffledOptions = generateShuffledOptions(state.shuffleEnabled);
         state.quizIndex = 0;
@@ -9451,20 +10381,27 @@
             wrongIndices.forEach(realIdx => {
                 state.savedWrongStates[realIdx] = {
                     answers: [...(state.userAnswers[realIdx] || [])],
-                    status: state.quizStatus[realIdx]
+                    status: state.quizStatus[realIdx],
+                    essayAnswer: (state.essayAnswers && state.essayAnswers[realIdx]) || '',
+                    essayGrade: (state.essayGrades && state.essayGrades[realIdx]) || null
                 };
             });
         }
 
         // 重置错题的作答状态
+        if (!Array.isArray(state.essayAnswers)) state.essayAnswers = [];
+        if (!Array.isArray(state.essayGrades)) state.essayGrades = [];
         wrongIndices.forEach(realIdx => {
             state.userAnswers[realIdx] = [];
+            state.essayAnswers[realIdx] = '';
+            state.essayGrades[realIdx] = null;
             state.quizStatus[realIdx] = 'unanswered';
             // 为错题重新生成随机选项映射（如果开启了随机）
             if (state.shuffleEnabled) {
                 state.shuffledOptions[realIdx] = _buildShuffledOptionMapping(state.questions[realIdx], true);
             }
         });
+        _essayError = null;
 
         // 设置 quizOrder 仅包含错题（开启随机时打乱错题顺序）
         if (state.shuffleEnabled) {
@@ -9539,6 +10476,8 @@
                 const saved = state.savedWrongStates[realIdx];
                 state.userAnswers[realIdx] = [...saved.answers];
                 state.quizStatus[realIdx] = saved.status;
+                if (saved.essayAnswer !== undefined && Array.isArray(state.essayAnswers)) state.essayAnswers[realIdx] = saved.essayAnswer;
+                if (saved.essayGrade !== undefined && Array.isArray(state.essayGrades)) state.essayGrades[realIdx] = saved.essayGrade;
             }
         });
         state.savedWrongStates = {};
@@ -9571,8 +10510,12 @@
         autoResizeTextarea();
         state.questions = [];
         state.userAnswers = [];
+        state.essayAnswers = [];
+        state.essayGrades = [];
         state.quizStatus = [];
         state.quizIndex = 0;
+        _essayError = null;
+        _essayGradingRealIdx = null;
         state.quizOrder = [];
         state.shuffledOptions = [];
         state.wrongRedoMode = false;
@@ -10253,9 +11196,20 @@
         const blocks = [];
         (texts || []).forEach(t => {
             let cur = null;
+            let inRef = false;   // 简答题【参考答案】块内可能有 "1. xxx" 编号行，不能当作新题
             String(t == null ? '' : t).split(/\r?\n/).forEach(raw => {
                 const line = raw.replace(/[\u00A0\u3000]+/g, ' ').trim();
                 if (!line) return;
+                if (inRef) {
+                    if (cur) cur.push(line);
+                    if (/^【\/(?:参考答案|答案)】$/.test(line)) inRef = false;
+                    return;
+                }
+                if (/^【(?:参考答案|答案)】$/.test(line)) {
+                    if (cur) cur.push(line);
+                    inRef = true;
+                    return;
+                }
                 if (EX_MERGE_SECTION_RE.test(line)) return;
                 const m = line.match(EX_MERGE_QNUM_RE);
                 if (m) {
@@ -10439,6 +11393,8 @@
             count: questions.length,
             questions: JSON.parse(JSON.stringify(questions)),
             userAnswers: questions.map(() => []),
+            essayAnswers: questions.map(() => ''),
+            essayGrades: questions.map(() => null),
             quizStatus: questions.map(() => 'unanswered'),
             shuffledOptions: JSON.parse(JSON.stringify(state.shuffledOptions)),
             shuffleEnabled: state.shuffleEnabled,
@@ -10480,21 +11436,34 @@
     function _historyRecordStats(r) {
         const status = r.quizStatus || [];
         const saved = (r.wrongRedoMode && r.savedWrongStates) ? r.savedWrongStates : null;
+        const essayGrades = Array.isArray(r.essayGrades) ? r.essayGrades : [];
         const qs = r.questions || [];
-        let answered = 0, correct = 0, objectiveTotal = 0;
+        let answered = 0, correct = 0, answerableTotal = 0;
+        let objectiveTotal = 0, objectiveAnswered = 0, objectiveCorrect = 0;
+        let essayTotal = 0, essayGraded = 0, essayScoreSum = 0;
         let wrongByStatus = false;
         qs.forEach((q, i) => {
             if (q.type === 'subjective') return;
-            objectiveTotal++;
+            answerableTotal++;
             let s = status[i] || 'unanswered';
             if (s === 'unanswered' && saved && saved[i] && saved[i].status && saved[i].status !== 'unanswered') {
                 s = saved[i].status;
             }
-            if (s !== 'unanswered') answered++;
-            if (s === 'correct') correct++;
-            if (s === 'incorrect') wrongByStatus = true;
+            if (q.type === 'essay') {
+                essayTotal++;
+                if (s !== 'unanswered') { essayGraded++; answered++; }
+                if (s === 'correct') correct++;
+                if (s === 'incorrect') wrongByStatus = true;
+                const g = essayGrades[i];
+                if (g && typeof g.score === 'number' && isFinite(g.score)) essayScoreSum += g.score;
+            } else {
+                objectiveTotal++;
+                if (s !== 'unanswered') { objectiveAnswered++; answered++; }
+                if (s === 'correct') { objectiveCorrect++; correct++; }
+                if (s === 'incorrect') wrongByStatus = true;
+            }
         });
-        const isComplete = objectiveTotal > 0 && answered === objectiveTotal;
+        const isComplete = answerableTotal > 0 && answered === answerableTotal;
         const savedKeys = saved ? Object.keys(saved) : [];
         const hasSavedWrongs = savedKeys.length > 0;
         let redoDone = 0;
@@ -10503,7 +11472,10 @@
             if (s && s !== 'unanswered') redoDone++;
         });
         return {
-            answered, correct, objectiveTotal, isComplete,
+            answered, correct, answerableTotal, objectiveTotal, objectiveAnswered, objectiveCorrect,
+            essayTotal, essayGraded,
+            essayAvg: essayGraded > 0 ? (essayScoreSum / essayGraded) : null,
+            isComplete,
             hasWrong: wrongByStatus || hasSavedWrongs,
             isRedoing: !!r.wrongRedoMode,
             redoTotal: savedKeys.length,
@@ -10592,6 +11564,7 @@
         const qs = r.questions || [];
         for (const q of qs) {
             if (String(q.text || '').toLowerCase().includes(k)) return true;
+            if (String(q.referenceAnswer || '').toLowerCase().includes(k)) return true;
             if ((q.options || []).some(o => String(o.content || '').toLowerCase().includes(k))) return true;
         }
         return false;
@@ -10770,14 +11743,20 @@
         indices.forEach((i, pos) => {
             const r = state.historyRecords[i];
             const st = _historyRecordStats(r);
-            const answered = st.answered, correct = st.correct, objectiveTotal = st.objectiveTotal, isComplete = st.isComplete;
-            const progressPct = objectiveTotal > 0 ? Math.round((answered / objectiveTotal) * 100) : 0;
+            const answered = st.answered, isComplete = st.isComplete;
+            const answerableTotal = st.answerableTotal;
+            const progressPct = answerableTotal > 0 ? Math.round((answered / answerableTotal) * 100) : 0;
 
             let progressColor = 'var(--primary)';
             if (isComplete) {
-                const correctPct = Math.round((correct / objectiveTotal) * 100);
+                const correctPct = st.objectiveTotal > 0
+                    ? Math.round((st.objectiveCorrect / st.objectiveTotal) * 100)
+                    : (st.essayAvg !== null ? Math.round((st.essayAvg / 10) * 100) : 0);
                 progressColor = correctPct >= 80 ? 'var(--success)' : correctPct >= 60 ? 'var(--warning)' : 'var(--error)';
             }
+            const completeSummary = st.objectiveTotal > 0
+                ? `${st.objectiveCorrect}/${st.objectiveTotal}`
+                : (st.essayAvg !== null ? `简答 ${st.essayAvg.toFixed(1)} 分` : '');
 
             // 题库来源标签
             let sourceTag = '';
@@ -10815,7 +11794,7 @@
                         ${stateTag}
                         <span class="h-count">${r.count} 题</span>
                         ${sourceTag}
-                        ${isComplete ? `<span style="color:${progressColor};font-weight:600;font-size:0.8125rem;">${correct}/${objectiveTotal}</span>` : ''}
+                        ${isComplete ? `<span style="color:${progressColor};font-weight:600;font-size:0.8125rem;">${completeSummary}</span>` : ''}
                     </div>
                     ${!isBatch ? `<button class="btn btn-sm btn-outline btn-outline-error" onclick="event.stopPropagation(); deleteHistory(${i})" style="padding:3px 8px;font-size:0.75rem;">${icon('x')}</button>` : ''}
                 </div>
@@ -10848,7 +11827,13 @@
         state._activeHistoryId = record.id;
         state.questions = JSON.parse(JSON.stringify(record.questions));
         state.userAnswers = JSON.parse(JSON.stringify(record.userAnswers || record.questions.map(() => [])));
+        // 旧记录缺失 essayAnswers/essayGrades 时用默认值补齐（向后兼容）
+        const recEssayAnswers = Array.isArray(record.essayAnswers) ? record.essayAnswers : [];
+        const recEssayGrades = Array.isArray(record.essayGrades) ? record.essayGrades : [];
+        state.essayAnswers = state.questions.map((q, i) => typeof recEssayAnswers[i] === 'string' ? recEssayAnswers[i] : '');
+        state.essayGrades = state.questions.map((q, i) => recEssayGrades[i] || null);
         state.quizStatus = JSON.parse(JSON.stringify(record.quizStatus || record.questions.map(() => 'unanswered')));
+        _essayError = null;
         state.quizIndex = 0;
         state.confirmedTypes = {};  // 切换题库时重置已确认题型，避免残留状态影响新题
         state.sheetFilter = 'all';
@@ -10875,10 +11860,10 @@
         aiState.currentChatKey = null;
         // 恢复做题计时（刷新前已累计的用时）
         state.quizTiming = { startTs: null, elapsedMs: record.quizTiming?.elapsedMs || 0 };
-        // 已答完的历史记录不再弹成绩总结
-        const objectiveTotal = state.questions.filter(q => q.type !== 'subjective').length;
+        // 已答完的历史记录不再弹成绩总结（可作答题含简答题）
+        const answerableTotal = state.questions.filter(isAnswerableQuestion).length;
         const answeredTotal = state.quizStatus.filter(s => s !== 'unanswered').length;
-        state._summaryShown = objectiveTotal > 0 && answeredTotal >= objectiveTotal;
+        state._summaryShown = answerableTotal > 0 && answeredTotal >= answerableTotal;
         // 恢复错题本专项会话标志
         state._wrongBookSession = !!record.wrongBookSession;
         const firstUnansweredPos = state.quizOrder.findIndex(
@@ -10899,6 +11884,8 @@
         const record = state.historyRecords[index];
         if (!record) return;
         record.userAnswers = record.questions.map(() => []);
+        record.essayAnswers = record.questions.map(() => '');
+        record.essayGrades = record.questions.map(() => null);
         record.quizStatus = record.questions.map(() => 'unanswered');
         record.aiChatCache = {};
         record.wrongRedoMode = false;
@@ -10922,7 +11909,10 @@
         // 使用唯一 id 精确匹配，避免同 time + 同题数 误判
         if (state._activeHistoryId === record.id) {
             state.userAnswers = state.questions.map(() => []);
+            state.essayAnswers = state.questions.map(() => '');
+            state.essayGrades = state.questions.map(() => null);
             state.quizStatus = state.questions.map(() => 'unanswered');
+            _essayError = null;
             state.quizIndex = 0;
             state.wrongRedoMode = false;
             state.savedFullQuizOrder = [];
@@ -10956,7 +11946,10 @@
         state._activeHistoryId = record.id;
         state.questions = JSON.parse(JSON.stringify(record.questions));
         state.userAnswers = state.questions.map(() => []);
+        state.essayAnswers = state.questions.map(() => '');
+        state.essayGrades = state.questions.map(() => null);
         state.quizStatus = state.questions.map(() => 'unanswered');
+        _essayError = null;
         state.quizIndex = 0;
         state.wrongRedoMode = false;
         state.savedFullQuizOrder = [];
@@ -10977,13 +11970,15 @@
 
         // 将题目还原为文本并填入输入框
         const allText = state.questions.map(q => {
-            let text = `${q.number}. ${q.text}`;
+            let text = `${q.number}. ${q.type === 'essay' ? '（简答题）' : ''}${q.text}`;
             if (q.options && q.options.length > 0) {
                 q.options.forEach(opt => {
                     text += `\n  ${opt.label}. ${opt.content}`;
                 });
             }
-            if (q.answer) {
+            if (q.type === 'essay') {
+                if (q.referenceAnswer) text += `\n【参考答案】\n${q.referenceAnswer}\n【/参考答案】`;
+            } else if (q.answer) {
                 text += `\n正确答案：${q.answer}`;
             }
             return text;
@@ -10991,9 +11986,11 @@
         document.getElementById('inputText').value = allText;
         autoResizeTextarea();
 
+        _essaySyncJobsToState();
         renderParsePreview();
         updateStats();
         switchMode('parse');
+        _essayApplyPendingResults();
         showToast(`已加载历史记录（${record.count} 题），可在解析模式中查看`, 'success');
         const aiFab2 = document.getElementById('aiFab');
         if (aiFab2) aiFab2.style.display = 'flex';
@@ -11017,6 +12014,8 @@
         }
         if (record) {
             record.userAnswers = JSON.parse(JSON.stringify(state.userAnswers));
+            record.essayAnswers = JSON.parse(JSON.stringify(Array.isArray(state.essayAnswers) ? state.essayAnswers : []));
+            record.essayGrades = JSON.parse(JSON.stringify(Array.isArray(state.essayGrades) ? state.essayGrades : []));
             record.quizStatus = JSON.parse(JSON.stringify(state.quizStatus));
             record.shuffledOptions = JSON.parse(JSON.stringify(state.shuffledOptions));
             record.shuffleEnabled = state.shuffleEnabled;
@@ -11753,52 +12752,40 @@
 
     /** 更新AI面板中的题目信息卡 */
     function updateAIQuestionInfo() {
-        const qInfo = document.getElementById('aiQInfo');
-        const qInfoContent = document.getElementById('aiQInfoContent');
-        const quickActions = document.getElementById('aiQuickActions');
-
+        const qInfo = document.getElementById('aiQInfo'), qInfoContent = document.getElementById('aiQInfoContent'), quickActions = document.getElementById('aiQuickActions');
+        const eb1 = document.getElementById('aiEssayCommentBtn'), eb2 = document.getElementById('aiEssayMissingBtn');
+        const setEssayBtns = show => { if (eb1) eb1.style.display = show ? '' : 'none'; if (eb2) eb2.style.display = show ? '' : 'none'; };
         if (state.currentMode !== 'quiz' || state.questions.length === 0) {
-            qInfo.style.display = 'none';
-            quickActions.style.display = 'none';
-            qInfoContent.innerHTML = '';
-            return;
+            qInfo.style.display = 'none'; quickActions.style.display = 'none'; qInfoContent.innerHTML = ''; setEssayBtns(false); return;
         }
-
-        const realIdx = getRealIndex(state.quizIndex);
-        const q = state.questions[realIdx];
-        const status = state.quizStatus[realIdx];
-        const myAns = state.userAnswers[realIdx];
-        const shuffled = state.shuffledOptions[realIdx] || [];
-        const shuffledAnswer = getShuffledAnswer(realIdx);
-        const isSubmitted = status !== 'unanswered';
-
+        const realIdx = getRealIndex(state.quizIndex), q = state.questions[realIdx], status = state.quizStatus[realIdx], myAns = state.userAnswers[realIdx];
+        const shuffled = state.shuffledOptions[realIdx] || [], shuffledAnswer = getShuffledAnswer(realIdx), isSubmitted = status !== 'unanswered', isEssay = q.type === 'essay';
         let html = `<p><span class="label">题目：</span>${renderRichText(q.text, undefined, true)}</p>`;
-
-        if (shuffled.length > 0) {
-            html += '<p><span class="label">选项：</span>';
-            html += shuffled.map(o => `${o.label}. ${renderRichText(o.content, undefined, false)}`).join('　');
-            html += '</p>';
-        }
-
-        if (isSubmitted) {
-            html += `<p><span class="label">正确答案：</span><span class="correct-tag">${shuffledAnswer || '未知'}</span></p>`;
-            if (myAns.length > 0) {
-                const isCorrect = status === 'correct';
-                html += `<p><span class="label">你的答案：</span><span class="${isCorrect ? 'correct-tag' : 'wrong-tag'}">${myAns.sort().join('')}</span>`;
-                if (!isCorrect) {
-                    html += ' <span class="wrong-tag">（错误）</span>';
+        if (isEssay) {
+            const ans = (state.essayAnswers && state.essayAnswers[realIdx]) || '', grade = (state.essayGrades && state.essayGrades[realIdx]) || null;
+            const job = _essayFindJobForQuestion(realIdx, q);
+            const pending = !!(grade && grade.pending) || !!(job && job.status === 'pending');
+            const err = (job && job.status === 'error' && job.lastError) || (grade && grade.error) || '';
+            if (ans) html += `<p><span class="label">我的作答：</span><span class="essay-ai-answer">${escapeHtml(ans)}</span></p>`;
+            if (grade && isSubmitted) {
+                const mx = (typeof grade.maxScore === 'number' && grade.maxScore > 0) ? grade.maxScore : ESSAY_MAX_SCORE, sc = (typeof grade.score === 'number' && isFinite(grade.score)) ? grade.score : 0;
+                html += `<p><span class="label">AI 评分：</span><span class="${sc >= 0.6 * mx ? 'correct-tag' : 'wrong-tag'}">${sc} / ${mx} 分${grade.level ? '（' + escapeHtml(grade.level) + '）' : ''}</span></p>`;
+                if (grade.summary) html += `<p><span class="label">总评：</span>${escapeHtml(grade.summary)}</p>`;
+                if (q.referenceAnswer) html += `<details class="ref-answer"><summary>查看参考答案</summary><div class="ref-answer-text">${escapeHtml(q.referenceAnswer)}</div></details>`;
+            } else if (pending) html += '<p><span class="label">状态：</span>AI 评分中…（可继续作答其他题，完成后提醒）</p>';
+            else if (err) html += `<p><span class="label">状态：</span><span class="wrong-tag">评分失败：${escapeHtml(err)}</span></p>`;
+            else html += '<p><span class="label">状态：</span>' + (ans ? '已填写草稿，尚未评分（参考答案将在评分后显示）' : '尚未作答（参考答案将在评分后显示）') + '</p>';
+        } else {
+            if (shuffled.length > 0) html += `<p><span class="label">选项：</span>${shuffled.map(o => `${o.label}. ${renderRichText(o.content, undefined, false)}`).join('　')}</p>`;
+            if (isSubmitted) {
+                html += `<p><span class="label">正确答案：</span><span class="correct-tag">${shuffledAnswer || '未知'}</span></p>`;
+                if (myAns.length > 0) {
+                    const ok = status === 'correct';
+                    html += `<p><span class="label">你的答案：</span><span class="${ok ? 'correct-tag' : 'wrong-tag'}">${myAns.sort().join('')}</span>${ok ? '' : ' <span class="wrong-tag">（错误）</span>'}</p>`;
                 }
-                html += '</p>';
-            }
-        } else if (myAns.length > 0) {
-            html += `<p><span class="label">当前选择：</span>${myAns.sort().join('')}（未提交）</p>`;
+            } else if (myAns.length > 0) html += `<p><span class="label">当前选择：</span>${myAns.sort().join('')}（未提交）</p>`;
         }
-
-        qInfo.style.display = 'block';
-        qInfoContent.innerHTML = html;
-        quickActions.style.display = 'flex';
-
-        // 有错题时才显示"分析错题"快捷按钮
+        qInfo.style.display = 'block'; qInfoContent.innerHTML = html; quickActions.style.display = 'flex'; setEssayBtns(isEssay);
         const wrongCount = state.quizStatus.filter(s => s === 'incorrect').length;
         const wrongAnalysisBtn = document.getElementById('aiWrongAnalysisBtn');
         if (wrongAnalysisBtn) wrongAnalysisBtn.style.display = wrongCount > 0 ? '' : 'none';
@@ -11816,7 +12803,27 @@
         const shuffledAnswer = getShuffledAnswer(realIdx);
         const isSubmitted = status !== 'unanswered';
 
-        const typeLabel = q.type === 'multi' ? '多选题' : '单选题';
+        if (q.type === 'essay') {
+            const ans = (state.essayAnswers && state.essayAnswers[realIdx]) || '', grade = (state.essayGrades && state.essayGrades[realIdx]) || null;
+            let c = `【题目】${q.text}\n【题型】简答题\n【用户作答】${ans || '（尚未作答）'}\n`;
+            if (grade && isSubmitted) {
+                const mx = (typeof grade.maxScore === 'number' && grade.maxScore > 0) ? grade.maxScore : ESSAY_MAX_SCORE;
+                c += `【AI 评分】${grade.score} / ${mx}${grade.level ? '（' + grade.level + '）' : ''}\n`;
+                if (grade.summary) c += `【评分总评】${grade.summary}\n`;
+                if (Array.isArray(grade.strengths) && grade.strengths.length) c += `【优点】${grade.strengths.join('；')}\n`;
+                if (Array.isArray(grade.missing) && grade.missing.length) c += `【缺失要点】${grade.missing.join('；')}\n`;
+                if (Array.isArray(grade.suggestions) && grade.suggestions.length) c += `【改进建议】${grade.suggestions.join('；')}\n`;
+                if (q.referenceAnswer) c += `【参考答案】\n${q.referenceAnswer}\n`;
+            } else {
+                const job = _essayFindJobForQuestion(realIdx, q);
+                const pending = !!(grade && grade.pending) || !!(job && job.status === 'pending');
+                const err = (job && job.status === 'error' && job.lastError) || (grade && grade.error) || '';
+                c += pending ? `【说明】AI 评分中，未提供参考答案；请遵守防泄露原则，只做思路引导。\n` : (err ? `【说明】评分失败（${err}），未提供参考答案；请遵守防泄露原则。\n` : `【说明】本题尚未评分，未提供参考答案；请遵守防泄露原则，只做思路引导。\n`);
+            }
+            return c;
+        }
+
+        const typeLabel = q.type === 'multi' ? '多选题' : q.type === 'subjective' ? '未识别题' : '单选题';
         let ctx = `【题目】${q.text}\n`;
         ctx += `【题型】${typeLabel}\n`;
         if (shuffled.length > 0) {
@@ -11975,11 +12982,24 @@
         const myAns = state.userAnswers[realIdx];
         const shuffledAnswer = getShuffledAnswer(realIdx);
         const isSubmitted = status !== 'unanswered';
+        const isEssay = q.type === 'essay';
+        const ea = isEssay ? ((state.essayAnswers && state.essayAnswers[realIdx]) || '') : '';
+        const eg = isEssay ? ((state.essayGrades && state.essayGrades[realIdx]) || null) : null;
+        const eGraded = isEssay && !!eg && isSubmitted;
+        const eRef = isEssay && q.referenceAnswer ? q.referenceAnswer : '';
+        const eScore = eGraded ? `${eg.score} / ${eg.maxScore || ESSAY_MAX_SCORE}` : '';
+        const eMiss = eGraded && Array.isArray(eg.missing) && eg.missing.length ? eg.missing.join('；') : '无';
+        const eInfo = eGraded ? `作答：${ea || '空'}\n评分：${eScore}${eg.level ? '（' + eg.level + '）' : ''}${eg.summary ? '\n总评：' + eg.summary : ''}\n缺失：${eMiss}${eRef ? '\n参考答案：\n' + eRef : ''}` : '';
 
         let displayPrompt = '';
         let hiddenContext = '';
         switch (type) {
             case 'explain':
+                if (isEssay) {
+                    displayPrompt = eGraded ? '帮我详细解析这道简答题' : '帮我分析这道简答题的答题思路';
+                    hiddenContext = eGraded ? `${eInfo}\n请点评得分点/失分点、逐条讲解要点并给提升建议。` : '未评分，严禁透露参考答案或标准答案。请拆解考察点、给出思路维度框架与自检提示。';
+                    break;
+                }
                 if (isSubmitted && status === 'incorrect') {
                     displayPrompt = '帮我详细解析这道题';
                     hiddenContext = `用户错误选择了${myAns.sort().join('')}，正确答案为${shuffledAnswer}。
@@ -12003,6 +13023,11 @@
                 break;
                 
             case 'why_wrong':
+                if (isEssay) {
+                    displayPrompt = (eGraded && status === 'incorrect') ? '我的简答为什么得分低？' : '这道简答题有什么易错点？';
+                    hiddenContext = (eGraded && status === 'incorrect') ? `${eInfo}\n请分析失分原因、应补要点与改进建议。` : '未评分，严禁透露参考答案。请指出易错点并做客观概念辨析。';
+                    break;
+                }
                 if (isSubmitted && status === 'incorrect') {  
                     displayPrompt = '我为什么错了？';
                     hiddenContext = `用户选择了${myAns.sort().join('')}，正确答案是${shuffledAnswer}。请详细分析：
@@ -12021,23 +13046,54 @@
                 
             case 'knowledge':
                 displayPrompt = '帮我补充相关知识点';
-                hiddenContext = `如果用户未提交答案，请勿结合选项透露正确答案。
-请按以下结构输出：
-1. **核心考点**：简明归纳本题涉及的核心知识点。
-2. **知识图谱**：使用层级列表，梳理该考点下的重要分支与公式定理。
-3. **实战应用**：这些知识点通常还会怎么考。`;
+                hiddenContext = '未提交答案或未评分时勿透露答案。请归纳核心考点、知识图谱（层级列表）与常见考法。';
+                break;
+
+            case 'essay_comment':
+                if (!isEssay) {
+                    displayPrompt = '帮我点评这道题';
+                    hiddenContext = isSubmitted ? '请结合题目上下文点评用户的作答。' : '未提交答案，严禁透露正确答案，请给思路引导。';
+                    break;
+                }
+                displayPrompt = '点评我的作答';
+                hiddenContext = eGraded
+                    ? `${eInfo}\n优点：${Array.isArray(eg.strengths) && eg.strengths.length ? eg.strengths.join('；') : '无'}\n请按总体评价、亮点、不足与改进（2-3 条）点评。`
+                    : `草稿：${ea || '尚未作答'}。未评分，严禁透露参考答案。请点评草稿亮点、补全思路维度与表述建议。`;
+                break;
+
+            case 'essay_missing':
+                if (!isEssay) {
+                    displayPrompt = '帮我补充这道题的相关知识点';
+                    hiddenContext = '未提交答案时勿透露正确答案。请梳理本题知识点与常见考法。';
+                    break;
+                }
+                displayPrompt = eGraded ? '帮我补充缺失要点' : '帮我梳理答题要点框架';
+                hiddenContext = eGraded
+                    ? `${eInfo}\n请补充遗漏要点并说明理由、对照参考答案指出差距，并给一句记忆口诀。`
+                    : '未评分，严禁透露参考答案。请列出答题维度、每维度 2-3 个关键词与自查清单。';
                 break;
 
             case 'wrong_analysis': {
-                // 汇总当前题库全部错题，交由 AI 做整体错误模式分析
+                // 汇总当前题库全部错题（含简答题），交由 AI 做整体错误模式分析
                 const wrongList = [];
                 state.questions.forEach((wq, wRealIdx) => {
                     if (wq.type === 'subjective') return;
                     if (state.quizStatus[wRealIdx] !== 'incorrect') return;
+                    if (wq.type === 'essay') {
+                        wrongList.push({
+                            q: wq,
+                            isEssay: true,
+                            grade: (state.essayGrades && state.essayGrades[wRealIdx]) || null,
+                            userOrig: (state.essayAnswers && state.essayAnswers[wRealIdx]) || '未作答',
+                            correctOrig: wq.referenceAnswer || '（无参考答案）',
+                        });
+                        return;
+                    }
                     const userShuffledAns = (state.userAnswers[wRealIdx] || []).join('');
                     const correctShuffledAns = getShuffledAnswer(wRealIdx);
                     wrongList.push({
                         q: wq,
+                        isEssay: false,
                         userOrig: mapShuffledToOrigLabel(wRealIdx, userShuffledAns),
                         correctOrig: mapShuffledToOrigLabel(wRealIdx, correctShuffledAns),
                     });
@@ -12052,7 +13108,15 @@
                     if (w.q.options && w.q.options.length > 0) {
                         s += '\n' + w.q.options.map(o => `${o.label}. ${o.content}`).join('\n');
                     }
-                    s += `\n用户答案: ${w.userOrig || '未作答'} | 正确答案: ${w.correctOrig}`;
+                    if (w.isEssay) {
+                        const essayAns = String(w.userOrig || '未作答');
+                        const refText = String(w.correctOrig || '（无参考答案）');
+                        s += `\n用户作答: ${essayAns.length > 300 ? essayAns.slice(0, 300) + '…' : essayAns}`;
+                        if (w.grade) s += ` | AI 评分: ${w.grade.score} / ${w.grade.maxScore || ESSAY_MAX_SCORE}（${w.grade.level || ''}）`;
+                        s += `\n参考答案: ${refText.length > 500 ? refText.slice(0, 500) + '…' : refText}`;
+                    } else {
+                        s += `\n用户答案: ${w.userOrig || '未作答'} | 正确答案: ${w.correctOrig}`;
+                    }
                     return s;
                 }).join('\n\n');
                 hiddenContext = `用户刚完成一次刷题练习，共错 ${wrongList.length} 题。以下是全部错题（题目 + 用户答案 + 正确答案）${wrongList.length > 15 ? '，因篇幅仅取前 15 题，其余从略' : ''}：
@@ -13453,10 +14517,10 @@ ${listText}
             nextQuestion();
             return;
         }
-        // Enter: 提交答案（未提交时）
+        // Enter: 提交答案（未提交时；简答题仅 Ctrl+Enter 提交，普通 Enter 不误触发）
         if (e.key === 'Enter') {
             e.preventDefault();
-            if (!isSubmitted && q.type !== 'subjective') {
+            if (!isSubmitted && q.type !== 'subjective' && q.type !== 'essay') {
                 submitAnswer();
             }
             return;
@@ -13495,13 +14559,15 @@ ${listText}
     // ==================== 错题回顾 ====================
     /** 将一道题还原为可粘贴到解析模式的文本（使用原始label） */
     function questionToOriginalText(q, userAnswer, correctAnswer) {
-        let text = `${q.number}. ${q.text}`;
+        let text = `${q.number}. ${q.type === 'essay' ? '（简答题）' : ''}${q.text}`;
         if (q.options && q.options.length > 0) {
             q.options.forEach(opt => {
                 text += `\n  ${opt.label}. ${opt.content}`;
             });
         }
-        if (correctAnswer) {
+        if (q.type === 'essay') {
+            if (correctAnswer) text += `\n【参考答案】\n${correctAnswer}\n【/参考答案】`;
+        } else if (correctAnswer) {
             text += `\n正确答案：${correctAnswer}`;
         }
         return text;
@@ -13539,12 +14605,34 @@ ${listText}
         const wrongRealIdxSet = (record.wrongRedoMode && record.savedWrongStates)
             ? new Set(Object.keys(record.savedWrongStates).map(Number))
             : null;
+        const recEssayAnswers = Array.isArray(record.essayAnswers) ? record.essayAnswers : [];
+        const recEssayGrades = Array.isArray(record.essayGrades) ? record.essayGrades : [];
         record.questions.forEach((q, realIdx) => {
-            // 主观题不参与错题统计，避免 totalCount（仅统计客观题）与 wrongCount 错位导致正确率为负
+            // 未识别主观题不参与错题统计；简答题可作答，按评分低于 60% 记入错题
             if (q.type === 'subjective') return;
             const isWrong = wrongRealIdxSet
                 ? wrongRealIdxSet.has(realIdx)
                 : (quizStatus[realIdx] === 'incorrect');
+            if (isWrong && q.type === 'essay') {
+                let userEssay = recEssayAnswers[realIdx] || '';
+                let essayGrade = recEssayGrades[realIdx] || null;
+                if (wrongRealIdxSet && record.savedWrongStates && record.savedWrongStates[realIdx]) {
+                    const sv = record.savedWrongStates[realIdx];
+                    if (!userEssay && sv.essayAnswer) userEssay = sv.essayAnswer;
+                    if (!essayGrade && sv.essayGrade) essayGrade = sv.essayGrade;
+                }
+                const ref = q.referenceAnswer || '';
+                wrongList.push({
+                    realIdx,
+                    question: q,
+                    userAnswer: userEssay,
+                    correctAnswer: ref,
+                    essayGrade,
+                    isEssay: true,
+                    originalText: questionToOriginalText(q, userEssay, ref)
+                });
+                return;
+            }
             if (isWrong) {
                 let ansArr = userAnswers[realIdx] || [];
                 // 重做期间错题的 userAnswers 会被重置为空：回退到 savedWrongStates 保存的原始作答
@@ -13626,11 +14714,31 @@ ${listText}
             ? new Set(Object.keys(state.savedWrongStates).map(Number))
             : null;
         state.questions.forEach((q, realIdx) => {
-            // 主观题不参与错题统计，避免 totalCount（仅统计客观题）与 wrongCount 错位导致正确率为负
+            // 未识别主观题不参与错题统计；简答题可作答，按评分低于 60% 记入错题
             if (q.type === 'subjective') return;
             const isWrong = wrongRealIdxSet
                 ? wrongRealIdxSet.has(realIdx)
                 : (state.quizStatus[realIdx] === 'incorrect');
+            if (isWrong && q.type === 'essay') {
+                let userEssay = (state.essayAnswers && state.essayAnswers[realIdx]) || '';
+                let essayGrade = (state.essayGrades && state.essayGrades[realIdx]) || null;
+                if (wrongRealIdxSet && state.savedWrongStates[realIdx]) {
+                    const sv = state.savedWrongStates[realIdx];
+                    if (!userEssay && sv.essayAnswer) userEssay = sv.essayAnswer;
+                    if (!essayGrade && sv.essayGrade) essayGrade = sv.essayGrade;
+                }
+                const ref = q.referenceAnswer || '';
+                wrongList.push({
+                    realIdx,
+                    question: q,
+                    userAnswer: userEssay,
+                    correctAnswer: ref,
+                    essayGrade,
+                    isEssay: true,
+                    originalText: questionToOriginalText(q, userEssay, ref)
+                });
+                return;
+            }
             if (isWrong) {
                 let ansArr = state.userAnswers[realIdx] || [];
                 // 重做期间错题的 userAnswers 会被重置为空：回退到 savedWrongStates 保存的原始作答
@@ -13668,8 +14776,9 @@ ${listText}
 
         const buildCard = (item) => {
             const q = item.question;
+            const isEssayCard = q.type === 'essay';
             let optsHtml = '';
-            if (q.options && q.options.length > 0) {
+            if (!isEssayCard && q.options && q.options.length > 0) {
                 q.options.forEach(opt => {
                     const isCorrectOpt = item.correctAnswer.includes(opt.label);
                     const isUserWrongOpt = item.userAnswer.includes(opt.label) && !item.correctAnswer.includes(opt.label);
@@ -13682,18 +14791,26 @@ ${listText}
                     optsHtml += `<div class="${cls}">${opt.label}. ${renderRichText(opt.content, undefined, false)}${optIcon}</div>`;
                 });
             }
+            const typeText = q.type === 'multi' ? '多选' : (isEssayCard ? '简答' : '单选');
+            const answerBlock = isEssayCard
+                ? `<div class="wrong-q-answer" style="flex-wrap:wrap;">
+                    你的答案: <span class="user-ans" style="white-space:pre-wrap;">${escapeHtml(item.userAnswer || '未作答')}</span>
+                    ${item.essayGrade ? `&nbsp;|&nbsp; AI 评分: <b>得分 ${item.essayGrade.score} / ${item.essayGrade.maxScore || ESSAY_MAX_SCORE} 分</b>` : ''}
+                </div>
+                ${q.referenceAnswer ? `<details class="ref-answer"><summary>查看参考答案</summary><div class="ref-answer-text">${escapeHtml(q.referenceAnswer)}</div></details>` : ''}`
+                : `<div class="wrong-q-answer">
+                    你的答案: <span class="user-ans">${item.userAnswer || '未作答'}</span>
+                    &nbsp;|&nbsp; 正确答案: <b>${item.correctAnswer}</b>
+                </div>`;
 
             return `<div class="wrong-q-card">
                 <div class="wrong-q-header">
                     <span class="wrong-q-num">${icon('clipboardCheck')} 第 ${q.number} 题</span>
-                    <span class="wrong-q-type">${q.type === 'multi' ? '多选' : '单选'}</span>
+                    <span class="wrong-q-type">${typeText}</span>
                 </div>
                 <div class="wrong-q-text">${renderRichText(q.text, undefined, true)}</div>
                 ${optsHtml ? `<div class="wrong-q-options">${optsHtml}</div>` : ''}
-                <div class="wrong-q-answer">
-                    你的答案: <span class="user-ans">${item.userAnswer || '未作答'}</span>
-                    &nbsp;|&nbsp; 正确答案: <b>${item.correctAnswer}</b>
-                </div>
+                ${answerBlock}
                 <div class="wrong-q-actions">
                     <button class="btn btn-sm btn-outline" onclick="copyWrongItem(${item.realIdx})" style="padding:3px 10px;font-size:0.78rem;">复制此题</button>
                 </div>
@@ -14189,9 +15306,9 @@ ${listText}
             return true;
         }
 
-        // 只拖动题干与选项（内容区直接子元素），进度行、题型标签、操作按钮、按键提示保持静止
+        // 只拖动题干、选项与简答题作答区（内容区直接子元素），进度行、题型标签、操作按钮、按键提示保持静止
         function slideEls() {
-            return area.querySelectorAll(':scope > .quiz-stem, :scope > .quiz-options');
+            return area.querySelectorAll(':scope > .quiz-stem, :scope > .quiz-options, :scope > .essay-answer-area');
         }
 
         // els 传入时直接复用（拖动期间元素不变，省掉每帧 querySelectorAll）
@@ -14347,6 +15464,545 @@ ${listText}
         }, true);
     })();
 
+    // ==================== 嵌套滚动阈值接管 ====================
+    // 通用「内层滚到边界 → 累计溢出超过阈值 → 平滑转交外层」控制器（setupNestedScrollBridge）。
+    // 设计原因：
+    // 1. 不写死容器：按事件目标向上找最近的可纵向滚动内层，再沿祖先链找最近的可纵向滚动外层
+    //    （跳过 overscroll-behavior:contain/none 的隔离容器；input/select/contenteditable 保留原生；
+    //    可纵向滚动的多行 textarea 如 #inputText、#essayInput 在自身到边界后同样允许转交外层，光标/选区/输入法不受影响）；
+    //    每次 renderQuizView 重建的 .essay-user-answer-text、弹窗重渲染等动态节点由事件委托自动覆盖，不做全树 MutationObserver 扫描。
+    // 2. 只在越过边界时接管：内层还有余量时完全不干预原生滚动；滚轮在溢出累计到阈值前不驱动外层，
+    //    只给内层边缘渐隐光晕 + 胶囊提示（.nsb-fx）作为渐进反馈，越过阈值播放一次“释放”过渡并平滑驱动外层。
+    // 3. 触摸必须从首个纵向 touchmove 起接管：Chromium 一旦开始原生滚动，后续 touchmove 的 cancelable 变为 false，
+    //    到边界后再 preventDefault 已无效；所以 touchstart 先判定内/外层组合，纵向手势由本模块 1:1 跟手驱动
+    //    （到达边界后按阈值转交外层，松手按末段速度做惯性收尾）；横向手势绝不 preventDefault，留给 setupQuizSwipe。
+    //    非 passive 的 touchmove 只在一次合格手势期间动态挂到 document、结束即摘除，避免全区原生滚动被阻塞。
+    // 4. 外层滚动用 requestAnimationFrame 逐帧逼近目标（按 dt 归一，帧率无关），可连续叠加、不会因滚动事件打断；
+    //    prefers-reduced-motion: reduce 时关闭缓动/惯性/呼吸动效，直接写 scrollTop。
+    // 5. 阈值刻意留出较长“蓄力距离”：太短时轻拨触控板/轻滑手指就会跨容器，层级切换感突兀；
+    //    调高后先看到边缘光晕与胶囊进度，再释放给外层，手感更沉稳、不易误触发。
+    const NSB_WHEEL_THRESHOLD = 60;      // 滚轮：内层到边界后的累计溢出达到该值（px）才释放给外层（原 20 → 56）
+    const NSB_TOUCH_THRESHOLD = 200;      // 触摸：纵向溢出达到该值（px）才转交外层（原 14 → 36，跟手前的阻尼蓄力）
+    const NSB_WHEEL_IDLE_MS = 120;       // 滚轮：事件空闲超过该时长即结束本次手势，重置累计与接管状态
+    const NSB_WHEEL_EASE = 0.22;         // 滚轮：外层每 16.7ms 向目标逼近的比例（越大越跟手，越小越柔）
+    const NSB_TOUCH_EASE = 0.58;         // 触摸：跟手驱动外层时的逼近比例（接近 1 几乎实时贴合手指）
+    const NSB_TOUCH_INERTIA_EASE = 0.14; // 触摸松手：惯性收尾的逼近比例（衰减更慢，尾巴更长）
+    const NSB_KEY_EASE = 0.16;           // 键盘：Page/Arrow 跨边界时的缓出比例（原 0.18，略放缓更沉稳）
+    const NSB_KEY_ARROW_STEP = 72;       // 键盘：↑/↓ 跨边界单步位移（px，原 56；键盘为离散步进、无蓄力阈值，步长同步调大）
+    const NSB_KEY_PAGE_RATIO = 0.85;     // 键盘：PageUp/PageDown/Space 跨边界步长 = 内层可视高度 × 该比例
+    const NSB_TOUCH_PROJECT_MS = 90;     // 触摸松手：速度（px/ms）× 该值得到惯性追加位移
+    const NSB_TOUCH_MAX_INERTIA = 360;   // 触摸松手：单次惯性追加位移上限（px）
+    const NSB_LINE_PX = 16;              // wheel deltaMode=1（行）换算为像素
+
+    function setupNestedScrollBridge() {
+        if (window.__nsbBridgeReady) return;
+        window.__nsbBridgeReady = true;
+
+        const reduceMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        const reduced = function () { return !!(reduceMq && reduceMq.matches); };
+        const scrollStates = new WeakMap();   // 被平滑驱动的元素 → { target, ease, raf, last }
+        let lastInner = null;                 // 最近一次滚轮/触摸命中的内层：键盘无聚焦容器时沿用
+
+        // ---------- 基础判断 ----------
+        function isPageScroller(el) {
+            return el === document.scrollingElement || el === document.documentElement || el === document.body;
+        }
+        function acceptScrollY(el) {
+            const cs = getComputedStyle(el);
+            const v = cs.overflowY || cs.overflow || 'visible';
+            return v === 'auto' || v === 'scroll' || v === 'overlay';
+        }
+        function maxScrollTop(el) {
+            if (isPageScroller(el)) {
+                const de = document.scrollingElement || document.documentElement;
+                return Math.max(0, de.scrollHeight - de.clientHeight);
+            }
+            return Math.max(0, el.scrollHeight - el.clientHeight);
+        }
+        function readTop(el) {
+            if (isPageScroller(el)) return window.pageYOffset || (document.scrollingElement && document.scrollingElement.scrollTop) || 0;
+            return el.scrollTop;
+        }
+        function writeTop(el, value) {
+            if (isPageScroller(el)) window.scrollTo(0, value);
+            else el.scrollTop = value;
+        }
+        function canScroll(el, dir) {
+            const top = readTop(el);
+            return dir > 0 ? top < maxScrollTop(el) - 0.5 : top > 0.5;
+        }
+        function isIsolated(el) {
+            // 已声明隔离滚动语义的容器（AI 面板 / 思考过程 / 历史面板 / 示例弹窗内容）保持原有边界行为
+            const cs = getComputedStyle(el);
+            const ob = cs.overscrollBehaviorY || (cs.overscrollBehavior || '').split(' ')[0] || '';
+            return ob === 'contain' || ob === 'none';
+        }
+        // 可滚动多行文本框：只有 textarea 自身内容真的纵向溢出时才作为内层，
+        // 光标/选区/输入法仍完全走原生（不拦 touchstart、不拦 keydown），只在纵向滚动越过边界时接管
+        function isScrollableTextarea(el) {
+            if (!el || el.tagName !== 'TEXTAREA') return false;
+            if (!el.isConnected || el.disabled || el.readOnly) return false;
+            if (!(el.scrollHeight > el.clientHeight + 1)) return false;
+            return acceptScrollY(el) && !isIsolated(el);
+        }
+        function inEditable(target) {
+            return !!(target && target.closest && target.closest('input, select, [contenteditable="true"]'));
+        }
+        function isInteractive(target) {
+            return !!(target && target.closest && target.closest('a, button, input, textarea, select, summary, [contenteditable="true"], [role="button"], [role="tab"], [role="option"], .quiz-option'));
+        }
+        // 内层：目标向上最近的自身可纵向滚动容器（不含页面滚动体、隔离容器；多行 textarea 仅在可滚时作为内层）
+        function findInner(target) {
+            if (!target || target.nodeType !== 1) return null;
+            if (target.tagName === 'TEXTAREA') return isScrollableTextarea(target) ? target : null;
+            if (inEditable(target) || (target.closest && target.closest('textarea'))) return null;
+            let el = target;
+            while (el && el !== document.body && el !== document.documentElement) {
+                if (el.scrollHeight > el.clientHeight + 1 && acceptScrollY(el)) {
+                    return isIsolated(el) ? null : el;
+                }
+                el = el.parentElement;
+            }
+            return null;
+        }
+        // 外层：内层之上最近的、可纵向滚动且当前方向仍有余量的祖先；找不到再看文档滚动体
+        function findOuter(inner, dir) {
+            let el = inner ? inner.parentElement : null;
+            while (el && el !== document.body && el !== document.documentElement) {
+                if (el.scrollHeight > el.clientHeight + 1 && acceptScrollY(el) && !isIsolated(el) && canScroll(el, dir)) return el;
+                el = el.parentElement;
+            }
+            const de = document.scrollingElement || document.documentElement;
+            if (de && de.scrollHeight > de.clientHeight + 1 && !isIsolated(de) && canScroll(de, dir)) return de;
+            return null;
+        }
+
+        // ---------- 平滑滚动：rAF 逐帧逼近目标，可连续叠加 ----------
+        function driveScroll(el, delta, ease) {
+            const max = maxScrollTop(el);
+            if (max <= 0 || !delta) return;
+            const now = performance.now();
+            let st = scrollStates.get(el);
+            const curNow = readTop(el);
+            if (!st) { st = { target: curNow, wrote: curNow, ease: ease, raf: 0, last: now }; scrollStates.set(el, st); }
+            if (!st.raf) {
+                st.target = curNow;   // 空闲后以当前位置为基准
+            } else if (Math.abs(curNow - st.wrote) > 2.5) {
+                st.target = curNow;   // 被外部滚动（切题复位/程序化定位）打断：以当前位置为新基准，不把页面拉回旧目标
+            }
+            st.ease = ease;
+            st.target = Math.round(Math.max(0, Math.min(max, st.target + delta)));
+            if (reduced()) {
+                if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+                writeTop(el, st.target);
+                st.wrote = readTop(el);
+                return;
+            }
+            if (st.raf) return;
+            st.last = now;
+            const step = function (ts) {
+                const dt = Math.min(64, Math.max(8, ts - st.last));
+                st.last = ts;
+                const cur = readTop(el);
+                if (Math.abs(cur - st.wrote) > 2.5) {   // 本帧之前被外部滚动接管：停止本段缓动，不抢滚动权
+                    st.raf = 0;
+                    st.target = cur;
+                    st.wrote = cur;
+                    return;
+                }
+                const goal = Math.max(0, Math.min(maxScrollTop(el), st.target));
+                if (reduced()) { writeTop(el, goal); st.wrote = readTop(el); st.raf = 0; return; }
+                const remain = goal - cur;
+                if (Math.abs(remain) <= 0.75) {
+                    writeTop(el, goal); st.target = Math.round(goal); st.wrote = readTop(el); st.raf = 0; return;
+                }
+                const k = 1 - Math.pow(1 - st.ease, dt / 16.67);
+                writeTop(el, cur + remain * k);
+                let applied = readTop(el);
+                // 浏览器会把元素 scrollTop 截断到整像素：逼近量不足 1px 时补 1px 步进，
+                // 否则尾段会停在目标前几像素并让 rAF 永久空转（外部滚动也会被误判为未变化）
+                if (applied === cur) {
+                    writeTop(el, cur + (remain > 0 ? 1 : -1));
+                    applied = readTop(el);
+                }
+                if (applied === cur || Math.abs(goal - applied) <= 0.75) {
+                    writeTop(el, goal);
+                    st.target = readTop(el);
+                    st.wrote = st.target;
+                    st.raf = 0;
+                    return;
+                }
+                st.wrote = applied;
+                st.raf = requestAnimationFrame(step);
+            };
+            st.raf = requestAnimationFrame(step);
+        }
+
+        // ---------- 视觉反馈层：边缘光晕 + 胶囊提示（阈值累计阶段显示，释放时淡出） ----------
+        const fx = { root: null, edge: null, pill: null, label: null, timer: 0, state: 'idle', dir: 1, inner: null, outer: null };
+        function ensureFx() {
+            if (fx.root && fx.root.isConnected) return fx.root;
+            const root = document.createElement('div');
+            root.className = 'nsb-fx';
+            root.setAttribute('aria-hidden', 'true');
+            root.innerHTML = '<div class="nsb-edge"></div><div class="nsb-pill"><span class="nsb-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></span><span class="nsb-label">继续下滑</span></div>';
+            document.body.appendChild(root);
+            fx.root = root;
+            fx.edge = root.firstElementChild;
+            fx.pill = root.querySelector('.nsb-pill');
+            fx.label = root.querySelector('.nsb-label');
+            return root;
+        }
+        function placeFx() {
+            const root = fx.root, inner = fx.inner, outer = fx.outer;
+            if (!root || !inner || !outer || !inner.isConnected) return;
+            const vw = window.innerWidth, vh = window.innerHeight;
+            // 1) 边缘光晕：贴内层可见区域的上/下边缘（与视口相交部分）
+            const ir = inner.getBoundingClientRect();
+            const top = Math.max(0, ir.top), bottom = Math.min(vh, ir.bottom);
+            const left = Math.max(0, ir.left), right = Math.min(vw, ir.right);
+            const glowH = Math.min(72, Math.max(26, (bottom - top) * 0.42));
+            fx.edge.style.left = Math.round(left + 6) + 'px';
+            fx.edge.style.width = Math.max(0, Math.round(right - left - 12)) + 'px';
+            fx.edge.style.height = Math.round(glowH) + 'px';
+            fx.edge.style.top = Math.round(fx.dir > 0 ? bottom - glowH : top) + 'px';
+            // 2) 胶囊：锚在外层容器底/顶边（页面滚动体按视口算）
+            let aTop = 0, aBottom = vh, aLeft = 0, aRight = vw;
+            if (!isPageScroller(outer)) {
+                const or = outer.getBoundingClientRect();
+                aTop = Math.max(0, or.top); aBottom = Math.min(vh, or.bottom);
+                aLeft = Math.max(0, or.left); aRight = Math.min(vw, or.right);
+            }
+            const pillW = fx.pill.offsetWidth || 112, pillH = fx.pill.offsetHeight || 30;
+            const cx = (aLeft + aRight) / 2;
+            const cy = fx.dir > 0 ? aBottom - 16 - pillH / 2 : aTop + 16 + pillH / 2;
+            // 3) 避让：底部吸底操作栏（下滑时）、页头（上滑时）、评分提醒、Toast、AI FAB
+            const obs = [];
+            const collect = function (el) {
+                if (!el || !el.isConnected) return;
+                const cs = getComputedStyle(el);
+                if (cs.display === 'none' || cs.visibility === 'hidden') return;
+                const r = el.getBoundingClientRect();
+                if (r.width < 4 || r.height < 4 || r.right <= 0 || r.left >= vw || r.bottom <= 0 || r.top >= vh) return;
+                obs.push(r);
+            };
+            const qc = document.getElementById('quizContentArea');
+            if (fx.dir > 0) collect(qc && qc.querySelector('.quiz-actions'));
+            else collect(document.querySelector('.site-header'));
+            collect(document.getElementById('essayNotifyStack'));
+            collect(document.getElementById('toastContainer'));
+            collect(document.getElementById('aiFab'));
+            // inflate 预留释放过渡的外扩量（translate ±8px + scale 1.06），保证动画期间也不压住操作栏/提醒卡
+            const inflate = 11;
+            let pl = cx - pillW / 2, pt = cy - pillH / 2, pb = pt + pillH;
+            if (fx.dir > 0) {
+                for (let i = 0; i < obs.length; i++) {
+                    const o = obs[i];
+                    if (pl - 3 < o.right && pl + pillW + 3 > o.left && pb + inflate > o.top && pt < o.bottom) {
+                        pb = o.top - inflate - 8; pt = pb - pillH;
+                    }
+                }
+                if (pt < aTop + 8) { pt = aTop + 8; pb = pt + pillH; }
+                if (pb + inflate > vh - 8) { pb = vh - 8 - inflate; pt = pb - pillH; }
+            } else {
+                for (let i = 0; i < obs.length; i++) {
+                    const o = obs[i];
+                    if (pl - 3 < o.right && pl + pillW + 3 > o.left && pt - inflate < o.bottom && pb > o.top) {
+                        pt = o.bottom + inflate + 8; pb = pt + pillH;
+                    }
+                }
+                if (pb > aBottom - 8) { pb = aBottom - 8; pt = pb - pillH; }
+                if (pt - inflate < 8) { pt = 8 + inflate; pb = pt + pillH; }
+            }
+            pl = Math.max(8, Math.min(vw - 8 - pillW, pl));
+            root.style.setProperty('--nsb-pill-x', Math.round(pl + pillW / 2) + 'px');
+            root.style.setProperty('--nsb-pill-y', Math.round((pt + pb) / 2) + 'px');
+        }
+        function armFx(inner, outer, dir, progress) {
+            const root = ensureFx();
+            clearTimeout(fx.timer); fx.timer = 0;
+            fx.inner = inner; fx.outer = outer;
+            if (fx.state !== 'arming' || fx.dir !== dir) {
+                fx.dir = dir;
+                root.setAttribute('data-dir', dir > 0 ? 'down' : 'up');
+                fx.label.textContent = dir > 0 ? '继续下滑' : '继续上滑';
+                root.classList.remove('is-release');
+                root.classList.add('is-arming');
+            }
+            fx.state = 'arming';
+            root.style.setProperty('--nsb-p', Math.max(0.08, Math.min(1, progress)).toFixed(3));
+            root.classList.add('is-on');
+            placeFx();
+        }
+        function releaseFx(dir) {
+            const root = fx.root;
+            if (!root || fx.state !== 'arming' || !root.classList.contains('is-on')) { fx.state = 'idle'; return; }
+            fx.dir = dir;
+            root.setAttribute('data-dir', dir > 0 ? 'down' : 'up');
+            root.style.setProperty('--nsb-p', '1');
+            root.classList.remove('is-arming');
+            root.classList.add('is-release');
+            fx.state = 'release';
+            clearTimeout(fx.timer);
+            fx.timer = setTimeout(hideFx, 260);
+        }
+        function hideFx() {
+            clearTimeout(fx.timer); fx.timer = 0;
+            if (fx.root) {
+                fx.root.classList.remove('is-on', 'is-arming', 'is-release');
+                fx.root.style.setProperty('--nsb-p', '0');
+            }
+            fx.state = 'idle';
+            fx.inner = null; fx.outer = null;
+        }
+        function cancelArmFx() {
+            if (fx.state === 'arming') hideFx();
+        }
+        // 提示可见期间（含释放过渡）跟随滚动/尺寸变化重新定位：页面滚起来时胶囊始终避开吸底操作栏/提醒卡/AI FAB
+        const fxFollow = function () {
+            if (fx.state !== 'idle' && fx.root && fx.root.classList.contains('is-on')) placeFx();
+        };
+        document.addEventListener('scroll', fxFollow, true);
+        window.addEventListener('resize', fxFollow);
+
+        // ---------- 滚轮 / 触控板：挂在 main 上（只覆盖内容区，非 passive 不拖累页头/弹窗） ----------
+        const wheel = { inner: null, outer: null, dir: 0, pending: 0, engaged: false, timer: 0 };
+        function resetWheel() {
+            clearTimeout(wheel.timer); wheel.timer = 0;
+            wheel.inner = null; wheel.outer = null; wheel.dir = 0; wheel.pending = 0; wheel.engaged = false;
+            cancelArmFx();
+        }
+        function onWheel(e) {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || !e.deltaY) return;
+            if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // 横向滚动不参与纵向转交
+            const dir = e.deltaY > 0 ? 1 : -1;
+            if (wheel.dir && wheel.dir !== dir) resetWheel();
+            if (!wheel.dir) wheel.dir = dir;
+            let inner = wheel.inner;
+            if (!inner || !inner.isConnected) {
+                inner = findInner(e.target);
+                if (!inner) return;
+                wheel.inner = inner;
+                lastInner = inner;
+            }
+            const top = inner.scrollTop;
+            const max = Math.max(0, inner.scrollHeight - inner.clientHeight);
+            const available = dir > 0 ? Math.max(0, max - top) : Math.max(0, top);
+            let unit = 1;
+            if (e.deltaMode === 1) unit = NSB_LINE_PX;
+            else if (e.deltaMode === 2) unit = Math.max(320, (isPageScroller(inner) ? window.innerHeight : inner.clientHeight) * 0.9);
+            const delta = Math.min(2000, Math.abs(e.deltaY) * unit);
+            if (delta <= available) return;   // 内层还有余量：完全交给原生滚动
+            const outer = findOuter(inner, dir);
+            if (!outer) { resetWheel(); return; }   // 无外层可滚：不拦截、不提示
+            wheel.outer = outer;
+            if (e.cancelable) e.preventDefault();
+            if (available > 0) inner.scrollTop = top + dir * available;   // 先吃掉内层剩余行程
+            const overflow = delta - available;
+            wheel.pending += overflow;
+            let toOuter = 0;
+            if (!wheel.engaged) {
+                if (wheel.pending >= NSB_WHEEL_THRESHOLD) {
+                    wheel.engaged = true;
+                    toOuter = wheel.pending - NSB_WHEEL_THRESHOLD;
+                    wheel.pending = NSB_WHEEL_THRESHOLD;
+                    releaseFx(dir);
+                } else {
+                    armFx(inner, outer, dir, wheel.pending / NSB_WHEEL_THRESHOLD);
+                }
+            } else {
+                toOuter = overflow;
+            }
+            if (toOuter > 0) driveScroll(outer, dir * toOuter, NSB_WHEEL_EASE);
+            clearTimeout(wheel.timer);
+            wheel.timer = setTimeout(resetWheel, NSB_WHEEL_IDLE_MS);
+        }
+        const wheelHost = document.querySelector('main') || document.body;
+        wheelHost.addEventListener('wheel', onWheel, { passive: false });
+
+        // ---------- 触摸纵向手势（首移接管；边界后按阈值转交外层；松手惯性收尾） ----------
+        const touch = { id: null, inner: null, outer: null, startX: 0, startY: 0, lastY: 0, axis: 0, mode: 0, dir: 0, pending: 0, engaged: false, samples: [] };
+        let touchHandlers = null;
+
+        function touchPoint(list) {
+            for (let i = 0; i < list.length; i++) if (list[i].identifier === touch.id) return list[i];
+            return null;
+        }
+        function pushSample(t, y) {
+            touch.samples.push(t, y);
+            if (touch.samples.length > 14) touch.samples.splice(0, 2);
+        }
+        function pickVelocity() {
+            const s = touch.samples;
+            if (s.length < 4) return 0;
+            const lastT = s[s.length - 2], lastY = s[s.length - 1];
+            let i = s.length - 4;
+            while (i >= 2 && lastT - s[i] < 90) i -= 2;
+            const dt = lastT - s[i];
+            if (dt < 6) return 0;
+            return (s[i + 1] - lastY) / dt;   // 正=内容向下滚（手指向上滑）
+        }
+        function detachTouch() {
+            if (!touchHandlers) return;
+            document.removeEventListener('touchmove', touchHandlers.move, { passive: false });
+            document.removeEventListener('touchend', touchHandlers.end);
+            document.removeEventListener('touchcancel', touchHandlers.end);
+            touchHandlers = null;
+        }
+        function resetTouch() {
+            detachTouch();
+            touch.id = null; touch.inner = null; touch.outer = null; touch.axis = 0; touch.mode = 0;
+            touch.dir = 0; touch.pending = 0; touch.engaged = false; touch.samples = [];
+        }
+        function bridgeOverflow(dir, overflow, inner, outer) {
+            touch.pending += overflow;
+            if (!touch.engaged) {
+                if (touch.pending >= NSB_TOUCH_THRESHOLD) {
+                    touch.engaged = true;
+                    const carry = touch.pending - NSB_TOUCH_THRESHOLD;
+                    touch.pending = NSB_TOUCH_THRESHOLD;
+                    releaseFx(dir);
+                    if (carry > 0) driveScroll(outer, dir * carry, NSB_TOUCH_EASE);
+                } else {
+                    armFx(inner, outer, dir, touch.pending / NSB_TOUCH_THRESHOLD);
+                }
+            } else {
+                driveScroll(outer, dir * overflow, NSB_TOUCH_EASE);
+            }
+        }
+        function onTouchStart(e) {
+            if (touch.id != null) resetTouch();
+            if (e.touches.length !== 1) return;
+            const inner = findInner(e.target);
+            if (!inner) return;
+            // 多行文本框已有非折叠选区（长按选词 / 拖选区手柄）时整段交给原生，避免抢走选区拖动与光标定位
+            if (inner.tagName === 'TEXTAREA' && inner.selectionStart !== inner.selectionEnd) return;
+            if (!findOuter(inner, 1) && !findOuter(inner, -1)) return;   // 无外层可滚：整段交给原生
+            const t = e.touches[0];
+            touch.id = t.identifier;
+            touch.inner = inner;
+            touch.startX = t.clientX; touch.startY = t.clientY; touch.lastY = t.clientY;
+            touch.samples = [];
+            lastInner = inner;
+
+            const onMove = function (ev) {
+                if (touch.id == null || touch.axis === 1 || touch.axis === 3) return;
+                const p = touchPoint(ev.touches);
+                if (!p) return;
+                const dx = p.clientX - touch.startX;
+                const dy = p.clientY - touch.startY;
+                if (touch.axis === 0) {
+                    if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) { touch.axis = 1; return; }   // 横向：交给 setupQuizSwipe
+                    if (Math.abs(dy) < 8 || Math.abs(dy) <= Math.abs(dx)) return;
+                    if (!touch.inner || !touch.inner.isConnected) { touch.axis = 3; return; }
+                    if (touch.inner.tagName === 'TEXTAREA' && touch.inner.selectionStart !== touch.inner.selectionEnd) { touch.axis = 3; return; }   // 选区手柄拖动：交回原生
+
+                    // 首个纵向移动即接管：此刻 preventDefault 仍有效；原生滚动一旦开始，后续 touchmove 会变成不可取消
+                    touch.axis = 2;
+                    touch.lastY = p.clientY;
+                    touch.samples = [];
+                    if (ev.cancelable) ev.preventDefault();
+                    return;
+                }
+                // axis === 2：纵向
+                if (ev.cancelable) ev.preventDefault();
+                const step = touch.lastY - p.clientY;   // 手指上滑（clientY 减小）→ step 正 → 内容向下滚
+                touch.lastY = p.clientY;
+                pushSample(performance.now(), p.clientY);
+                if (!step) return;
+                const dir = step > 0 ? 1 : -1;
+                const mag = Math.abs(step);
+                const inner = touch.inner;
+                if (!inner || !inner.isConnected) { touch.axis = 3; hideFx(); return; }
+                if (touch.dir && touch.dir !== dir) {
+                    // 方向反转：清掉蓄力与接管；内层还有余量就回到内层，否则换到反向的外层
+                    touch.pending = 0; touch.engaged = false; touch.dir = dir; touch.mode = 0; touch.outer = null;
+                    cancelArmFx();
+                }
+                if (!touch.dir) touch.dir = dir;
+                if (touch.mode === 0) {
+                    const top = inner.scrollTop;
+                    const max = Math.max(0, inner.scrollHeight - inner.clientHeight);
+                    const next = top + dir * mag;
+                    if (next >= 0 && next <= max) { inner.scrollTop = next; return; }
+                    const clamped = Math.max(0, Math.min(max, next));
+                    const overflow = Math.abs(next - clamped);
+                    inner.scrollTop = clamped;
+                    const outer = findOuter(inner, dir);
+                    if (!outer) { touch.axis = 3; return; }
+                    touch.mode = 1; touch.outer = outer; touch.dir = dir; touch.pending = 0; touch.engaged = false;
+                    bridgeOverflow(dir, overflow, inner, outer);
+                    return;
+                }
+                // mode === 1：外层转交阶段；外层也到底时沿祖先链换下一个可滚外层
+                let outer = touch.outer && touch.outer.isConnected ? touch.outer : null;
+                if (!outer) { touch.axis = 3; hideFx(); return; }
+                if (!canScroll(outer, dir)) {
+                    const nextOuter = findOuter(outer, dir);
+                    if (nextOuter) {
+                        touch.pending = 0; touch.engaged = false; touch.dir = dir;
+                        outer = nextOuter; touch.outer = nextOuter;
+                        hideFx();
+                    }
+                }
+                bridgeOverflow(dir, mag, inner, outer);
+            };
+            const onEnd = function (ev) {
+                if (touch.id == null) return;
+                if (ev && ev.changedTouches && ev.changedTouches.length) {
+                    let ended = false;
+                    for (let i = 0; i < ev.changedTouches.length; i++) if (ev.changedTouches[i].identifier === touch.id) { ended = true; break; }
+                    if (!ended && ev.touches && ev.touches.length) return;
+                }
+                const wasMode = touch.mode, engaged = touch.engaged, inner = touch.inner, outer = touch.outer;
+                const v = pickVelocity();
+                resetTouch();
+                const proj = Math.max(-NSB_TOUCH_MAX_INERTIA, Math.min(NSB_TOUCH_MAX_INERTIA, v * NSB_TOUCH_PROJECT_MS));
+                if (wasMode === 1 && engaged && outer && outer.isConnected) {
+                    if (Math.abs(proj) > 2 && canScroll(outer, proj > 0 ? 1 : -1)) driveScroll(outer, proj, NSB_TOUCH_INERTIA_EASE);
+                    return;   // 释放动画的收尾由 releaseFx 的定时器负责
+                }
+                if (wasMode !== 0 && inner && inner.isConnected) {
+                    if (Math.abs(proj) > 2 && canScroll(inner, proj > 0 ? 1 : -1)) driveScroll(inner, proj, NSB_TOUCH_INERTIA_EASE);
+                }
+                cancelArmFx();
+            };
+            touchHandlers = { move: onMove, end: onEnd };
+            document.addEventListener('touchmove', onMove, { passive: false });
+            document.addEventListener('touchend', onEnd);
+            document.addEventListener('touchcancel', onEnd);
+        }
+        document.addEventListener('touchstart', onTouchStart, { passive: true });
+
+        // ---------- 键盘：内层已到边界时，PageUp/PageDown/↑/↓/Space 平滑驱动外层 ----------
+        document.addEventListener('keydown', function (e) {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+            const k = e.key;
+            if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'PageDown' && k !== 'PageUp' && k !== ' ') return;
+            if (isInteractive(e.target)) return;
+            const active = document.activeElement;
+            if (active && active !== document.body && active !== document.documentElement) {
+                if (isInteractive(active) || active.isContentEditable) return;
+            }
+            let inner = e.target && e.target.nodeType === 1 ? findInner(e.target) : null;
+            if (!inner && active && active.nodeType === 1 && active !== document.body) inner = findInner(active);
+            if (!inner && lastInner && lastInner.isConnected && lastInner.getClientRects().length
+                && lastInner.scrollHeight > lastInner.clientHeight + 1 && !isIsolated(lastInner)) inner = lastInner;
+            if (!inner) return;
+            const dir = (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 1;
+            const pageStep = Math.max(120, Math.round(inner.clientHeight * NSB_KEY_PAGE_RATIO));
+            const delta = (k === 'PageDown' || k === 'PageUp' || k === ' ') ? pageStep : NSB_KEY_ARROW_STEP;
+            if (canScroll(inner, dir)) return;   // 内层还有余量：保留原生默认行为
+            const outer = findOuter(inner, dir);
+            if (!outer) return;
+            e.preventDefault();
+            driveScroll(outer, dir * delta, NSB_KEY_EASE);
+        });
+    }
+    setupNestedScrollBridge();
+
+    // 所有常量与工具函数就绪后恢复简答题异步任务并启动后台轮询
+    _essayInitJobs();
 </script>
 </body>
 </html>

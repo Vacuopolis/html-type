@@ -73,6 +73,9 @@
             --tag-unrec-bg: #f5f3ff;
             --tag-unrec-text: #6d28d9;
             --tag-unrec-border: #c4b5fd;
+            --tag-essay-bg: #eff6ff;
+            --tag-essay-text: #1d4ed8;
+            --tag-essay-border: #bfdbfe;
             /* 虚拟「总题库」卡（某科目全部章节合集）：浅薄荷绿实心强调，与绿白黑主色一致，区别于普通章节卡 */
             --sum-bg-1: #c4efe8;
             --sum-bg-2: #8fdcd2;
@@ -181,6 +184,9 @@
             --tag-unrec-bg: rgba(139, 92, 246, 0.16);
             --tag-unrec-text: #c4b5fd;
             --tag-unrec-border: rgba(196, 181, 253, 0.35);
+            --tag-essay-bg: rgba(59, 130, 246, 0.16);
+            --tag-essay-text: #93c5fd;
+            --tag-essay-border: rgba(147, 197, 253, 0.35);
             --sum-bg-1: #1f5a56;
             --sum-bg-2: #143d3a;
             --sum-bg-1-hover: #276e69;
@@ -4021,6 +4027,12 @@
             background: var(--tag-multi-bg);
             color: var(--tag-multi-text);
             border-color: var(--tag-multi-border);
+        }
+
+        .ex-pill.essay {
+            background: var(--tag-essay-bg);
+            color: var(--tag-essay-text);
+            border-color: var(--tag-essay-border);
         }
 
         .ex-pill.total {
@@ -10541,9 +10553,9 @@
     }
 
     // ==================== 加载示例 ====================
-    let exampleListData = [];          // 示例题库列表 [{index, name, subject, chapter, singleCount, multiCount, count}]
+    let exampleListData = [];          // 示例题库列表 [{index, name, subject, chapter, singleCount, multiCount, shortCount, count}]
     let exampleSelectedIndex = -1;     // 当前选中项索引
-    let _exGroups = [];                // 按科目分组 [{ subject, items: [{index, name, chapter, singleCount, multiCount, count}] }]
+    let _exGroups = [];                // 按科目分组 [{ subject, items: [{index, name, chapter, singleCount, multiCount, shortCount, count}] }]
     let _exActiveSubject = null;       // 弹窗内当前激活的科目名（真实科目名或 EX_ALL_SUBJECT）
     let _exVirtualSel = null;          // 虚拟「总题库」选中态：null | { type:'subject', subject } | { type:'all' }（与 exampleSelectedIndex 互斥）
 
@@ -10602,6 +10614,7 @@
                 chapter,
                 singleCount: typeof ex.singleCount === 'number' ? ex.singleCount : null,
                 multiCount: typeof ex.multiCount === 'number' ? ex.multiCount : null,
+                shortCount: typeof ex.shortCount === 'number' ? ex.shortCount : null,
                 count: typeof ex.count === 'number' ? ex.count : null,
             });
         });
@@ -10654,22 +10667,24 @@
         return '';
     }
 
-    /** 汇总一组章节的 单选/多选/总数（singleCount/multiCount 缺失时回退 count） */
+    /** 汇总一组章节的 单选/多选/简答/总数（分项计数缺失时回退 count） */
     function _exSumCounts(items) {
-        let single = 0, multi = 0, total = 0;
+        let single = 0, multi = 0, short = 0, total = 0;
         (items || []).forEach(it => {
             const c = typeof it.count === 'number' ? it.count : 0;
             const s = typeof it.singleCount === 'number' ? it.singleCount : null;
             const m = typeof it.multiCount === 'number' ? it.multiCount : null;
-            if (s === null && m === null) {
+            const sh = typeof it.shortCount === 'number' ? it.shortCount : null;
+            if (s === null && m === null && sh === null) {
                 single += c;
             } else {
                 single += s || 0;
                 multi += m || 0;
+                short += sh || 0;
             }
-            total += c > 0 ? c : ((s || 0) + (m || 0));
+            total += c > 0 ? c : ((s || 0) + (m || 0) + (sh || 0));
         });
-        return { single, multi, total };
+        return { single, multi, short, total };
     }
 
     /** 题型 pills HTML；includeTotal 为真时额外输出「共 N 题」（虚拟总题库卡保留总数） */
@@ -10677,6 +10692,7 @@
         const pills = [];
         if (sum.single > 0) pills.push(`<span class="ex-pill single">单选 ${sum.single}</span>`);
         if (sum.multi > 0) pills.push(`<span class="ex-pill multi">多选 ${sum.multi}</span>`);
+        if (sum.short > 0) pills.push(`<span class="ex-pill essay">简答 ${sum.short}</span>`);
         if (!pills.length && sum.total > 0) pills.push(`<span class="ex-pill single">${sum.total} 题</span>`);
         if (includeTotal && sum.total > 0) pills.push(`<span class="ex-pill total">共 ${sum.total} 题</span>`);
         return pills.join('');
@@ -10950,7 +10966,7 @@
         }
         _exActiveSubject = group.subject;
         if (titleEl) titleEl.textContent = group.subject;
-        // 这里只提示章节数；单章/总题库卡已给出单选、多选分项，不再重复「共 N 题」
+        // 这里只提示章节数；单章/总题库卡已给出单选、多选、简答分项，不再重复「共 N 题」
         if (subEl) subEl.textContent = `${group.items.length} 个章节`;
         if (!listEl) return;
         const virtualSelected = !!(_exVirtualSel && _exVirtualSel.type === 'subject' && _exVirtualSel.subject === group.subject);
@@ -10960,6 +10976,7 @@
             const pills = [];
             if (it.singleCount > 0) pills.push(`<span class="ex-pill single">单选 ${it.singleCount}</span>`);
             if (it.multiCount > 0) pills.push(`<span class="ex-pill multi">多选 ${it.multiCount}</span>`);
+            if (it.shortCount > 0) pills.push(`<span class="ex-pill essay">简答 ${it.shortCount}</span>`);
             if (!pills.length && it.count > 0) pills.push(`<span class="ex-pill single">${it.count} 题</span>`);
             cards.push(`<button type="button" class="ex-chapter${selected ? ' selected' : ''}" data-index="${it.index}" style="--i:${Math.min(i + 1, 8)}" aria-pressed="${selected ? 'true' : 'false'}">
                 <span class="ex-chapter-name">${escapeHtml(it.chapter)}</span>
@@ -15481,7 +15498,7 @@ ${listText}
     //    prefers-reduced-motion: reduce 时关闭缓动/惯性/呼吸动效，直接写 scrollTop。
     // 5. 阈值刻意留出较长“蓄力距离”：太短时轻拨触控板/轻滑手指就会跨容器，层级切换感突兀；
     //    调高后先看到边缘光晕与胶囊进度，再释放给外层，手感更沉稳、不易误触发。
-    const NSB_WHEEL_THRESHOLD = 60;      // 滚轮：内层到边界后的累计溢出达到该值（px）才释放给外层（原 20 → 56）
+    const NSB_WHEEL_THRESHOLD = 56;      // 滚轮：内层到边界后的累计溢出达到该值（px）才释放给外层（原 20 → 56）
     const NSB_TOUCH_THRESHOLD = 200;      // 触摸：纵向溢出达到该值（px）才转交外层（原 14 → 36，跟手前的阻尼蓄力）
     const NSB_WHEEL_IDLE_MS = 120;       // 滚轮：事件空闲超过该时长即结束本次手势，重置累计与接管状态
     const NSB_WHEEL_EASE = 0.22;         // 滚轮：外层每 16.7ms 向目标逼近的比例（越大越跟手，越小越柔）

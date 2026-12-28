@@ -1416,13 +1416,14 @@
             border-radius: 3px;
         }
 
-        /* 虚拟滚动容器 */
+        /* 虚拟滚动容器（滚动锚点由 JS 精确维护，关闭浏览器原生 scroll anchoring 以免双重修正） */
         .virtual-scroll-container {
             overflow-y: auto;
             flex: 1;
             min-height: 0;
             position: relative;
             padding: 20px;
+            overflow-anchor: none;
         }
 
         .virtual-scroll-container::-webkit-scrollbar {
@@ -7054,7 +7055,7 @@
 
     // 虚拟滚动状态
     const vs = {
-        itemHeights: [],      // 每道题的估算高度
+        itemHeights: [],      // 每道题的真实高度（含卡片间距；隐藏探测/实测回写）
         positions: [],        // 每道题的累计 top 偏移
         totalHeight: 0,       // 总内容高度
         container: null,      // 滚动容器 DOM
@@ -7062,25 +7063,55 @@
         content: null,        // 渲染内容容器 DOM
         renderedRange: [0, 0],// 当前渲染的索引范围
         rafId: null,          // requestAnimationFrame ID
+        measureRafId: null,   // 高度测量 requestAnimationFrame ID
         EST_ITEM_HEIGHT: 120, // 估算的每题高度（初始值）
         BUFFER: 5,            // 上下缓冲区额外渲染的题目数
+        padTop: 0,            // 滚动容器 padding-top（内容起点偏移）
+        gap: 14,              // 卡片间距（读取 CSS gap）
         initialized: false,   // 是否已初始化
         resizeObserver: null, // ResizeObserver 实例
         _measuring: false,    // 防止测量递归
+        _probeToken: 0,       // 全量高度探测版本号（作废旧探测）
+        _lastWidth: 0,        // 上次容器宽度（宽度变化需重新探测高度）
+        _resizeRaf: 0,        // resize 去抖 rAF
+        _imgRaf: 0,           // 图片加载后补测 rAF
         staggerOnce: false,   // 下一次 vsRenderVisible 是否播放错峰入场
     };
 
     /** 计算所有题目的位置信息 */
     function vsCalcPositions() {
         const heights = vs.itemHeights;
-        const positions = [];
+        const positions = new Array(heights.length);
         let acc = 0;
         for (let i = 0; i < heights.length; i++) {
-            positions.push(acc);
+            positions[i] = acc;
             acc += heights[i];
         }
         vs.positions = positions;
         vs.totalHeight = acc;
+    }
+
+    /** 应用高度变化并重算位置表：保持视口顶部锚点题不变（内容不跳动，滚动条 thumb 比例随总高度平滑收敛） */
+    function vsApplyHeights(applyFn) {
+        const c = vs.container;
+        if (!c) {
+            applyFn();
+            vsCalcPositions();
+            return;
+        }
+        const scrollTop = c.scrollTop;
+        const anchorIdx = vsFindStartIndex(scrollTop);
+        const anchorOffset = scrollTop - (vs.positions[anchorIdx] || 0);
+        applyFn();
+        vsCalcPositions();
+        if (vs.spacer) vs.spacer.style.height = vs.totalHeight + 'px';
+        const newMax = Math.max(0, vs.totalHeight - c.clientHeight);
+        const target = Math.max(0, Math.min(newMax, (vs.positions[anchorIdx] || 0) + anchorOffset));
+        if (Math.abs(target - c.scrollTop) > 0.5) c.scrollTop = target;
+        // 已渲染区块的纵向偏移跟随新的位置表，避免错位
+        if (vs.content && vs.renderedRange[0] >= 0) {
+            vs.content.style.transform = `translateY(${vs.positions[vs.renderedRange[0]] || 0}px)`;
+        }
     }
 
     /** 二分查找：找到 scrollTop 对应的第一个可见项索引 */
@@ -7147,19 +7178,18 @@
         return parts.join('');
     }
 
-    /** 解析预览里展开/收起参考答案后重新测量虚拟滚动高度，避免卡片重叠 */
+    /** 解析预览里展开/收起参考答案后重新测量虚拟滚动高度，避免卡片重叠（带锚点保持，视口不跳） */
     function onRefAnswerToggle() {
         requestAnimationFrame(function () {
             if (vs.initialized && vs.content) {
                 vsMeasureItems();
-                vsRenderVisible();
             }
         });
     }
 
     /** 根据滚动位置渲染可见区域的题目 */
     function vsRenderVisible() {
-        if (!vs.container || state.questions.length === 0) return;
+        if (!vs.container || !vs.spacer || !vs.content || state.questions.length === 0) return;
 
         const scrollTop = vs.container.scrollTop;
         const viewportHeight = vs.container.clientHeight;
@@ -7170,9 +7200,7 @@
         vs.renderedRange = [startIndex, endIndex];
 
         vs.spacer.style.height = vs.totalHeight + 'px';
-
-        const offsetY = vs.positions[startIndex] || 0;
-        vs.content.style.transform = `translateY(${offsetY}px)`;
+        vs.content.style.transform = `translateY(${vs.positions[startIndex] || 0}px)`;
 
         // 只渲染可见范围的题目（首次解析入场时错峰淡入，滚动重渲染不再播放）
         const stagger = vs.staggerOnce;
@@ -7183,17 +7211,14 @@
         }
         vs.content.innerHTML = parts.join('');
 
-        // 渲染后测量真实高度，如有变化立即修正，消除跳动
+        // 渲染后测量真实高度，如有偏差带锚点修正（不重建 DOM、不造成视口跳动）
         if (!vs._measuring) {
             vs._measuring = true;
             vs.measureRafId = requestAnimationFrame(() => {
                 vs._measuring = false;
                 vs.measureRafId = null;
                 if (!vs.container) return; // 已销毁则放弃
-                if (vsMeasureItems()) {
-                    vs.renderedRange = [-1, -1];
-                    vsRenderVisible();
-                }
+                vsMeasureItems();
             });
         }
     }
@@ -7207,28 +7232,92 @@
         });
     }
 
-    /** 测量已渲染题目的实际高度并更新估算值，返回是否有变化 */
+    /** 题目图片加载完成后高度会变化，补测一次并保持锚点 */
+    function vsOnContentLoad(e) {
+        if (!e.target || e.target.tagName !== 'IMG') return;
+        if (vs._imgRaf) cancelAnimationFrame(vs._imgRaf);
+        vs._imgRaf = requestAnimationFrame(() => {
+            vs._imgRaf = 0;
+            if (!vs.container) return;
+            vsMeasureItems();
+        });
+    }
+
+    /** 测量已渲染题目的实际高度并回写位置表，返回是否有变化 */
     function vsMeasureItems() {
         if (!vs.content) return false;
         const cards = vs.content.querySelectorAll('.question-card');
-        let changed = false;
-        cards.forEach(card => {
-            const qnum = parseInt(card.getAttribute('data-qnum'));
-            const idx = qnum - 1;
-            if (idx >= 0 && idx < vs.itemHeights.length) {
-                const gap = (idx < state.questions.length - 1) ? 14 : 0;
-                const realHeight = card.offsetHeight + gap;
-                if (Math.abs(vs.itemHeights[idx] - realHeight) > 2) {
-                    vs.itemHeights[idx] = realHeight;
-                    changed = true;
-                }
+        if (!cards.length) return false;
+        const last = state.questions.length - 1;
+        const changed = [];
+        for (let k = 0; k < cards.length; k++) {
+            const card = cards[k];
+            const idx = parseInt(card.getAttribute('data-real'));
+            if (!(idx >= 0 && idx < vs.itemHeights.length)) continue;
+            const realHeight = card.offsetHeight + (idx < last ? vs.gap : 0);
+            if (Math.abs(vs.itemHeights[idx] - realHeight) > 1) {
+                changed.push([idx, realHeight]);
             }
-        });
-        if (changed) {
-            vsCalcPositions();
-            vs.spacer.style.height = vs.totalHeight + 'px';
         }
-        return changed;
+        if (changed.length === 0) return false;
+        vsApplyHeights(function () {
+            for (let k = 0; k < changed.length; k++) vs.itemHeights[changed[k][0]] = changed[k][1];
+        });
+        return true;
+    }
+
+    /** 隐藏探测全部题目的真实高度：消除估算偏差导致的滚动条漂移 / 搜索定位不准。
+     *  题目数 <= 400 时同步完成（一次布局）；更多时按帧分片，避免长任务卡顿。
+     *  探测容器与 .virtual-scroll-content 同宽，测完立即移除，不参与滚动渲染。 */
+    function vsMeasureAllHeights() {
+        if (!vs.spacer || !vs.container) return;
+        const qs = state.questions;
+        const n = qs.length;
+        if (!n) return;
+        const token = ++vs._probeToken;
+        const heights = new Array(n);
+        const probe = document.createElement('div');
+        probe.className = 'virtual-scroll-probe';
+        probe.style.cssText = 'position:absolute;left:0;right:0;top:0;visibility:hidden;pointer-events:none;';
+        vs.spacer.appendChild(probe);
+
+        const finish = () => {
+            probe.remove();
+            if (token !== vs._probeToken || !vs.spacer || !vs.container) return;
+            vsApplyHeights(function () {
+                for (let k = 0; k < n; k++) {
+                    if (heights[k] > 0) vs.itemHeights[k] = heights[k];
+                }
+            });
+            vsRenderVisible();
+        };
+
+        const readChunk = (from, to) => {
+            let html = '';
+            for (let k = from; k < to; k++) html += vsRenderQuestion(qs[k], k);
+            probe.innerHTML = html;
+            const cards = probe.querySelectorAll('.question-card');
+            for (let k = 0; k < cards.length && from + k < to; k++) {
+                heights[from + k] = cards[k].offsetHeight + (from + k < n - 1 ? vs.gap : 0);
+            }
+        };
+
+        if (n <= 400) {
+            readChunk(0, n);
+            finish();
+            return;
+        }
+        const CHUNK = 60;
+        let cursor = 0;
+        const step = () => {
+            if (token !== vs._probeToken || !vs.spacer || !vs.container) { probe.remove(); return; }
+            const end = Math.min(n, cursor + CHUNK);
+            readChunk(cursor, end);
+            cursor = end;
+            if (cursor < n) requestAnimationFrame(step);
+            else finish();
+        };
+        step();
     }
 
     /** 初始化虚拟滚动 */
@@ -7246,31 +7335,43 @@
         vs.spacer = area.querySelector('.virtual-scroll-spacer');
         vs.content = area.querySelector('.virtual-scroll-content');
 
-        // 初始化高度估算
+        // 读取布局常量（与 CSS 保持一致：容器 padding-top、卡片间距）
+        vs.padTop = parseFloat(getComputedStyle(vs.container).paddingTop) || 0;
+        const gapPx = parseFloat(getComputedStyle(vs.content).rowGap);
+        vs.gap = isFinite(gapPx) ? gapPx : 14;
+        vs._lastWidth = vs.container.clientWidth;
+
+        // 先用估算高度撑起滚动条（随后立即探测真实高度替换）
         vs.itemHeights = state.questions.map(() => vs.EST_ITEM_HEIGHT);
         vsCalcPositions();
 
         // 绑定滚动事件（passive 提升性能）
         vs.container.addEventListener('scroll', vsOnScroll, { passive: true });
+        vs.content.addEventListener('load', vsOnContentLoad, true);
 
-        // 监听容器大小变化，重新渲染可见区域
+        // 监听容器大小变化：宽度变化会改变换行与卡片高度，需重新探测；高度变化只需重渲染可见区
         vs.resizeObserver = new ResizeObserver(() => {
-            vs.renderedRange = [-1, -1];
-            vsRenderVisible();
+            if (!vs.container) return;
+            if (vs._resizeRaf) cancelAnimationFrame(vs._resizeRaf);
+            vs._resizeRaf = requestAnimationFrame(() => {
+                vs._resizeRaf = 0;
+                if (!vs.container) return;
+                const w = vs.container.clientWidth;
+                if (w > 0 && w !== vs._lastWidth) {
+                    vs._lastWidth = w;
+                    vsMeasureAllHeights();
+                }
+                vsRenderVisible();
+            });
         });
         vs.resizeObserver.observe(vs.container);
 
         vs.initialized = true;
         vs.renderedRange = [-1, -1]; // 强制首次渲染
 
-        // 首次渲染
+        // 首次渲染（估算高度快速上屏），随后探测全部题目真实高度并替换
         vsRenderVisible();
-
-        // 延迟测量真实高度
-        requestAnimationFrame(() => {
-            vsMeasureItems();
-            vsRenderVisible();
-        });
+        vsMeasureAllHeights();
     }
 
     /** 销毁虚拟滚动 */
@@ -7282,6 +7383,9 @@
         if (vs.container) {
             vs.container.removeEventListener('scroll', vsOnScroll);
         }
+        if (vs.content) {
+            vs.content.removeEventListener('load', vsOnContentLoad, true);
+        }
         if (vs.rafId) {
             cancelAnimationFrame(vs.rafId);
             vs.rafId = null;
@@ -7290,7 +7394,17 @@
             cancelAnimationFrame(vs.measureRafId);
             vs.measureRafId = null;
         }
+        if (vs._resizeRaf) {
+            cancelAnimationFrame(vs._resizeRaf);
+            vs._resizeRaf = 0;
+        }
+        if (vs._imgRaf) {
+            cancelAnimationFrame(vs._imgRaf);
+            vs._imgRaf = 0;
+        }
+        vs._probeToken++;
         vs._measuring = false;
+        vs._lastWidth = 0;
         vs.initialized = false;
         vs.renderedRange = [-1, -1];
         // 清空 DOM 引用，避免悬空引用误操作已脱离文档的节点
@@ -7372,15 +7486,16 @@
         if (vs.initialized) {
             // 题目数量不变时保留实测高度（编辑/补答案/切换随机），避免滚动跳动
             if (vs.itemHeights.length !== state.questions.length) {
-                vs.itemHeights = state.questions.map(() => vs.EST_ITEM_HEIGHT);
-                requestAnimationFrame(() => {
-                    vsMeasureItems();
-                    vsRenderVisible();
+                vsApplyHeights(function () {
+                    vs.itemHeights = state.questions.map(() => vs.EST_ITEM_HEIGHT);
                 });
+                vs.renderedRange = [-1, -1];
+                vsRenderVisible();
+                vsMeasureAllHeights();
+            } else {
+                vs.renderedRange = [-1, -1];
+                vsRenderVisible();
             }
-            vsCalcPositions();
-            vs.renderedRange = [-1, -1];
-            vsRenderVisible();
         } else {
             vsInit();
         }
@@ -7629,9 +7744,8 @@
         const q = state.questions[realIdx];
         if (!q) return;
         if (vs.initialized && vs.container) {
-            // 虚拟滚动：按累计位置定位，滚动事件会触发可见区重渲染（高亮随渲染出现）
-            const top = Math.max(0, (vs.positions[realIdx] || 0) - 8);
-            vs.container.scrollTo({ top, behavior: 'smooth' });
+            // 虚拟滚动：位置表已按真实高度建立，定位后按目标卡片真实 DOM 位置再校正一次
+            vsScrollToIndex(realIdx);
             return;
         }
         // 全量渲染模式：scrollIntoView 让浏览器自动滚动真正可滚动的祖先容器
@@ -7641,6 +7755,37 @@
         const el = area && area.querySelector(`.question-card[data-qnum="${q.number}"]`);
         if (!el) return;
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /** 虚拟滚动模式：精确滚动到指定题目（顶部留 8px）。
+     *  先按位置表落点 → 立即渲染并测量目标所在范围 → 按目标卡片真实 DOM 位置校正（最多 3 轮），
+     *  保证点击搜索结果一次到位，不再需要多次点击逼近。 */
+    function vsScrollToIndex(idx) {
+        const c = vs.container;
+        if (!c || !vs.content) return;
+        const maxTop = () => Math.max(0, c.scrollHeight - c.clientHeight);
+        const targetTop = () => Math.max(0, Math.min(maxTop(), vs.padTop + (vs.positions[idx] || 0) - 8));
+        const cardDelta = () => {
+            const card = vs.content.querySelector(`.question-card[data-real="${idx}"]`);
+            if (!card) return null;
+            const cRect = c.getBoundingClientRect();
+            const r = card.getBoundingClientRect();
+            return r.top - cRect.top - 8;   // 期望目标卡片顶部距容器顶部 8px
+        };
+        for (let pass = 0; pass < 3; pass++) {
+            if (pass === 0) {
+                c.scrollTop = targetTop();
+            } else {
+                const delta = cardDelta();
+                if (delta === null) c.scrollTop = targetTop();
+                else if (Math.abs(delta) > 1) c.scrollTop = Math.max(0, Math.min(maxTop(), c.scrollTop + delta));
+                else break;
+            }
+            // 同步渲染目标所在范围并测量，不依赖滚动事件/下一帧
+            vs.renderedRange = [-1, -1];
+            vsRenderVisible();
+            vsMeasureItems();
+        }
     }
 
     function onParseSearchKeydown(e) {

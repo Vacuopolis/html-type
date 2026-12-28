@@ -1816,6 +1816,22 @@
             background: rgba(0,0,0,.15);
         }
 
+        /* 题目图片占位：加载完成前按固定尺寸渲染（虚拟滚动探测容器与真实卡片共用同一规则，
+           避免未加载时高度为 0、加载后突然撑高导致总高度变化/滚动条漂移）。
+           320px 依据仓库示例题库外链图实测渲染高度（284 / 429 / 624px）取的折中值；
+           加载/失败后由 JS 加 .q-image-loaded（失败再加 .q-image-error）恢复真实尺寸。 */
+        .q-image:not(.q-image-loaded) {
+            width: 100%;
+            height: 320px;
+            object-fit: contain;
+        }
+
+        .q-image.q-image-loaded.q-image-error {
+            width: 100%;
+            height: 64px;
+            object-fit: contain;
+        }
+
         /* 刷题选项 */
         .quiz-options {
             display: flex;
@@ -7065,6 +7081,7 @@
         rafId: null,          // requestAnimationFrame ID
         measureRafId: null,   // 高度测量 requestAnimationFrame ID
         EST_ITEM_HEIGHT: 120, // 估算的每题高度（初始值）
+        SYNC_PROBE_MAX: 1500, // 同步探测高度上限（<= 此值首帧前一次测完；更大按帧分片）
         BUFFER: 5,            // 上下缓冲区额外渲染的题目数
         padTop: 0,            // 滚动容器 padding-top（内容起点偏移）
         gap: 14,              // 卡片间距（读取 CSS gap）
@@ -7267,7 +7284,9 @@
     }
 
     /** 隐藏探测全部题目的真实高度：消除估算偏差导致的滚动条漂移 / 搜索定位不准。
-     *  题目数 <= 400 时同步完成（一次布局）；更多时按帧分片，避免长任务卡顿。
+     *  探测容器一次性批量构建全部题卡 DOM → 一次布局 → 一次读全部高度 → 移除（无逐项 reflow）。
+     *  题目数 <= vs.SYNC_PROBE_MAX（1500）时同步完成：首帧前高度即为真实值，无估算窗口；
+     *  超过时按帧分片（每帧 60 题），避免超大规模解析时一次冻结数百毫秒。
      *  探测容器与 .virtual-scroll-content 同宽，测完立即移除，不参与滚动渲染。 */
     function vsMeasureAllHeights() {
         if (!vs.spacer || !vs.container) return;
@@ -7278,7 +7297,7 @@
         const heights = new Array(n);
         const probe = document.createElement('div');
         probe.className = 'virtual-scroll-probe';
-        probe.style.cssText = 'position:absolute;left:0;right:0;top:0;visibility:hidden;pointer-events:none;';
+        probe.style.cssText = 'position:absolute;left:0;right:0;top:0;visibility:hidden;pointer-events:none;contain:layout style;';
         vs.spacer.appendChild(probe);
 
         const finish = () => {
@@ -7295,14 +7314,16 @@
         const readChunk = (from, to) => {
             let html = '';
             for (let k = from; k < to; k++) html += vsRenderQuestion(qs[k], k);
-            probe.innerHTML = html;
+            // 探测容器不加载图片：把 .q-image 换成同尺寸占位块（共用 .q-image 占位 CSS），
+            // 避免探测阶段把所有外链图片一起发起请求（真实卡片仍保留 loading="lazy"）
+            probe.innerHTML = html.replace(/<img class="q-image"[^>]*>/g, '<div class="q-image q-image-placeholder"></div>');
             const cards = probe.querySelectorAll('.question-card');
             for (let k = 0; k < cards.length && from + k < to; k++) {
                 heights[from + k] = cards[k].offsetHeight + (from + k < n - 1 ? vs.gap : 0);
             }
         };
 
-        if (n <= 400) {
+        if (n <= vs.SYNC_PROBE_MAX) {
             readChunk(0, n);
             finish();
             return;
@@ -7345,9 +7366,10 @@
         vs.itemHeights = state.questions.map(() => vs.EST_ITEM_HEIGHT);
         vsCalcPositions();
 
-        // 绑定滚动事件（passive 提升性能）
+        // 绑定滚动事件（passive 提升性能）；图片 load/error 后补测高度并保持锚点
         vs.container.addEventListener('scroll', vsOnScroll, { passive: true });
         vs.content.addEventListener('load', vsOnContentLoad, true);
+        vs.content.addEventListener('error', vsOnContentLoad, true);
 
         // 监听容器大小变化：宽度变化会改变换行与卡片高度，需重新探测；高度变化只需重渲染可见区
         vs.resizeObserver = new ResizeObserver(() => {
@@ -7369,9 +7391,14 @@
         vs.initialized = true;
         vs.renderedRange = [-1, -1]; // 强制首次渲染
 
-        // 首次渲染（估算高度快速上屏），随后探测全部题目真实高度并替换
-        vsRenderVisible();
-        vsMeasureAllHeights();
+        if (state.questions.length <= vs.SYNC_PROBE_MAX) {
+            // 同步探测真实高度后再首屏渲染：首帧起 scrollHeight 即真实值，无估算窗口（拖动全程 thumb 偏差 0）
+            vsMeasureAllHeights();
+        } else {
+            // 超大规模：先用估算上屏，分片探测完成后带锚点替换
+            vsRenderVisible();
+            vsMeasureAllHeights();
+        }
     }
 
     /** 销毁虚拟滚动 */
@@ -7385,6 +7412,7 @@
         }
         if (vs.content) {
             vs.content.removeEventListener('load', vsOnContentLoad, true);
+            vs.content.removeEventListener('error', vsOnContentLoad, true);
         }
         if (vs.rafId) {
             cancelAnimationFrame(vs.rafId);
@@ -7547,6 +7575,17 @@
         } catch (e) { /* 非法 URL 原样返回 */ }
         return url;
     }
+
+    /** 题目图片（.q-image）加载/失败后切换占位状态：加载前按 CSS 占位高度渲染，加载后恢复真实尺寸。
+     *  用文档级捕获监听统一覆盖解析预览（虚拟/全量）、刷题、错题本等所有 renderRichText 渲染点。 */
+    function _onQImageSettled(e) {
+        const el = e.target;
+        if (!el || el.tagName !== 'IMG' || !el.classList || !el.classList.contains('q-image')) return;
+        if (e.type === 'error') el.classList.add('q-image-error');
+        el.classList.add('q-image-loaded');
+    }
+    document.addEventListener('load', _onQImageSettled, true);
+    document.addEventListener('error', _onQImageSettled, true);
 
     function updateStats() {
         const total = state.questions.length;

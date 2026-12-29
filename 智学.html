@@ -2052,6 +2052,8 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            /* 数字字形在字体度量中偏上（实测上 17 / 下 21px），补 2px 顶部内边距做视觉垂直居中 */
+            padding: 2px 0 0;
             border: 1.5px solid var(--border);
             border-radius: 6px;
             font-size: 0.875rem;

@@ -13454,8 +13454,8 @@ ${listText}
                         headers: {
                             'Content-Type': 'application/json'
                         },
+                        // 模型由服务端 Worker 统一配置，前端不传 model
                         body: JSON.stringify({
-                            model: 'deepseek-v4.1-flash-1214',
                             messages: apiMessages,
                             stream: true,
                             max_tokens: aiState.thinkingEnabled ? 8192 : 4096,
@@ -14004,8 +14004,8 @@ ${listText}
                         retryResp = await fetch(API_PROXY_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
+                            // 模型由服务端 Worker 统一配置，前端不传 model
                             body: JSON.stringify({
-                                model: 'deepseek-v4.1-flash-1214',
                                 messages: apiMessages,
                                 stream: true,
                                 max_tokens: aiState.thinkingEnabled ? 8192 : 4096,
